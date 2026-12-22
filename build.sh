@@ -5,7 +5,8 @@ sdk="${ANDROID_HOME:?Set ANDROID_HOME}"
 bt="$sdk/build-tools/35.0.0"
 android="$sdk/platforms/android-35/android.jar"
 src=app/src/main
-mkdir -p build .cache dist
+dest="${RHIT_OUT:-dist}"
+mkdir -p build .cache "$dest"
 fetch() {
   local dest=".cache/$1"
   if ! echo "$2  $dest" | sha256sum --check --status 2>/dev/null; then
@@ -43,6 +44,6 @@ if [ -z "${RHIT_KEYSTORE:-}" ]; then
     keytool -genkeypair -keystore "$key" -storepass:env RHIT_PASSWORD -alias androiddebugkey -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Android Debug,O=R.Hit,C=MA"
   fi
 fi
-"$bt/apksigner" sign --ks "$key" --ks-pass env:RHIT_PASSWORD --out dist/R.Hit.apk "$tmp/aligned.apk"
-"$bt/apksigner" verify --verbose dist/R.Hit.apk
-sha256sum dist/R.Hit.apk > dist/SHA256SUMS
+"$bt/apksigner" sign --ks "$key" --ks-pass env:RHIT_PASSWORD --out "$dest/R.Hit.apk" "$tmp/aligned.apk"
+"$bt/apksigner" verify --verbose "$dest/R.Hit.apk"
+sha256sum "$dest/R.Hit.apk" > "$dest/SHA256SUMS"

@@ -1,0 +1,71 @@
+"""Run with Python Playwright & Chromium installed. Never opens a network-facing server."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import shutil
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / 'app/src/main/assets'))) as server:
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+        for locale, width, height in [('en', 393, 852), ('ar', 390, 844), ('ar', 320, 660)]:
+            page = browser.new_page(viewport={'width': width,'height': height},locale=locale, device_scale_factor=2)
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://127.0.0.1:{server.server_port}")
+            page.evaluate('document.fonts.ready')
+            page.set_default_timeout(3500)
+            def click(action):
+                page.locator('[data-a="'+action+'"]').first.click()
+                assert page.evaluate('document.body.scrollWidth <= innerWidth'),action
+            assert page.locator('.lane').count() == 4
+            assert page.locator('html').get_attribute('dir') == ('rtl' if locale=='ar' else 'ltr')
+            for i in range(4):
+                click('tab:'+str(i))
+                (root / 'build').mkdir(exist_ok=True)
+                page.screenshot(path=str(root / f'build/{locale}{width}-{i}.png'))
+            click('tab:1')
+            click('step:62:1')
+            assert page.evaluate("rev===2")
+            click('undo')
+            assert page.evaluate("rev===1")
+            click('redo')
+            click('copy')
+            click('next')
+            click('paste')
+            click('quant')
+            click('applyquant')
+            click('mode:1')
+            page.fill('#lyrics','<beat> نغمة')
+            page.locator('#lyrics').blur()
+            click('tab:2')
+            click('node:0')
+            click('move:0:1')
+            click('automation')
+            page.locator('#curve').click(position={'x':25,'y':24})
+            click('flip:h')
+            click('flip:v')
+            click('close')
+            assert page.evaluate('track().auto.gain.length===17')
+            click('menu')
+            click('credits')
+            page.wait_for_function("document.querySelector('#license').textContent.includes('GPL')")
+            click('close')
+            click('projects')
+            click('new')
+            click('add')
+            click('instrument:kit')
+            click('generate')
+            page.reload()
+            assert page.evaluate("p.tracks.length===1 && track().notes.length>0")
+            assert not errors, errors
+            print(locale,width,'pass')
+        browser.close()
+    server.shutdown()

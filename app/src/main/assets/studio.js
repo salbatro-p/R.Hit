@@ -75,7 +75,7 @@ function sheet(key,title,body) {
 }
 function back(){
  if(busy)return true;
- if(modal)closeSheet();else if(state)stop();else if(tab){tab=0;draw()}else return false;
+ if(modal)closeSheet();else if(state)halt();else if(tab){tab=0;draw()}else return false;
  return true;
 }
 function clock(){
@@ -126,13 +126,13 @@ function tick(t){
  anim=requestAnimationFrame(tick);
 }
 function play() {
- if(state)return stop();
+ if(state)return halt();
  if(!window.Native)return call('play');
  if(!p.tracks.length)return toast(T('Add a track first','أضف مسارا أولا'));
  if(sec>=duration()||p.loop&&(sec<p.from*240/p.bpm||sec>=p.to*240/p.bpm))sec=p.loop?p.from*240/p.bpm:0;
  call('play',{...p,sec});state='play';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);
 }
-function stop(){ if(state){call('stop'); if(state==='record')waitForJob()} }
+function halt(){ if(state){call('stop'); if(state==='record')waitForJob()} }
 function waitForJob(){
  busy=true;sheet('wait',T('Processing…','جارٍ العمل…'),'<div class="loader"></div>');
 }
@@ -146,7 +146,7 @@ function hero(){
  ${B('record','<b></b>','rec',rec?'Stop recording':'Record')}
  ${ib('loop','loop',p.loop?'glass active':'glass',23)}${ib('click','metro',p.click?'active':'',21)}
  </div></article>
- <div class="readout"><span>${I('mic',16)} ${T('Input','الإدخال')}</span><div class="vu"><i id="meter"></i></div><small id="db" dir="ltr"></small></div>`;
+ <div class="readout"><span>${I('mic',16)} ${state==='play'?T('Output','الإخراج'):T('Input','الإدخال')}</span><div class="vu"><i id="meter"></i></div><small id="db" dir="ltr"></small></div>`;
 }
 const tile=t=>`<i class="tile" style="--ink:${instruments[t.kind][3]}">${I(instruments[t.kind][2])}</i>`;
 function preview(t){
@@ -170,6 +170,7 @@ function studio(){
  <div class="timeline"><b id="head"></b><input aria-label="Seek" type="range" id="seek" min="0" max="${duration()}" step=".01"></div></div>`:
  `<div class="empty">${I('wave',36)}<h3>${T('Your first take','تسجيلك الأول')}</h3>${T('Tap record or add an instrument.','اضغط تسجيل أو أضف آلة.')}</div>`)
  +B('backing',I('layers',18)+T('Play tracks while recording','تشغيل المسارات أثناء التسجيل')+toggle(backing),'checkline')
+ +B('monitor',I('mic',18)+T('Headphone monitor','مراقبة بالسماعات')+' · '+[T('Off','معطلة'),T('Dry','أصلي'),T('Live tune','تصحيح فوري')][monitor]+I(ar()?'left':'right',16),'checkline')
  +(backing?`<small>${T('Use headphones to avoid feedback.','استعمل السماعات لتجنب الصدى.')}</small>`:'');
 }
 const toggle=v=>`<i class="switch ${v?'on':''}"></i>`;
@@ -236,7 +237,7 @@ function clip(t){
  ${masks(t)}${item('correct','spark',T('Polyphonic tune · Beta','تصحيح متعدد الأصوات · تجريبي'),T('AI · Render a new take','ذكاء اصطناعي · نسخة جديدة'))}
  ${item('notes','note',T('Audio to notes','تحويل إلى نوتات'),T('Basic Pitch · Offline','Basic Pitch · محلياً'))}</div>`;
 }
-const masks=t=>`<div class="segment">${['Chromatic','C major','D minor'].map((s,i)=>B('mask:'+i,s,t.mask===[4095,2741,1709][i]?'active':'')).join('')}</div>`;
+const masks=t=>`<div class="segment">${['Chromatic','C major','D minor'].map((s,i)=>B('mask:'+i,s,t.mask===[4095,2741,1717][i]?'active':'')).join('')}</div>`;
 const fxNames=()=>({gate:T('Noise gate','بوابة الضوضاء'),cut:T('Low-pass','مرشح منخفض'),drive:T('Drive','تشبع'),comp:T('Compressor','ضاغط'),tune:T('Pitch tune','تصحيح النغمة')});
 function graph(t){
  return `<div class="graph" dir="ltr">${B('lane:'+selected,I(t.file?'mic':'wave',18),'node src')}${t.fx.map((k,i)=>B('node:'+i,fxNames()[k],'node '+(t[k]===(k==='cut'?1:0)?'off':''))).join('')}${B('bus',t.group?['','A','B'][t.group]:'Main','node src')}</div>`;
@@ -257,6 +258,7 @@ function automation(){
  sheet('automation',T('Automation','الأتمتة'),`<div class="segment">${['gain','pan','send'].map(k=>B('auto:'+k,k,autoKey===k?'active':'')).join('')}</div>
  <p>${T('Draw across the song. The curve replaces the fader.','ارسم عبر مدة المشروع. المنحنى يحل محل شريط التحكم.')}</p>
  <svg id="curve" viewBox="0 0 320 160" preserveAspectRatio="none" dir="ltr"><polyline stroke="#4459ee" fill="none" stroke-width="3" points="${curve.map((v,i)=>i*20+','+(high-v)*160/(high-low)).join(' ')}"/></svg>
+ <div class="pair">${B('flip:h',T('Reverse','عكس الزمن'),'pill soft')}${B('flip:v',T('Invert','عكس المستوى'),'pill soft')}</div>
  ${B('flat',T('Remove curve','حذف المنحنى'),'pill pale')}`);
  let prev=-1;
  const node=$('#curve');
@@ -315,12 +317,13 @@ function receive(key,data){
    p.master=clamp(.89125*p.master/data,.01,2); p.limit=true;save();
    toast(T('Peak before adjustment','الذروة قبل الضبط')+' '+(20*Math.log10(data)).toFixed(1)+' dBFS');break;
  case 'saved':toast(T('Export complete','اكتمل التصدير'));break;
+ case 'headphones':monitor=0;toast(T('Connect wired headphones','اربط سماعات سلكية'));break;
  case 'denied':toast(T('Microphone permission needed','يجب السماح بالميكروفون'));break;
  case 'error':state='';toast(data);break;
  }
  level=0;bins=[];draw();
 }
-let recordStart=0;
+let recordStart=0,monitor=0;
 function job(key,data){
  if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
  if(!window.Native)return call(key);
@@ -339,9 +342,9 @@ function act(action){
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
     item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.1.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.1.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+ case 'credits':sheet('credits','R.Hit · 0.1.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
-   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic'][n]+'.txt');
+   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
  }
  case 'lang':localStorage.lang=ar()?'en':'ar';closeSheet();draw();return;
@@ -369,10 +372,15 @@ function act(action){
  case 'undo':case 'redo':load(p.id,a==='undo'?-1:1);draw();return;
  case 'play':play();return;
  case 'record':
-   if(state)return stop();
-   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing});return;
+   if(state)return halt();
+   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor});return;
+ case 'monitor':
+   sheet('monitor',T('Headphone monitor','مراقبة بالسماعات'),
+    '<p>'+T('Wired or USB headphones only. Start at low volume. The recording stays dry.','سماعات سلكية أو USB فقط. ابدأ بمستوى منخفض. التسجيل يبقى أصلياً.')+'</p>'+
+    [T('Off','معطلة'),T('Unprocessed','أصلي'),T('Live mono tune','تصحيح نغمة أحادي فوري')].map((s,i)=>item('mon:'+i,i===monitor?'check':'mic',s)).join(''));return;
+ case 'mon':monitor=n;closeSheet();draw();return;
  case 'backing':backing=!backing;draw();return;
- case 'reset':if(state)stop();sec=0;clock();return;
+ case 'reset':if(state)halt();sec=0;clock();return;
  case 'loop':case 'click':case 'limit':p[a]=!p[a];break;
  case 'add':
    sheet('add',T('Add track','إضافة مسار'),item('import','save',T('Import WAV','استيراد WAV'),'PCM 16-bit')+
@@ -411,7 +419,7 @@ function act(action){
  case 'unit':unit=n;act('quant');return;
  case 'applyquant':t.notes=quantize(t.notes,unit,swing,amount);leave();return;
  case 'shape':t.shape=n;break;
- case 'mask':t.mask=[4095,2741,1709][n];break;
+ case 'mask':t.mask=[4095,2741,1717][n];break;
  case 'bus':sheet('bus',T('Group buses','المجموعات'),`<div class="segment">${['Main','A','B'].map((s,i)=>B('group:'+i,s,t.group===i?'active':'')).join('')}</div>`+range('a','A',p.a,0,1.5)+range('b','B',p.b,0,1.5));return;
  case 'group':t.group=n;leave();return;
  case 'node':{
@@ -422,6 +430,11 @@ function act(action){
  case 'move':{let idx=clamp(n+Number(z),0,4);t.fx.splice(idx,0,t.fx.splice(n,1)[0]);leave();return}
  case 'auto':autoKey=key;automation();return;
  case 'automation':automation();return;
+ case 'flip':{
+   const curve=t.auto[autoKey]||new Array(17).fill(t[autoKey]);
+   t.auto[autoKey]=flipCurve(curve,autoKey==='pan'?-1:0,autoKey==='gain'?1.5:1,key==='h');
+   save();automation();draw();return;
+ }
  case 'flat':delete t.auto[autoKey];leave();return;
  case 'notes':case 'correct':job(a,{bpm:p.bpm,track:t});return;
  case 'analyze':job(a,p);return;
@@ -440,7 +453,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const el=e.target,k=el.dataset.key,v=Number(el.value);
  if(el.id==='seek'){
-    if(state)stop();sec=v;clock();return;
+    if(state)halt();sec=v;clock();return;
  }
  if(el.id==='lyrics'){p.lyrics[bar]=el.value;save();return}
  if(!k)return;

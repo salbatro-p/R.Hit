@@ -191,9 +191,17 @@ public final class Studio extends Activity {
         recording=true;
         jobs.execute(()->{
             AudioRecord mic=null;
+            Monitor monitor=null;
             File file=fresh();
             awake(true);
             try {
+                int mode=p.optInt("monitor");
+                if(mode!=0) {
+                    AudioManager manager=getSystemService(AudioManager.class);
+                    AudioDeviceInfo device=Monitor.wired(manager);
+                    if(device==null) { send("headphones",null); return; }
+                    monitor=new Monitor(manager,device,mode);
+                }
                 int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
                 mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,8192));
@@ -203,7 +211,7 @@ public final class Studio extends Activity {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
                     mic.startRecording();
                     if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING) throw new IOException("Microphone busy");
-                    if(p.optBoolean("backing")) { playing=true; audio.execute(()->play(p,true)); }
+                    if(recording && p.optBoolean("backing")) { playing=true; audio.execute(()->play(p,true)); }
                     send("recording",null);
                     while(recording) {
                         int n=mic.read(samples,0,samples.length);
@@ -211,9 +219,11 @@ public final class Studio extends Activity {
                         for(int i=0;i<n;i++) {bytes[2*i]=(byte)samples[i]; bytes[2*i+1]=(byte)(samples[i]>>8);}
                         out.write(bytes,0,n*2);
                         position+=n;
+                        if(monitor!=null)monitor.write(samples,n);
                         meter(samples,n,1);
                     }
                     mic.stop();
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 }
                 playing=false;
                 send("take",Take.describe(file));
@@ -222,6 +232,7 @@ public final class Studio extends Activity {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 playing=recording=false;
                 if(mic!=null) mic.release();
+                if(monitor!=null) monitor.close();
                 awake(false);
             }
         });
@@ -259,10 +270,12 @@ public final class Studio extends Activity {
             output=new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(stereo).setEncoding(fmt).build())
-                .setBufferSizeInBytes(Math.max(4096,AudioTrack.getMinBufferSize(SR,stereo,fmt)))
+                .setBufferSizeInBytes(2*Math.max(4096,AudioTrack.getMinBufferSize(SR,stereo,fmt)))
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build();
-            output.play();
+            output.setBufferSizeInFrames(Math.max(1024,output.getBufferCapacityInFrames()/2));
             short[] data=new short[Engine.BLOCK*2];
+            boolean primed=false;
+            int priorUnderruns=0;
             while(playing) {
                 JSONObject next=edits;
                 if(next!=null && next!=p && !backing) {
@@ -284,10 +297,16 @@ public final class Studio extends Activity {
                     if(count<=0) throw new IOException("Audio output interrupted");
                     written+=count;
                 }
+                if(!primed) {output.play(); primed=true;}
+                int underruns=output.getUnderrunCount();
+                if(underruns>priorUnderruns) {
+                    priorUnderruns=underruns;
+                    output.setBufferSizeInFrames(Math.min(output.getBufferCapacityInFrames(),output.getBufferSizeInFrames()+256));
+                }
                 if(!backing) { position=engine.frame; meter(data,n,2); }
             }
             output.stop();
-        } catch(Exception e) {fail(e);}
+        } catch(Exception e) {if(!backing)fail(e); else android.util.Log.w("RHit","Backing unavailable",e);}
         finally {
             if(output!=null) output.release();
             if(engine!=null) engine.close();

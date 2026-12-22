@@ -45,9 +45,18 @@ public class Smoke extends Instrumentation {
             check("act('tab:0');play();state==='play'");
             for(int i=0;i<100 && studio.position==0;i++)SystemClock.sleep(250);
             if(studio.position==0)throw new IOException("No playback");
-            execute("stop()");
+            execute("halt()");
             while(studio.playing)SystemClock.sleep(250);
             progress("AudioTrack ok");
+            if(studio.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                execute("act('record')");
+                for(int i=0;i<140 && !"true".equals(execute("state==='record' && sec>0"));i++)SystemClock.sleep(350);
+                check("state==='record'");
+                execute("act('record')");
+                for(int i=0;i<140 && !"true".equals(execute("!busy && !state"));i++)SystemClock.sleep(350);
+                check("!!track().file && track().frames>0");
+                progress("AudioRecord captured frames="+execute("track().frames"));
+            } else progress("AudioRecord skipped: grant mic on test emulator");
             File file=studio.fresh();
             try(OutputStream out=new BufferedOutputStream(new FileOutputStream(file))) {
                 for(int i=0;i<48000;i++) FilesOut.le(out,(int)(12000*Math.sin(i*Math.PI*446/24000)+11000*Math.sin(i*Math.PI*659/24000)),2);

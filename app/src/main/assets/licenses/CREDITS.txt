@@ -1,6 +1,6 @@
 R.Hit 0.1.0 • Android audio workstation
 Source, build scripts and modifications: https://github.com/salbatro-p/R.Hit
-SPDX-License-Identifier: GPL-3.0-or-later (combined work)
+SPDX-License-Identifier: GPL-3.0-or-later (except as detailed below)
 
 This program is free software: you can redistribute it and/or modify it
 under the terms of the GNU General Public License as published by the
@@ -55,3 +55,11 @@ TensorFlow Lite 2.16.1 • Apache-2.0 • TensorFlowLite.txt
 https://github.com/tensorflow/tensorflow/tree/v2.16.1/tensorflow/lite
 Manrope (Latin) and Noto Kufi Arabic (Arabic) via Fontsource.
 SIL Open Font License 1.1. See manrope.txt and noto-kufi-arabic.txt.
+
+Zrythm • FlipHorizontal and FlipVertical → automation.js
+SPDX-FileCopyrightText: © 2020, 2025-2026 Alexandros Theodotou <alex@zrythm.org>
+SPDX-License-Identifier: LicenseRef-ZrythmLicense
+AGPL-3.0-or-later with additional terms in Zrythm.txt. Included under
+GPLv3 section 13. AGPL conditions on network interaction apply to the
+combination. R.Hit runs locally, with no Internet permission.
+https://github.com/zrythm/zrythm/blob/9997895e4d5acf551e7b29d17cec6e893f5156aa/src/structure/arrangement/automation_function.cpp
