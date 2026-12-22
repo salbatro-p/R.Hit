@@ -1,0 +1,9 @@
+/build/
+/.cache/
+*.jks
+*.keystore
+*.iml
+.idea/
+local.properties
+__pycache__/
+*.idsig

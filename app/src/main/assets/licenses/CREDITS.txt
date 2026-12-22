@@ -1,0 +1,57 @@
+R.Hit 0.1.0 • Android audio workstation
+Source, build scripts and modifications: https://github.com/salbatro-p/R.Hit
+SPDX-License-Identifier: GPL-3.0-or-later (combined work)
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. It is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See GPL-3.txt.
+
+Portions adapted in R.Hit (2026-12-22). Changes include translation to
+Java or JavaScript, mono processing, double precision, Android timing,
+parameter ranges and removal of framework dependencies. Original notices
+and licenses apply to the respective portions. No project endorsement.
+
+Ardour • mono pan polynomial → Dsp.pan
+Copyright (C) 2011-2012 Carl Hetherington, 2011-2017 Paul Davis,
+2013 John Emmas, 2014-2015 Robin Gareus. GPL-2.0-or-later.
+https://github.com/Ardour/ardour/blob/1d4d45a0776c448d8c2a1c8b68d79151f5ef7e75/libs/panners/1in2out/panner_1in2out.cc
+
+LMMS • triangle, Moog saw and exponential waveforms → Dsp.wave
+Copyright (c) 2004-2014 Tobias Doerffel, 2018 Dave French.
+GPL-2.0-or-later.
+https://github.com/LMMS/lmms/blob/1fe6e87832bfc8fd207c6442345515dd048bb7ca/include/Oscillator.h
+
+Bespoke Synth • softened saw → Dsp.wave
+Copyright (C) 2021 Ryan Challinor. GPL-3.0-or-later.
+https://github.com/BespokeSynth/BespokeSynth/blob/f912d058613a3f19308e929c8353af55e7c603a8/Source/Oscillator.cpp
+
+x42 Fat1 • pitch class selection, history and correction ratio → Dsp.Tune
+Copyright (C) 2009-2011 Fons Adriaensen. GPL-2.0-or-later.
+https://github.com/x42/fat1.lv2/blob/96b3da42673b8bb270e49acc6727ee7f9d53a20d/src/retuner.cc
+
+Rosegarden • iterative quantization, swing and duration → music.js
+Copyright 2000-2021 the Rosegarden development team. GPL-2.0-or-later.
+https://github.com/tedfelix/rosegarden-old/blob/fafb03deb215dbe369934aee2f15363264526c3a/src/base/BasicQuantizer.cpp
+
+MAGDA • fadeGain → Dsp.fade
+SPDX-FileCopyrightText: Conceptual Machines. GPL-3.0-or-later.
+https://github.com/Conceptual-Machines/magda-core/blob/43358d2b46fff301f4f6f9a456706e628c751e2b/magda/engine/clip/FadeCurves.cpp
+
+Cantus • Fragor gate → Gate.java
+Copyright Luis Ángel Almazán and the Cantus contributors.
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+See MPL-2.0.txt. Modified source is included in the R.Hit repository.
+https://github.com/luis314159/cantus-daw/blob/9a0a1cdde5173cf0b9a34ac7ba7b0d210a3e5d01/crates/cantus-dsp/src/fragor_gate.rs
+
+Bundled without changes:
+Spotify Basic Pitch • nmp.tflite • Apache-2.0 • BasicPitch.txt
+https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.tflite
+TensorFlow Lite 2.16.1 • Apache-2.0 • TensorFlowLite.txt
+https://github.com/tensorflow/tensorflow/tree/v2.16.1/tensorflow/lite
+Manrope (Latin) and Noto Kufi Arabic (Arabic) via Fontsource.
+SIL Open Font License 1.1. See manrope.txt and noto-kufi-arabic.txt.
