@@ -9,6 +9,7 @@ final class Take {
         long size=file.length()/2;
         if(size==0) throw new IOException("Empty recording");
         JSONArray bars=new JSONArray();
+        long rails=0;int high=0;
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
             byte[] block=new byte[32768];
             for(int k=0;k<128;k++) {
@@ -17,15 +18,20 @@ final class Take {
                 while(left>0) {
                     int n=(int)Math.min(left,block.length/2);
                     in.readFully(block,0,n*2);
-                    for(int j=0;j<n*2;j+=2)
-                        peak=Math.max(peak,Math.abs((block[j]&255)|(block[j+1]<<8)));
+                    for(int j=0;j<n*2;j+=2){
+                        int x=(block[j]&255)|(block[j+1]<<8);
+                        if(x==Short.MIN_VALUE||x==Short.MAX_VALUE)rails++;
+                        peak=Math.max(peak,Math.abs(x));
+                    }
                     left-=n;
                 }
+                high=Math.max(high,peak);
                 bars.put(Math.round(peak*100/32768.0));
             }
         }
         return new JSONObject().put("file",file.getName()).put("frames",size)
-            .put("trim",0).put("end",size/(double)SR).put("peaks",bars);
+            .put("trim",0).put("end",size/(double)SR).put("peaks",bars)
+            .put("samplePeak",high).put("fullScale",rails);
     }
 
     static long read(DataInputStream in,int n) throws IOException {

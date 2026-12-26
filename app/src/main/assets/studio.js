@@ -37,6 +37,8 @@ const ib=(a,k,cls='',n=20)=>B(a,I(k,n),'icon '+cls,k);
 const label=(a,b)=>`<div class="row"><h2>${a}</h2>${b||''}</div>`;
 const item=(a,k,name,sub='')=>B(a,`<i class="tile">${I(k)}</i><span>${name}<small>${sub}</small></span>${I(ar()?'left':'right',17)}`,'item');
 const call=(a,obj={})=>{if(window.Native) Native.run(a,JSON.stringify(obj));else toast(T('Open the APK for audio','افتح التطبيق للصوت'))};
+let inputHistory=null;
+const dbfs=n=>(n?(20*Math.log10(n/32768)).toFixed(1):'−∞')+' dBFS';
 let p,rev=0,max=0,tab=0,selected=0,bar=0,octave=4,mode=0,vel=.8,length=2,clipboard,modal='',autoKey='gain',unit=1,amount=1,swing=0;
 let state='',sec=0,backing=false,busy=false,level=0,bins=[],timer,anim,started=0;
 const track=()=>p.tracks[selected],duration=()=>p.bars*240/p.bpm;
@@ -84,12 +86,13 @@ function clock(){
  if($('#head'))$('#head').style.left=clamp(100*sec/duration(),0,100)+'%';
  if($('#seek'))$('#seek').value=sec;
  if($('#meter'))$('#meter').style.width=level+'%';
+ if(state==='record'&&$('#inputPeak')&&inputHistory)$('#inputPeak').textContent=(inputHistory[1]?T('Full scale','بلغ الحد الأقصى'):T('Input peak','ذروة الإدخال'))+' · '+dbfs(inputHistory[0]);
  if($('#db'))$('#db').textContent=(level?(20*Math.log10(level*.01)).toFixed(1):'−∞')+' dB';
  all('#spectrum i').forEach((el,i)=>el.style.height=(bins[i]||3)+'%');
  all('.step.onbeat').forEach(el=>el.classList.remove('onbeat'));
  if(state)all('.s'+Math.floor(sec*p.bpm/15)).forEach(el=>el.classList.add('onbeat'));
 }
-// A field of fine phase-shifted curves; when active its amplitude follows the audio meter.
+// Display 128 measured input peaks during capture. The other modes use a decorative ribbon.
 function ribbon(t=0){
  const canvas=$('#ribbon');if(!canvas)return;
  const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -102,6 +105,16 @@ function ribbon(t=0){
  const grad=ctx.createLinearGradient(0,0,w,0);
  ['#91fffb','#c9ffff','#ffffff','#ffddfc','#ffc0ff'].forEach((c,i)=>grad.addColorStop(i/4,c));
  ctx.strokeStyle=grad;ctx.lineWidth=.88;
+ if(state==='record'){
+   const values=(inputHistory&&inputHistory[2])||[],unit=w/128;
+   ctx.lineCap='round';ctx.lineWidth=unit*.65;
+   for(let i=0;i<128;i++){
+     const sample=values[i]||0,s=Math.max(.45,(h*.44)*sample/32768),x=(i+.5)*unit;
+     ctx.strokeStyle=sample>=32767?'#ff9088':grad;
+     ctx.beginPath();ctx.moveTo(x,h*.5-s);ctx.lineTo(x,h*.5+s);ctx.stroke();
+   }
+   return;
+ }
  const f=state?t/1150:0, strength=state?.35+Math.min(1,level*.016):1;
  for(let j=0;j<46;j++){
    ctx.beginPath();let a=j/45;
@@ -119,7 +132,7 @@ function tick(t){
  if(!state)return;
  if(t-started>=64){
     started=t;
-    if(window.Native)[sec,level,bins]=JSON.parse(Native.status());
+    if(window.Native)[sec,level,bins,inputHistory]=JSON.parse(Native.status());
     sec/=48000;
     clock();ribbon(t);
  }
@@ -146,7 +159,7 @@ function hero(){
  ${B('record','<b></b>','rec',rec?'Stop recording':'Record')}
  ${ib('loop','loop',p.loop?'glass active':'glass',23)}${ib('click','metro',p.click?'active':'',21)}
  </div></article>
- <div class="readout"><span>${I('mic',16)} ${state==='play'?T('Output','الإخراج'):T('Input','الإدخال')}</span><div class="vu"><i id="meter"></i></div><small id="db" dir="ltr"></small></div>`;
+ <div class="readout"><span>${I('mic',16)} <span id="inputPeak">${state==='play'||state==='review'?T('Output','الإخراج'):T('Input','الإدخال')}</span></span><div class="vu"><i id="meter"></i></div><small id="db" dir="ltr"></small></div>`;
 }
 const tile=t=>`<i class="tile" style="--ink:${instruments[t.kind][3]}">${I(instruments[t.kind][2])}</i>`;
 function preview(t){
@@ -235,6 +248,7 @@ function compose(){
 const range=(key,name,value,min=0,max=1,step=.01)=>`<label class="range"><span>${name}</span><output dir="ltr">${+Number(value).toFixed(3)}</output><input aria-label="${name}" type="range" dir="ltr" min="${min}" max="${max}" step="${step}" value="${value}" data-key="${key}"></label>`;
 function clip(t){
  return `<div class="card clip">${preview({...t,at:0,end:t.frames/48000,trim:0}).replace('0 0 160 38','0 0 '+(160*t.frames/48000/duration())+' 38')}
+ ${t.samplePeak==null?'':'<small>'+T('Source peak','ذروة المصدر')+' · '+dbfs(t.samplePeak)+(t.fullScale>0?' · '+Number(t.fullScale)+T(' full-scale samples',' عينة عند الحد الأقصى'):'')+'</small>'}
  ${range('at',T('Place at · s','البداية · ث'),t.at,0,duration(),.01)}
  ${range('trim',T('Trim start · s','قص البداية · ث'),t.trim,0,t.frames/48000,.001)}
  ${range('end',T('Trim end · s','قص النهاية · ث'),t.end,.001,t.frames/48000,.001)}
@@ -332,7 +346,12 @@ function receive(key,data){
    break;
  case 'preparing':state='prepare';draw();return;
  case 'reviewing':state='review';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
- case 'recording':state='record';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
+ case 'committed':
+   state='';inputHistory=null;captureOffset=0;load(data);selected=p.tracks.length-1;
+   sec=track().at;tab=0;
+   if(track().fullScale>0)toast(T('Input reached full scale. Check the take.','بلغ الإدخال الحد الأقصى. راجع التسجيل.'));
+   break;
+ case 'recording':inputHistory=null;state='record';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
  case 'clean':case 'slices':case 'correct':case 'take':{
    const clip=Object.assign(lane('mic',key==='clean'?t.name+' · Clean':key==='slices'?t.name+' · ARA':key==='correct'?t.name+' · AI':kind('mic')+' '+(1+p.tracks.filter(l=>l.file).length)),data);
    clip.at=key!=='take'?t.at:recordStart;
@@ -385,8 +404,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.4.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.4.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.5.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.5.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
@@ -454,7 +473,7 @@ function act(action){
    if(state==='play'){recordPending=true;waitForJob();halt();return}
    if(state)return halt();
    captureOffset=backing?clamp(Number(localStorage.compensation||0),0,500)/1000:0;
-   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor,usb});return;
+   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor,usb,captureOffset,ar:ar()});return;
  case 'monitor':
    sheet('monitor',T('Headphone monitor','مراقبة بالسماعات'),
     '<p>'+T('Wired or USB headphones only. Start at low volume. The recording stays dry.','سماعات سلكية أو USB فقط. ابدأ بمستوى منخفض. التسجيل يبقى أصلياً.')+'</p>'+

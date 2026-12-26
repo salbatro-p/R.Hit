@@ -174,7 +174,8 @@ final class SessionFile {
                 }
                 JSONObject audio=files.get(name);
                 check(audio.getLong("frames")==track.getLong("frames"));
-                track.put("file",audio.getString("file")).put("peaks",audio.getJSONArray("peaks"));
+                track.put("file",audio.getString("file")).put("peaks",audio.getJSONArray("peaks"))
+                    .put("samplePeak",audio.getInt("samplePeak")).put("fullScale",audio.getLong("fullScale"));
             }
             entry=in.getNextEntry();
             check(entry!=null && "RHit/complete".equals(entry.getName()) && in.read()==-1 && in.getNextEntry()==null);

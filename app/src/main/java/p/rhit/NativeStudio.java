@@ -28,6 +28,7 @@ final class NativeStudio {
     final ArrayList<TrackView> strips=new ArrayList<>();
     private TextView timer,status,transport,record;
     private ProgressBar level;
+    private View peaks;
     boolean ar,backing,waiting,preview,starting,stopping;
     private int rev,max,tab,index,bar,octave=4,monitor;
     private JSONArray clipboard;
@@ -183,6 +184,23 @@ final class NativeStudio {
         status=label(panel,"",13,WHITE,0);status.setGravity(Gravity.CENTER);
         timer=label(panel,"",tab==0?44:30,WHITE,0);timer.setGravity(Gravity.CENTER);
         timer.setTextDirection(View.TEXT_DIRECTION_LTR);
+        peaks=add(panel,new View(app){
+            final int[] columns=new int[128];
+            final Paint pencil=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c){
+                InputMeter meter=app.inputMeter;
+                if(meter==null)return;
+                meter.copyHistory(columns);
+                float unit=getWidth()/128f,mid=getHeight()*.5f;
+                pencil.setStrokeCap(Paint.Cap.ROUND);pencil.setStrokeWidth(unit*.62f);
+                for(int i=0;i<128;i++){
+                    int x=columns[i];
+                    float h=Math.max(.5f,(mid-2)*x/32768),at=(i+.5f)*unit;
+                    pencil.setColor(x>=32767?0xffff9386:0xffa7fff1);
+                    c.drawLine(at,mid-h,at,mid+h,pencil);
+                }
+            }
+        },dp(60),4);
         level=add(panel,new ProgressBar(app,null,android.R.attr.progressBarStyleHorizontal),dp(6),5);
         level.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff76f4db));
         LinearLayout buttons=row(panel,11);
@@ -214,7 +232,13 @@ final class NativeStudio {
         String state=stopping||waiting?tr("Working…","جارٍ العمل…"):
             app.recording?tr("Recording","تسجيل"):starting?tr("Preparing audio…","تجهيز الصوت…"):
             app.playing?tr("Playing","تشغيل"):tr("Ready","جاهز");
-        status.setText(state+"  ·  48 kHz"+(p.optBoolean("loop")?"  ↻":""));
+        peaks.setVisibility(app.recording?View.VISIBLE:View.GONE);
+        InputMeter meter=app.inputMeter;
+        if(app.recording&&meter!=null){
+            peaks.invalidate();
+            status.setText((meter.rails>0?tr("Full scale","بلغ الحد الأقصى"):tr("Input peak","ذروة الإدخال"))
+                +"  ·  "+InputMeter.db(meter.peak));
+        }else status.setText(state+"  ·  48 kHz"+(p.optBoolean("loop")?"  ↻":""));
         long cs=running()?last/480:(long)(position*100);
         timer.setText(fmt("%02d:%02d.%02d",cs/6000,cs/100%60,cs%100));
         transport.setText(running()?tr("Stop","إيقاف"):tr("Play","تشغيل"));
@@ -237,7 +261,7 @@ final class NativeStudio {
         if(app.recording){stop();return;}
         if(locked())return;
         if(position>=duration())position=0;
-        JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("monitor",monitor);
+        JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("monitor",monitor).put("ar",ar);
         last=(long)(position*48000);run("record",request);
     }
     private void run(String what,JSONObject data){
@@ -254,6 +278,11 @@ final class NativeStudio {
                 case "preparing":preview=starting=true;update();return;
                 case "reviewing":preview=true;update();return;
                 case "recording":update();return;
+                case "committed":
+                    load((String)data,0);index=tracks().length()-1;
+                    position=track().optDouble("at");tab=0;
+                    if(track().optLong("fullScale")>0)message(tr("Input reached full scale. Check the take.","بلغ الإدخال الحد الأقصى. راجع التسجيل."));
+                    break;
                 case "stopped":
                     position=Boolean.TRUE.equals(data)?0:app.position/48000.;preview=false;break;
                 case "clean":case "slices":case "correct":case "take":{
@@ -431,6 +460,11 @@ final class NativeStudio {
         label(clip,tr("Clip position","موضع المقطع"),18,INK,0);
         strips.add(add(clip,new TrackView(app,p,t,BLUE,x->{if(!locked()){position=x;update();}}),dp(92),8));
         label(clip,fmt("%.3f – %.3f s     ·     +%.3f s",t.getDouble("trim"),t.getDouble("end"),t.getDouble("at")),14,GRAY,8);
+        if(t.has("samplePeak")){
+            long rails=t.optLong("fullScale");
+            label(clip,tr("Source peak","ذروة المصدر")+"  ·  "+InputMeter.db(t.optInt("samplePeak"))+
+                (rails==0?"":"  ·  "+rails+tr(" full-scale samples"," عينة عند الحد الأقصى")),14,rails==0?GRAY:RED,6);
+        }
         LinearLayout tools=row(clip,8);
         btn(tools,"trim",tr("Trim & move","قص ونقل"),()->{
             form(tr("Time in seconds","الوقت بالثواني"),new String[]{tr("In","بداية"),tr("Out","نهاية"),tr("Position","موضع")},

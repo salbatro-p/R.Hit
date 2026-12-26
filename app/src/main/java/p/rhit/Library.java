@@ -35,6 +35,11 @@ final class Library {
     }
     String load(String id,int delta) throws JSONException {
         int rev=head(id)+delta;
+        String result=snapshot(id,rev);
+        if(!"null".equals(result))move(id,rev);
+        return result;
+    }
+    String snapshot(String id,int rev) throws JSONException {
         // A long arrangement can exceed Android's CursorWindow. Fetch bounded
         // SQLite character ranges and preserve the original JSON without reparsing.
         int total=0,max=0,start=1;
@@ -48,7 +53,6 @@ final class Library {
                 total=c.getInt(1);max=c.getInt(2);start+=65536;
             }
         } while(start<=total);
-        move(id,rev);
         return "{\"p\":"+doc+",\"rev\":"+rev+",\"max\":"+max+"}";
     }
     String list() throws JSONException {

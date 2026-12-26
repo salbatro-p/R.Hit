@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.4.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.5.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -15,7 +15,15 @@
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
 
-## ما الجديد في 0.4.0
+## حماية التسجيل في 0.5.0
+
+يحفظ التطبيق صوت الميكروفون على الهاتف أثناء التسجيل. إذا أوقف أندرويد التطبيق فجأة، افتحه من جديد وانتظر إتمام الاستعادة. ابحث في قائمة المشاريع عن **تسجيل مستعاد**. يحفظ التطبيق ما وصله من صوت في مشروع منفصل، مع موضع التسجيل والمرافقة المحفوظة إن أمكن. تبقى الجلسة الأصلية وسجل التراجع كما كانا. إذا كانت المساحة غير كافية، حرّر مساحة وأعد فتح التطبيق. لا تمسح بياناته.
+
+أثناء التسجيل يعرض المحرران آخر 2.73 ثانية تقريباً من ذروات الصوت الفعلية. إذا ظهر **بلغ الحد الأقصى** راجع التسجيل وخفّض مستوى الإدخال أو أبعد الميكروفون قليلاً. في محرر المقطع تعرض **ذروة المصدر** أعلى عينة في الملف قبل القص والمؤثرات. قد يبلغ الصوت الحد الرقمي دون أن يكون التشويه مسموعاً.
+
+يضبط التطبيق حدّاً احتياطياً قدره 16 ميبيبايت ويحاول حفظ ما تم تسجيله عند انخفاض المساحة. لا يمكن استعادة ما لم يكتبه الجهاز بعد، أو ما فُقد عند تعطل التخزين أو مسح بيانات التطبيق. الاستعادة تخص التسجيلات التي بدأت بهذا الإصدار أو أحدث. [طريقة الاختبار والحدود](docs/ENGINE.md#recording-recovery).
+
+## محرر أندرويد والاستماع المسبق
 
 من القائمة اختر **محرر أندرويد** للعمل دون WebView. تستطيع تسجيل الصوت و[قصّ المقاطع](docs/images/native-clip.png) وتحرير النوتات وضبط المزيج وتصدير المشروع. يفتح المحرر آخر نسخة محفوظة ويستعمل التسجيلات وسجل التراجع نفسه. إذا تعطل محرّك العرض ينتقل التطبيق إليه تلقائياً. للعودة اختر **المزيد ← محرر WebView**. يظل **التسجيل السريع** متاحاً إذا أردت حفظ فكرة في مشروع مستقل.
 
@@ -72,6 +80,8 @@
 
 The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
 
+**Recording recovery** works on the device. If a capture is interrupted, reopen R.Hit and look for **Recovered** in Projects. Recovery uses a separate project. Leave the app data intact. If space runs low, free storage and reopen. The input peak is measured from captured PCM. A full-scale sample indicates that the signal touched the digital limit. It does not establish audible distortion.
+
 **Before sharing audio**, use stereo or loop WAV for the audible mix. The stems ZIP and multichannel WAV include muted tracks. The project ZIP also includes the original recordings outside the trim points.
 
 The WebView editor is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
@@ -107,6 +117,7 @@ To select one test path per run on the same offline emulator, use the following 
 RHIT_NATIVE=yes tests/offline.sh
 RHIT_RECOVERY=yes tests/offline.sh
 RHIT_SWITCH=yes tests/offline.sh
+RHIT_INTERRUPTION=yes tests/offline.sh  # force-stops the test app during capture and reopens twice
 tests/runtime.sh  # separate ART test without launching the Activity
 ```
 

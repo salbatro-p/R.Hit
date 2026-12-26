@@ -46,6 +46,8 @@ public final class Studio extends Activity {
     }
 
     Library library;
+    CaptureJournal journal;
+    volatile InputMeter inputMeter;
     JSONObject pending;
     String format;
     volatile boolean playing, recording, busy;
@@ -90,6 +92,32 @@ public final class Studio extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             (Build.VERSION.SDK_INT>=27 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
+        journal=new CaptureJournal(library,getFilesDir());
+        java.util.List<String> pendingFiles=journal.pending();
+        if(pendingFiles.isEmpty())openPreferred();
+        else{
+            android.widget.TextView v=new android.widget.TextView(this);
+            v.setGravity(Gravity.CENTER);v.setTextSize(19);
+            v.setText(arabic()?"استعادة التسجيل…":"Recovering recording…");
+            show(v);
+            jobs.execute(()->{
+                for(String file:pendingFiles)try{
+                    if(journal.recover(file)!=null)notice("Recovered take saved in a separate project.","تم حفظ التسجيل المستعاد في مشروع مستقل.");
+                }catch(Exception e){
+                    android.util.Log.e("RHit","Capture recovery pending",e);
+                    notice("Recovery pending. Check storage and reopen R.Hit.","الاستعادة معلقة. تحقّق من المساحة وأعد فتح التطبيق.");
+                }
+                runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())openPreferred();});
+            });
+        }
+    }
+    boolean arabic(){
+        return getPreferences(0).getBoolean("nativeArabic","ar".equals(java.util.Locale.getDefault().getLanguage()));
+    }
+    void notice(String en,String ar){
+        runOnUiThread(()->{if(!isDestroyed())android.widget.Toast.makeText(this,arabic()?ar:en,android.widget.Toast.LENGTH_LONG).show();});
+    }
+    void openPreferred(){
         boolean failed=getPreferences(MODE_PRIVATE).getBoolean("rendererFailed",false);
         String action=getIntent().getAction();
         if("p.rhit.QUICK".equals(action))openRecorder(false);
@@ -224,7 +252,8 @@ public final class Studio extends Activity {
     }
     @Override protected void onDestroy() {
         playing=recording=false;
-        audio.shutdown(); jobs.shutdown(); quick=null;nativeStudio=null;releaseEditor(); library.db.close();
+        audio.shutdown();quick=null;nativeStudio=null;releaseEditor();
+        jobs.execute(library.db::close);jobs.shutdown();
         super.onDestroy();
     }
     File fresh() { return new File(getFilesDir(),UUID.randomUUID()+".pcm"); }
@@ -249,7 +278,8 @@ public final class Studio extends Activity {
             return "["+lastMixTracks+","+underruns+","+bufferFrames+","+slowestBlockNs+","+lastPrepared+"]";
         }
         @JavascriptInterface public String status() {
-            return "["+position+","+(int)(level*100)+","+bins+"]";
+            InputMeter meter=inputMeter;
+            return "["+position+","+(int)(level*100)+","+bins+","+(recording&&meter!=null?meter.status():"null")+"]";
         }
         @JavascriptInterface public void run(String what,String params) {
             try {
@@ -371,11 +401,16 @@ public final class Studio extends Activity {
 
     void startRecord(JSONObject p) {
         recording=true;
+        busy=true;
+        InputMeter capture=inputMeter=new InputMeter();
         jobs.execute(()->{
             AudioLink source=p.optBoolean("usb")?link:null;
             AudioRecord mic=null;
             Monitor monitor=null;
             File file=fresh();
+            String result=null;
+            Exception failure=null;
+            boolean started=false,noHeadphones=false;
             awake(true);
             try {
                 if(p.optBoolean("usb") && source==null)throw new IOException("USB link disconnected");
@@ -383,53 +418,73 @@ public final class Studio extends Activity {
                 if(mode!=0) {
                     AudioManager manager=getSystemService(AudioManager.class);
                     AudioDeviceInfo device=Monitor.wired(manager);
-                    if(device==null) { send("headphones",null); return; }
+                    if(device==null){noHeadphones=true;throw new IOException("Headphones required");}
                     monitor=new Monitor(manager,device,mode);
                 }
                 if(source==null) {
                     int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
                     mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
                         AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,8192));
-                    if(mic.getState()!=AudioRecord.STATE_INITIALIZED) throw new IOException("Microphone unavailable");
+                    if(mic.getState()!=AudioRecord.STATE_INITIALIZED)throw new IOException("Microphone unavailable");
                 }
                 short[] samples=new short[Engine.BLOCK]; byte[] bytes=new byte[Engine.BLOCK*2];
-                try(OutputStream out=new BufferedOutputStream(new FileOutputStream(file),65536)) {
+                journal.begin(file,p);started=true;
+                try(FileOutputStream out=new FileOutputStream(file)) {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
                     if(source!=null)source.capture(true);
                     else {
                         mic.startRecording();
                         if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IOException("Microphone busy");
                     }
-                    if(recording && p.optBoolean("backing")) { playing=true; audio.execute(()->play(p,true)); }
+                    if(recording && p.optBoolean("backing")) { playing=true;audio.execute(()->play(p,true)); }
                     send("recording",null);
+                    int untilCheck=SR;
                     while(recording) {
                         int n=source!=null?source.read(samples):mic.read(samples,0,samples.length);
                         if(source!=null && n==0)continue;
-                        if(source!=null && n<0)break;
-                        if(n<=0) throw new IOException("Microphone disconnected");
-                        for(int i=0;i<n;i++) {bytes[2*i]=(byte)samples[i]; bytes[2*i+1]=(byte)(samples[i]>>8);}
+                        if(n<=0)throw new IOException(source==null?"Microphone disconnected":"USB disconnected");
+                        for(int i=0;i<n;i++){bytes[2*i]=(byte)samples[i];bytes[2*i+1]=(byte)(samples[i]>>8);}
+                        // Write each block to the OS before advertising its position.
                         out.write(bytes,0,n*2);
+                        capture.accept(samples,n);
                         position+=n;
                         if(monitor!=null)monitor.write(samples,n);
                         meter(samples,n,1);
+                        untilCheck-=n;
+                        if(untilCheck<=0){journal.checkSpace();untilCheck=SR;}
                     }
                     if(mic!=null)mic.stop();
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
+                    out.getFD().sync();
                 }
-                playing=false;
-                send("take",Take.describe(file));
-            } catch(Exception e) {fail(e);}
-            finally {
+                result=journal.finish(capture.describe(file),false);
+            } catch(Exception e) {
+                failure=e;
+            } finally {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 playing=recording=false;
                 if(source!=null)source.capture(false);
-                if(mic!=null) mic.release();
-                if(monitor!=null) monitor.close();
-                awake(false);
+                if(mic!=null)mic.release();
+                if(monitor!=null)monitor.close();
+                if(started){
+                    journal.release(file);
+                    if(result==null)try{
+                        // Device disconnect or low space. Save any complete samples now.
+                        result=journal.recover(file.getName());
+                    }catch(Exception ex){android.util.Log.w("RHit","Will retry recording recovery on launch",ex);}
+                }
+                busy=false;awake(false);
             }
+            if(result!=null){
+                if(failure!=null){
+                    android.util.Log.w("RHit","Saved partial take",failure);
+                    notice("Input interrupted. Saved a recovery project.","توقف الإدخال. تم حفظ التسجيل في مشروع مستعاد.");
+                }
+                send("committed",result);
+            }else if(noHeadphones)send("headphones",null);
+            else fail(failure!=null?failure:new IOException("Recording unavailable"));
         });
     }
-
     void meter(short[] samples,int n,int stride) {
         double max=0;
         for(int i=0;i<n;i++) max=Math.max(max,Math.abs((int)samples[i*stride])/32768.0);

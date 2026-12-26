@@ -145,6 +145,14 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.evaluate("!state && !busy && p.tracks.length===2")
             page.evaluate("act('record');receive('recording');act('record');receive('error','test')")
             assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
+            # A measured input history must replace the decorative ribbon during capture.
+            page.evaluate("""act('record');receive('recording');
+                inputHistory=[32768,2,Array(128).fill(16000)]; clock();ribbon();""")
+            assert page.evaluate("""document.querySelector('#inputPeak').innerText.includes('0.0 dBFS')
+                && document.documentElement.scrollWidth<=innerWidth""")
+            page.evaluate("""Native.load=id=>JSON.stringify({p,rev:4,max:4});act('record');
+                receive('committed',p.id);""")
+            assert page.evaluate("!busy && !state && rev===4 && selected===1 && p.tracks.length===2")
             page.evaluate("linked=usb=true;receive('disconnected',2)")
             assert page.evaluate("!linked && !usb && !busy")
             page.evaluate("act('play');receive('preparing');")

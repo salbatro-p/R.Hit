@@ -28,6 +28,8 @@ final class QuickRecorder {
                 long ms=app.position/48;
                 time.setText(String.format(Locale.ROOT,"%02d:%02d.%02d",ms/60000,ms/1000%60,ms/10%100));
                 meter.setProgress((int)(100*app.level));
+                InputMeter input=app.inputMeter;
+                if(app.recording&&input!=null)status.setText((input.rails>0?tr("Full scale","بلغ الحد الأقصى"):tr("Input peak","ذروة الإدخال"))+" · "+InputMeter.db(input.peak));
             }
             page.postDelayed(this,100);
         }
@@ -130,7 +132,7 @@ final class QuickRecorder {
                 case "take":
                     JSONObject next=session((JSONObject)data,tr("Recording","تسجيل"));
                     app.library.save(next.toString());project=next;break;
-                case "restored":load((String)data);break;
+                case "committed":case "restored":load((String)data);break;
                 case "error":message(String.valueOf(data));break;
                 case "denied":message(tr("Allow microphone access to record","اسمح باستعمال الميكروفون للتسجيل"));break;
                 case "saved":message(tr("Export complete","اكتمل التصدير"));break;
