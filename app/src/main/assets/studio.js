@@ -184,6 +184,7 @@ function draw(){
  ${tab?`<div class="row mini">${ib('play',state?'pause':'play','primary')}<b dir="ltr" id="timer"></b>${ib('reset','reset')}${ib('loop','loop',p.loop?'soft':'')}${ib('tempo','sliders')}</div>`:''}
  ${[studio,compose,mixer,exportsView][tab]()}`;
  $('#nav').innerHTML=tabs.map(([s,k],i)=>B('tab:'+i,I(k,23)+s,i===tab?'current':'')).join('');
+ if(state==='prepare'||state==='review')all('input').forEach(el=>el.disabled=true);
  clock();ribbon();
 }
 window.addEventListener('resize',()=>ribbon());
@@ -203,7 +204,7 @@ function stave(t){
     if(x<20||x>=308)return;
     let y=98-clamp((Math.floor(m/12)-5)*7+[0,0,1,1,2,3,3,4,4,5,5,6][m%12],-3,15)*5;
     if(t.kind==='kit')y=m===36?83:m===38?63:48;
-    html+=`<g fill="#4759ee" data-a="erase:${idx}"><ellipse cx="${x}" cy="${y}" rx="5.8" ry="4.2"/><path d="M${x+5} ${y}v-23${d<4?'l7 5':''}" stroke="#4759ee" fill="none"/><text font-size="9" x="${x-7}" y="${y+14}">${pitch(m)}</text></g>`;
+    html+=`<g fill="#4759ee" data-a="editNote:${idx}"><ellipse cx="${x}" cy="${y}" rx="5.8" ry="4.2"/><path d="M${x+5} ${y}v-23${d<4?'l7 5':''}" stroke="#4759ee" fill="none"/><text font-size="9" x="${x-7}" y="${y+14}">${pitch(m)}</text></g>`;
  });
  return html+'</svg>';
 }
@@ -214,11 +215,17 @@ function compose(){
  let kit=t.kind==='kit';
  const rows=kit?[46,42,38,36]:Array.from({length:13},(_,i)=>12*(octave+2)-i);
  const names=['Open','Hat','Snare','Kick'];
+ const hits=new Set(),holds=new Set();
+ for(const [s,m,d] of t.notes){
+   if(s>=16*(bar+1)||s+d<bar*16-.5)continue;
+   hits.add(m+':'+Math.round(s));
+   for(let pos=Math.max(bar*16,Math.floor(s)+1);pos<Math.min(s+d,(bar+1)*16);pos++)holds.add(m+':'+pos);
+ }
  return selectLane()+`<div class="segment">${B('mode:0',kit?T('Steps','الخطوات'):T('Piano roll','لوحة النوتات'),mode?'':'active')}${B('mode:1',T('Score & lyrics','المدوّنة والكلمات'),mode?'active':'')}</div>`+
- barControls()+ (mode?stave(t)+`<input id="lyrics" maxlength="100" value="${esc(p.lyrics[bar]||'')}" placeholder="${T('Lyrics for this bar','كلمات هذه المازورة')}">`:'')+
+ barControls()+ (mode?stave(t)+B('editNote:-1',I('plus',16)+T('Add note · tap a note to edit','أضف نوتة · اضغط نوتة لتعديلها'),'chip full')+`<input id="lyrics" maxlength="100" value="${esc(p.lyrics[bar]||'')}" placeholder="${T('Lyrics for this bar','كلمات هذه المازورة')}">`:'')+
  `<div class="roll" dir="ltr"><div class="grid"><i></i>${seq(16,i=>`<small>${i%4?'·':i/4+1}</small>`)}
  ${rows.map((m,i)=>`<b>${kit?names[i]:pitch(m)}</b>${seq(16,j=>{
-   let at=bar*16+j,n=t.notes.find(n=>n[1]===m&&Math.round(n[0])===at),held=!kit&&t.notes.some(n=>n[1]===m&&n[0]<at&&n[0]+n[2]>at);
+   let at=bar*16+j,n=hits.has(m+':'+at),held=!kit&&holds.has(m+':'+at);
    return B('step:'+m+':'+at,'','step s'+at+(n?' hit':held?' held':'')+(j%4===0?' beat':''),pitch(m)+' '+(j+1));
  })}`).join('')}</div></div>
  <div class="row controls">${kit?'':ib('oct:-1','left')+(T('Oct','أوكتاف')+' '+octave)+ib('oct:1','right')}
@@ -233,6 +240,7 @@ function clip(t){
  ${range('end',T('Trim end · s','قص النهاية · ث'),t.end,.001,t.frames/48000,.001)}
  ${range('fade',T('Edge fade · s','تدرّج · ث'),t.fade,0,2,.001)}
  <div class="segment">${['Lin','Sin','Cos','S'].map((s,i)=>B('shape:'+i,s,t.shape===i?'active':'')).join('')}</div>
+ ${B('cutClip',I('layers',16)+T('Split into two tracks','فصل إلى مسارين'),'pill pale full')}
  </div>`+label(T('Pitch studio','استوديو النغمة'))+`<div class="card">${range('tune',T('Live tune · mono','تصحيح عند التشغيل · أحادي'),t.tune)}
  ${tuning(t)}${item('noise','wave',T('Spectral noise reduction','إزالة الضوضاء الطيفية'),T('Learn room tone','تحليل ضجيج الخلفية'))}
  ${item('split:4','layers',T('Slice arranger','ترتيب الشرائح'),'ARA2 · 4 / 8 / 16')}
@@ -257,12 +265,12 @@ function mixer(){
  ${range('gain',T('Gain','المستوى'),t.gain,0,1.5)}${range('pan',T('Pan','التوازن'),t.pan,-1)}
  ${range('send',T('Echo send','إرسال الصدى'),t.send)}${range('room',T('Room send','إرسال الغرفة'),t.room)}
  </div>`+label(T('Signal path','مسار الإشارة'),I('chain'))+graph(t)+`<small>${T('Tap a node to edit or reorder.','اضغط على عقدة للتعديل أو الترتيب.')}</small>`+
- item('rack','layers',T('Plug-ins','الإضافات'),'LV2 · CLAP · VST3')+item('automation','graph',T('Automation','الأتمتة'),T('Gain, pan & echo curves','المستوى والتوازن والصدى'))+item('bus','sliders',T('Group buses','المجموعات'));
+ item('rack','layers',T('Plug-ins','الإضافات'),'LV2 · CLAP · VST3')+item('automation','graph',T('Automation','الأتمتة'),T('Gain, pan, echo & room','المستوى والتوازن والصدى والغرفة'))+item('bus','sliders',T('Group buses','المجموعات'));
 }
 function automation(){
  const t=track(),curve=t.auto[autoKey]||new Array(17).fill(t[autoKey]);
  const low=autoKey==='pan'?-1:0,high=autoKey==='gain'?1.5:1;
- sheet('automation',T('Automation','الأتمتة'),`<div class="segment">${['gain','pan','send'].map(k=>B('auto:'+k,k,autoKey===k?'active':'')).join('')}</div>
+ sheet('automation',T('Automation','الأتمتة'),`<div class="segment">${['gain','pan','send','room'].map((k,i)=>B('auto:'+k,ar()?['مستوى','توازن','صدى','غرفة'][i]:k,autoKey===k?'active':'')).join('')}</div>
  <p>${T('Draw across the song. The curve replaces the fader.','ارسم عبر مدة المشروع. المنحنى يحل محل شريط التحكم.')}</p>
  <svg id="curve" viewBox="0 0 320 160" preserveAspectRatio="none" dir="ltr"><polyline stroke="#4459ee" fill="none" stroke-width="3" points="${curve.map((v,i)=>i*20+','+(high-v)*160/(high-low)).join(' ')}"/></svg>
  <div class="pair">${B('flip:h',T('Reverse','عكس الزمن'),'pill soft')}${B('flip:v',T('Invert','عكس المستوى'),'pill soft')}</div>
@@ -282,18 +290,23 @@ function automation(){
  node.onpointercancel=node.onpointerup=()=>{prev=-1;save()};
 }
 function exportsView(){
+ const status=state==='prepare'?T('Preparing audio · Cancel','جارٍ تجهيز الصوت · إلغاء'):
+    state==='review'?T('Stop preview','إيقاف الاستماع'):
+    p.loop?T('Prepare & listen to loop','تجهيز الحلقة والاستماع'):T('Prepare & listen to mix','تجهيز المزيج والاستماع');
  return label(T('Master','الماستر'))+`<div class="card">
  <div id="spectrum">${seq(24,()=>'<i></i>')}</div><div class="row"><small>93 Hz</small><small>24 kHz</small></div>
  ${range('master',T('Master gain','مستوى الماستر'),p.master,0,2)}
  ${B('limit',T('Peak limiter','محدّد الذروة')+toggle(p.limit),'checkline')}
  ${B('analyze',I('spark',18)+T('Assist · target −1 dBFS','ضبط تلقائي · ‎−1 dBFS'),'pill primary full')}
- </div>`+label(T('Export','تصدير'))+`<div class="card files">
+ ${item('loudness','graph',T('Measure loudness','قياس شدة الصوت'),'LUFS-I · 4× true peak')}
+ </div>`+item('review',state==='prepare'||state==='review'?'pause':'play',status,
+ T('Local playback · delays start to reduce dropouts','استماع محلي · تجهيز مسبق لتقليل الانقطاع'))+label(T('Export','تصدير'))+`<div class="card files">
  ${item('out:wav','wave',T('Stereo mix','مزيج ستيريو'),'WAV · 48 kHz / 16 bit')}
  ${item('out:loop','loop',T('Loop','حلقة')+' · '+(p.from+1)+' – '+p.to,'WAV')}
  ${item('out:stems','layers',T('Track stems','مسارات منفصلة'),'ZIP · Mono WAV')}
  ${item('out:multi','sliders',T('Multichannel','متعدد القنوات'),'WAV · '+p.tracks.length+' ch')}
  ${item('out:midi','note','MIDI','SMF 1 · 480 PPQ')}
- ${item('out:pdf','book',T('Score & lyrics','المدوّنة والكلمات'),'PDF')}</div>`;
+ ${item('out:pdf','book',T('Score & lyrics','المدوّنة والكلمات'),'PDF')}</div>` + item('backup','folder',T('Save editable project','حفظ مشروع قابل للتعديل'),'R.Hit · ZIP');
 }
 
 function addTrack(t) {p.tracks.push(t);selected=p.tracks.length-1}
@@ -317,11 +330,14 @@ function receive(key,data){
    state='';if(data)sec=0;
    if(recordPending){recordPending=false;if(!document.hidden){act('record');return}}
    break;
+ case 'reviewing':state='review';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
  case 'recording':state='record';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
  case 'clean':case 'slices':case 'correct':case 'take':{
    const clip=Object.assign(lane('mic',key==='clean'?t.name+' · Clean':key==='slices'?t.name+' · ARA':key==='correct'?t.name+' · AI':kind('mic')+' '+(1+p.tracks.filter(l=>l.file).length)),data);
    clip.at=key!=='take'?t.at:recordStart;
    if(key!=='take')t.mute=true;
+   if(key==='take'&&captureOffset>0&&clip.end>captureOffset+.001)clip.trim=captureOffset;
+   captureOffset=0;
    addTrack(clip);fit();save();sec=clip.at;state='';tab=0;break;
  }
  case 'notes': {
@@ -329,10 +345,13 @@ function receive(key,data){
    let l=lane('keys',t.name+' · MIDI');l.notes=data.map(([s,...n])=>[s+t.at*p.bpm/15,...n]);
    addTrack(l);save();tab=1;bar=Math.floor(l.notes[0][0]/16);octave=clamp(Math.floor(l.notes[0][1]/12)-1,0,8);break;
  }
+ case 'loudness':showLoudness(data);return;
  case 'peak':
    if(!data)return toast(T('No signal','لا توجد إشارة'));
    p.master=clamp(.89125*p.master/data,.01,2); p.limit=true;save();
    toast(T('Peak before adjustment','الذروة قبل الضبط')+' '+(20*Math.log10(data)).toFixed(1)+' dBFS');break;
+ case 'restored':
+   selected=bar=sec=tab=mode=0;load(data);toast(T('Restored as a new project','تمت الاستعادة كمشروع جديد'));break;
  case 'saved':toast(T('Export complete','اكتمل التصدير'));break;
  case 'linked':linked=true;act('routing');break;
  case 'linkFailed':toast(T('Start bridge/run.sh on the paired computer','شغّل bridge/run.sh على الحاسوب المتصل'));break;
@@ -342,7 +361,7 @@ function receive(key,data){
  }
  level=0;bins=[];draw();
 }
-let recordPending=false,recordStart=0,monitor=0,linked=false,usb=false;
+let captureOffset=0,recordPending=false,recordStart=0,monitor=0,linked=false,usb=false;
 function job(key,data){
  if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
  if(!window.Native)return call(key);
@@ -351,6 +370,11 @@ function job(key,data){
 function act(action){
  let [a,key,z]=action.split(':'),n=Number(key),t=track();
  if(busy)return;
+ if(state==='prepare'||state==='review'){
+    if(a==='play'||a==='review')halt();
+    else toast(T('Stop preview to edit','أوقف الاستماع للتعديل'));
+    return;
+ }
  if(state==='record'&&!['record','play'].includes(a))return toast(T('Finish the recording first','أوقف التسجيل أولا'));
  const redraw=()=>{save();draw()};
  const leave=()=>{closeSheet();redraw()};
@@ -360,8 +384,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.2.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.2.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.3.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.3.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
@@ -377,7 +401,21 @@ function act(action){
  case 'disconnect':call('disconnect');return;
  case 'usb':if(!state){usb=!usb;act('routing');draw()}return;
  case 'projects':sheet('projects',T('Projects','المشاريع'),item('new','plus',T('New project','مشروع جديد'))+item('demo','wave',T('New demo session','مشروع تجريبي'))+
+    item('backup','save',T('Save editable project','حفظ مشروع قابل للتعديل'),'R.Hit · ZIP')+
+    item('restore','folder',T('Restore a project','استعادة مشروع'),T('Open as a new copy','فتح نسخة جديدة'))+
     list().map(([id,title])=>item('load:'+id,p.id===id?'check':'folder',esc(title))).join(''));return;
+ case 'audio':audioSettings();return;
+ case 'editNote':editNote(n);return;
+ case 'saveNote':saveNote(n);return;
+ case 'removeNote':t.notes.splice(n,1);leave();return;
+ case 'applyCut':splitClip(t);return;
+ case 'cutClip':editClip(t);return;
+ case 'backup':
+   sheet('backup',T('Save editable project','حفظ مشروع قابل للتعديل'),
+    '<p>'+T('Includes the current arrangement and full source recordings, including trimmed and muted audio. Undo history stays on this device. Keep this file private.','تتضمن النسخة التوزيع الحالي والتسجيلات الأصلية كاملة، بما فيها المقاطع المقصوصة والمكتومة. يبقى سجل التراجع على هذا الجهاز. احتفظ بالملف في مكان آمن.')+'</p>'+
+    B('archive',T('Choose location','اختيار المكان'),'pill primary full'));return;
+ case 'archive':job('export',{...p,format:'project'});return;
+ case 'restore':job('restore',{});return;
  case 'new':case 'demo':case 'load':
    if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
    sec=bar=selected=tab=0;
@@ -398,10 +436,16 @@ function act(action){
    p.to=clamp(Math.floor(+$('#to').value),p.from+1,p.bars);bar=Math.min(bar,p.bars-1);
    sec=Math.min(sec,duration());leave();return;
  case 'undo':case 'redo':load(p.id,a==='undo'?-1:1);draw();return;
+ case 'review':
+   if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
+   if(!p.tracks.length)return toast(T('Add tracks first','أضف مسارات أولا'));
+   if(!window.Native)return call('review');
+   state='prepare';draw();call('review',p);return;
  case 'play':play();return;
  case 'record':
    if(state==='play'){recordPending=true;waitForJob();halt();return}
    if(state)return halt();
+   captureOffset=backing?clamp(Number(localStorage.compensation||0),0,500)/1000:0;
    recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor,usb});return;
  case 'monitor':
    sheet('monitor',T('Headphone monitor','مراقبة بالسماعات'),
@@ -414,7 +458,7 @@ function act(action){
  case 'add':
    sheet('add',T('Add track','إضافة مسار'),item('import','save',T('Import WAV','استيراد WAV'),'PCM 16-bit')+
    Object.keys(instruments).filter(k=>k!=='mic').map(k=>item('instrument:'+k,instruments[k][2],kind(k))).join(''));return;
- case 'import':recordStart=0;closeSheet();job('import',{});return;
+ case 'import':captureOffset=recordStart=0;closeSheet();job('import',{});return;
  case 'instrument':addTrack(lane(key));tab=1;mode=0;leave();return;
  case 'choose':sheet('choose',T('Tracks','المسارات'),p.tracks.map((l,i)=>item('chooseTrack:'+i,instruments[l.kind][2],esc(l.name))).join(''));return;
  case 'lane':case 'chooseTrack':selected=n;if(a==='lane')tab=1;closeSheet();draw();window.scrollTo(0,0);return;
@@ -482,7 +526,10 @@ function act(action){
  }
  case 'flat':delete t.auto[autoKey];leave();return;
  case 'notes':case 'correct':job(a,{bpm:p.bpm,track:t});return;
- case 'analyze':job(a,p);return;
+ case 'target':showLoudness(lastMeasure,n);return;
+ case 'gainMatch':
+   p.master=clamp(p.master*Math.pow(10,n/20),.00001,2);p.limit=true;leave();return;
+ case 'loudness':case 'analyze':job(a,p);return;
  case 'out':if(!p.tracks.length)return toast(T('Add tracks first','أضف مسارات أولا'));job('export',{...p,format:key});return;
  }
  redraw();
@@ -502,14 +549,16 @@ document.addEventListener('change',e=>{
  }
  if(el.id==='lyrics'){p.lyrics[bar]=el.value;save();return}
  if(!k)return;
+ if(k==='compensation'){localStorage.compensation=String(v);return}
+ if(k==='cutTime'||k==='noteVel')return;
  if(k==='vel'){vel=v;return}
  if(k==='swing'){swing=v;return}
  if(k==='amount'){amount=v;return}
  if(['a','b','master'].includes(k))p[k]=v;
  else{
     const t=track(); t[k]=v;
-    if(k==='trim')t.trim=Math.min(t.end-.001,v);
-    if(k==='end')t.end=Math.max(t.trim+.001,v);
+    if(k==='trim')t.trim=Math.max(0,Math.min(t.end-.001,v));
+    if(k==='end')t.end=Math.min(t.frames/48000,Math.max(t.trim+.001,v));
     if(['trim','end','at'].includes(k))fit();
  }
  save();draw();

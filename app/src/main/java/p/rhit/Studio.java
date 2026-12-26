@@ -48,6 +48,9 @@ public final class Studio extends Activity {
     String format;
     volatile boolean playing, recording, busy;
     volatile long position;
+    volatile int underruns,bufferFrames,lastMixTracks;
+    volatile long slowestBlockNs;
+    volatile boolean lastPrepared;
     private final java.util.concurrent.atomic.AtomicReference<Engine> replacement=
         new java.util.concurrent.atomic.AtomicReference<>();
     private volatile JSONObject edits;
@@ -155,6 +158,9 @@ public final class Studio extends Activity {
         @JavascriptInterface public String list() {
             try {return library.list();} catch(Exception e){fail(e);return "[]";}
         }
+        @JavascriptInterface public String audioStats(){
+            return "["+lastMixTracks+","+underruns+","+bufferFrames+","+slowestBlockNs+","+lastPrepared+"]";
+        }
         @JavascriptInterface public String status() {
             return "["+position+","+(int)(level*100)+","+bins+"]";
         }
@@ -180,19 +186,21 @@ public final class Studio extends Activity {
                             runOnUiThread(()->requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1));
                         else startRecord(p);
                         break;
+                    case "review":
+                        playing=true; audio.execute(()->review(p)); break;
                     case "play":
                         playing=true; audio.execute(()->play(p,false)); break;
                     case "export":
                         format=p.getString("format");
-                        String ext=format.equals("pdf")?"pdf":format.equals("stems")?"zip":format.equals("midi")?"mid":"wav";
+                        String ext=format.equals("pdf")?"pdf":(format.equals("stems")||format.equals("project"))?"zip":format.equals("midi")?"mid":"wav";
                         Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                             .setType(ext.equals("wav")?"audio/wav":ext.equals("mid")?"audio/midi":"application/"+ext)
                             .putExtra(Intent.EXTRA_TITLE,p.getString("title")+"-"+format+"."+ext);
                         runOnUiThread(()->startActivityForResult(create,3)); break;
-                    case "import":
-                        Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
-                        runOnUiThread(()->startActivityForResult(open,2)); break;
-                    case "clean": case "slices": case "analyze": case "notes": case "correct":
+                    case "restore": case "import":
+                        Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(what.equals("restore")?"*/*":"audio/*");
+                        runOnUiThread(()->startActivityForResult(open,what.equals("restore")?4:2)); break;
+                    case "clean": case "slices": case "analyze": case "loudness": case "notes": case "correct":
                         job(what,p,null); break;
                 }
             } catch(Exception e) {fail(e);}
@@ -204,7 +212,8 @@ public final class Studio extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent intent) {
         if(result!=RESULT_OK || intent==null || intent.getData()==null) { send("cancel",null); return; }
-        job(code==2?"import":"export",pending,intent.getData());
+        if(code==3 && (pending==null || format==null)) {send("error","Please start export again");return;}
+        job(code==2?"import":code==4?"restore":"export",pending,intent.getData());
     }
 
     void job(String mode,JSONObject p,Uri uri) {
@@ -214,14 +223,23 @@ public final class Studio extends Activity {
             try {
                 if(mode.equals("export")) {
                     try(OutputStream out=new BufferedOutputStream(getContentResolver().openOutputStream(uri,"wt"))) {
-                        if(format.equals("pdf")) Score.print(p,out);
+                        if(format.equals("project"))SessionFile.write(getFilesDir(),p,out);
+                        else if(format.equals("pdf")) Score.print(p,out);
                         else FilesOut.export(p,getFilesDir(),format,out);
                     }
                     send("saved",null);
+                } else if(mode.equals("restore")) {
+                    try(InputStream in=getContentResolver().openInputStream(uri)) {
+                        if(in==null)throw new IOException("Cannot open project");
+                        JSONObject restored=SessionFile.read(getFilesDir(),in,session->library.save(session.toString()));
+                        send("restored",restored.getString("id"));
+                    }
                 } else if(mode.equals("import")) {
                     File f=fresh();
-                    try(InputStream in=getContentResolver().openInputStream(uri)) { Take.importWav(in,f); }
-                    send("take",Take.describe(f));
+                    try {
+                        try(InputStream in=getContentResolver().openInputStream(uri)) { Take.importWav(in,f); }
+                        send("take",Take.describe(f));
+                    } catch(Exception ex) {f.delete();throw ex;}
                 } else if(mode.equals("clean")) {
                     File f=fresh();
                     JSONObject track=p.getJSONObject("track");
@@ -234,6 +252,8 @@ public final class Studio extends Activity {
                     JSONObject track=p.getJSONObject("track");
                     Slices.apply(Engine.audio(getFilesDir(),track.getString("file")),f,track,p.getJSONArray("order"));
                     send("slices",Take.describe(f));
+                } else if(mode.equals("loudness")) {
+                    send("loudness",Loudness.measure(p,getFilesDir()));
                 } else if(mode.equals("analyze")) {
                     try(Engine e=new Engine(p,getFilesDir(),false,false)) {
                         short[] buf=new short[Engine.BLOCK*2];
@@ -336,6 +356,73 @@ public final class Studio extends Activity {
         bins=b.append(']').toString();
     }
 
+    // Prepared listening trades startup time for a deep, sequential output queue.
+    // Live editing and USB streaming continue to use play().
+    void review(JSONObject project) {
+        boolean loop=project.optBoolean("loop");
+        AudioTrack output=null;
+        boolean finished=false;
+        awake(true);
+        try(Review mix=new Review(project,getFilesDir(),getCacheDir(),loop,()->playing)) {
+            if(!playing)return;
+            output=new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(SR*2).build();
+            lastPrepared=true;
+            lastMixTracks=project.getJSONArray("tracks").length();
+            slowestBlockNs=mix.slowestBlockNs;
+            bufferFrames=output.getBufferSizeInFrames();
+            underruns=0;position=mix.first;
+            byte[] bytes=new byte[4*Math.min(8192,bufferFrames/2)];
+            short[] signal=new short[1024];
+            long written=0;
+            boolean started=false;
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+            while(playing) {
+                int n=mix.read(bytes);
+                if(n==0) {
+                    if(loop){mix.rewind();continue;}
+                    break;
+                }
+                for(int off=0;off<n && playing;) {
+                    int count=output.write(bytes,off,n-off);
+                    if(count<=0)throw new IOException("Output interrupted");
+                    off+=count;written+=count/4;
+                }
+                if(!started && playing && (written>=mix.frames || written+bytes.length/4>bufferFrames)) {
+                    output.play();started=true;send("reviewing",null);
+                }
+                long read=Integer.toUnsignedLong(output.getPlaybackHeadPosition());
+                position=mix.first+read%mix.frames;
+                underruns=output.getUnderrunCount();
+                if(n>=2048) {
+                    for(int i=0;i<signal.length;i++)signal[i]=(short)((bytes[i*2]&255)|(bytes[i*2+1]<<8));
+                    meterFrame=7;meter(signal,512,2);
+                }
+            }
+            long last=-1,since=SystemClock.elapsedRealtime();
+            while(playing && !loop) {
+                long read=Integer.toUnsignedLong(output.getPlaybackHeadPosition());
+                position=mix.first+read;
+                if(read>=written)break;
+                if(read!=last){last=read;since=SystemClock.elapsedRealtime();}
+                if(SystemClock.elapsedRealtime()-since>3000)throw new IOException("Output stalled");
+                SystemClock.sleep(16);
+            }
+            finished=playing;
+            underruns=output.getUnderrunCount();
+        } catch(Exception ex) {
+            if(playing)fail(ex);
+        } finally {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
+            if(output!=null){output.pause();output.flush();output.release();}
+            playing=false;awake(false);send("stopped",finished);
+        }
+    }
+
     void play(JSONObject project,boolean backing) {
         AudioTrack output=null;
         Engine engine=null;
@@ -353,7 +440,9 @@ public final class Studio extends Activity {
             output.setBufferSizeInFrames(Math.max(1024,output.getBufferCapacityInFrames()/2));
             short[] data=new short[Engine.BLOCK*2];
             boolean primed=false;
-            int priorUnderruns=0;
+            lastPrepared=false;underruns=0;slowestBlockNs=0;lastMixTracks=engine.lanes.length;
+            bufferFrames=output.getBufferSizeInFrames();
+            int queued=0;
             boolean blend=false;
             int lastLeft=0,lastRight=0;
             while(playing) {
@@ -373,7 +462,9 @@ public final class Studio extends Activity {
                     engine.frame=engine.lo;
                 }
                 int n=(int)Math.min(Engine.BLOCK,end-engine.frame);
+                long before=System.nanoTime();
                 engine.render(data,n);
+                slowestBlockNs=Math.max(slowestBlockNs,System.nanoTime()-before);
                 if(blend) {
                     int ramp=Math.min(n,96);
                     for(int i=0;i<ramp;i++) {
@@ -391,11 +482,18 @@ public final class Studio extends Activity {
                     if(count<=0) throw new IOException("Audio output interrupted");
                     written+=count;
                 }
-                if(!primed) {output.play(); primed=true;}
-                int underruns=output.getUnderrunCount();
-                if(underruns>priorUnderruns) {
-                    priorUnderruns=underruns;
-                    output.setBufferSizeInFrames(Math.min(output.getBufferCapacityInFrames(),output.getBufferSizeInFrames()+256));
+                if(!primed && playing) {
+                    queued+=n;
+                    // Leave enough room to write an entire next block before play().
+                    if(backing || engine.frame>=end || queued>=2*Engine.BLOCK || queued+Engine.BLOCK>bufferFrames) {
+                        output.play();primed=true;
+                    }
+                }
+                int missed=output.getUnderrunCount();
+                if(missed>underruns) {
+                    underruns=missed;
+                    output.setBufferSizeInFrames(Math.min(output.getBufferCapacityInFrames(),bufferFrames+256));
+                    bufferFrames=output.getBufferSizeInFrames();
                 }
                 if(!backing) { position=engine.frame; meter(data,n,2); }
             }

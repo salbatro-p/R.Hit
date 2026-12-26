@@ -15,6 +15,9 @@ final class Engine implements Closeable {
     final double[] buses = new double[3];
     final double[] echo, room = new double[2269], diffuse = new double[1607];
     final double[][] stems;
+    // Reuse one stereo mix and two send accumulators per block.
+    private final double[] leftBus=new double[BLOCK], rightBus=new double[BLOCK],
+        echoBus=new double[BLOCK], roomBus=new double[BLOCK];
     final double master;
     final boolean click, limit, loop;
     long frame;
@@ -75,10 +78,10 @@ final class Engine implements Closeable {
     }
 
     final class Lane {
-        final boolean enabled, kit;
+        final boolean enabled, kit, dry;
         final int type, group, shape;
         final double gain, pan, send, space, drive, cut, gate, tune, compression, fade;
-        final double[][] automation = new double[3][];
+        final double[][] automation = new double[4][];
         final int[] order,inputs;
         final double[] taps,blend;
         final Gate noise = new Gate();
@@ -111,6 +114,7 @@ final class Engine implements Closeable {
             compression=t.optDouble("comp",0);
             fade=t.optDouble("fade",.004)*SR;
             shape=t.optInt("shape",3);
+            dry=gate==0 && cut==1 && drive==0 && pitch==null && compression==0;
             JSONArray fx=t.getJSONArray("fx");
             order=new int[fx.length()];
             inputs=new int[order.length];
@@ -127,8 +131,8 @@ final class Engine implements Closeable {
             }
             JSONObject curves=t.optJSONObject("auto");
             if(curves!=null) {
-                String[] keys={"gain","pan","send"};
-                for(int j=0;j<3;j++) {
+                String[] keys={"gain","pan","send","room"};
+                for(int j=0;j<keys.length;j++) {
                     JSONArray points=curves.optJSONArray(keys[j]);
                     if(points==null || points.length()<2) continue;
                     automation[j]=new double[points.length()];
@@ -189,12 +193,13 @@ final class Engine implements Closeable {
                     reader.readFully(block,0,len*2);
                     for(int j=0;j<len;j++) {
                         double a=((block[j*2]&255)|(block[j*2+1]<<8))/32768.0;
-                        if(fade>0) a*=Dsp.fade(Math.min(pos+j,size-pos-j-1)/fade,shape);
+                        long edge=Math.min(pos+j,size-pos-j-1);
+                        if(edge<fade) a*=Dsp.fade(edge/fade,shape);
                         dest[first+j]=a;
                     }
                 }
             }
-            for(int j=0;j<n;j++) {
+            if(!dry || notes.length!=0)for(int j=0;j<n;j++) {
                 long stamp=frame+j;
                 while(cursor<notes.length && notes[cursor].start<=stamp) active[count++]=notes[cursor++];
                 double x=dest[j];
@@ -204,6 +209,7 @@ final class Engine implements Closeable {
                     if(age>=note.length) active[k]=active[--count];
                     else x+=sound(note,age)*note.level;
                 }
+                if(dry) { dest[j]=x; continue; }
                 taps[0]=x;
                 for(int slot=0;slot<order.length;slot++){
                     x=taps[inputs[slot]];
@@ -231,24 +237,46 @@ final class Engine implements Closeable {
                 dest[j]=x;
             }
             rack.apply(dest,n);
-            for(int j=0;j<n;j++)dest[j]*=param(0,frame+j,gain)*buses[group];
+            if(automation[0]==null) {
+                double volume=gain*buses[group];
+                for(int j=0;j<n;j++)dest[j]*=volume;
+            } else {
+                for(int j=0;j<n;j++)dest[j]*=param(0,frame+j,gain)*buses[group];
+            }
             next=frame+n;
         }
     }
 
     void render(short[] out, int n) throws IOException {
-        for(int i=0;i<lanes.length;i++) lanes[i].fill(stems[i],n);
-        for(int j=0;j<n;j++) {
-            double left=0,right=0,delayIn=0,roomIn=0;
-            long stamp=frame+j;
-            for(int i=0;i<lanes.length;i++) {
-                Lane l=lanes[i];
-                double x=stems[i][j];
-                if(x==0) continue;
-                double p=.5+.5*l.param(1,stamp,l.pan);
-                left+=x*pan(1-p); right+=x*pan(p);
-                delayIn+=x*l.param(2,stamp,l.send); roomIn+=x*l.space;
+        Arrays.fill(leftBus,0,n,0);
+        Arrays.fill(rightBus,0,n,0);
+        Arrays.fill(echoBus,0,n,0);
+        Arrays.fill(roomBus,0,n,0);
+        for(int i=0;i<lanes.length;i++) {
+            Lane lane=lanes[i];
+            double[] samples=stems[i];
+            lane.fill(samples,n);
+            if(!lane.enabled)continue;
+            double p=.5+.5*lane.pan;
+            double l=pan(1-p), r=pan(p);
+            if(lane.automation[1]==null && lane.automation[2]==null && lane.automation[3]==null) {
+                for(int j=0;j<n;j++) {
+                    double x=samples[j];
+                    leftBus[j]+=x*l; rightBus[j]+=x*r;
+                    echoBus[j]+=x*lane.send; roomBus[j]+=x*lane.space;
+                }
+            } else for(int j=0;j<n;j++) {
+                long stamp=frame+j;
+                double x=samples[j];
+                p=.5+.5*lane.param(1,stamp,lane.pan);
+                leftBus[j]+=x*pan(1-p); rightBus[j]+=x*pan(p);
+                echoBus[j]+=x*lane.param(2,stamp,lane.send);
+                roomBus[j]+=x*lane.param(3,stamp,lane.space);
             }
+        }
+        for(int j=0;j<n;j++) {
+            long stamp=frame+j;
+            double left=leftBus[j], right=rightBus[j], delayIn=echoBus[j], roomIn=roomBus[j];
             double wet=echo[d], a=room[r], b=diffuse[f];
             echo[d]=delayIn+.39*wet;
             room[r]=roomIn+.43*a-.44*b;

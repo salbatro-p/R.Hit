@@ -1,0 +1,75 @@
+dist/R.Hit.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+arm64-v8a 6 native libraries present, architecture verified
+armeabi-v7a 6 native libraries present, architecture verified
+x86_64 6 native libraries present, architecture verified
+x86 6 native libraries present, architecture verified
+All assets match source. Microphone only. No key or recording files packaged.
+.cache/DPF-Plugins.tar.gz: OK
+.cache/clap.tar.gz: OK
+.cache/ARA_API.tar.gz: OK
+.cache/ARA_Examples.tar.gz: OK
+.cache/ARA_Library.tar.gz: OK
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+All 53 APK entries match the rebuild
+.cache/json.jar: OK
+PitchNet passband and anti-alias tests pass
+DSP pan / fades / gate / mono pitch pass
+Demo loudness and 4x peak: {"lufs":-17.428261984360415,"peak":-3.2159033272233866}
+Preview PCM matches export. Rewind and cancellation pass
+Stereo / loop / 4-channel WAV / stems / MIDI pass, peak=22282
+PCM import / trim / offset / mute pass
+Graph routing / denoise pass. Noise RMS 298.7, tone amplitude 8005.9
+Automation pass. Host: 30s audio rendered in 0.275s.
+Project ZIP round-trip: identical mix, shared takes, Arabic lyrics and failure cleanup pass
+Invalid and truncated WAV, oversized export and reversed loop rejected
+ 4 tracks · 10 s rendered in 0.225 s · p99 0.94 ms · worst 10.56 ms
+16 tracks · 10 s rendered in 0.207 s · p99 0.81 ms · worst 15.92 ms
+32 tracks · 10 s rendered in 0.154 s · p99 0.31 ms · worst 0.63 ms
+64 tracks · 10 s rendered in 0.234 s · p99 0.45 ms · worst 1.28 ms
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+112.0 Hz input, target 110.00 Hz, strongest 110.20 Hz, amplitude 0.387
+216.0 Hz input, target 220.00 Hz, strongest 219.70 Hz, amplitude 0.374
+224.0 Hz input, target 220.00 Hz, strongest 220.40 Hz, amplitude 0.348
+266.0 Hz input, target 261.63 Hz, strongest 261.13 Hz, amplitude 0.311
+436.0 Hz input, target 440.00 Hz, strongest 439.60 Hz, amplitude 0.280
+446.0 Hz input, target 440.00 Hz, strongest 440.50 Hz, amplitude 0.190
+450.0 Hz input, target 440.00 Hz, strongest 441.10 Hz, amplitude 0.196
+655.0 Hz input, target 659.26 Hz, strongest 659.26 Hz, amplitude 0.333
+873.0 Hz input, target 880.00 Hz, strongest 880.40 Hz, amplitude 0.333
+24 tracks: 10 s in 1.027 s, p99 3.93 ms, worst 20.73 ms, 4/938 over block duration
+24 tracks: 10 s in 0.781 s, p99 1.04 ms, worst 1.51 ms, 0/938 over block duration
+24 tracks: 10 s in 0.781 s, p99 1.03 ms, worst 2.84 ms, 0/938 over block duration
+lufs R.Hit -17.428 FFmpeg -17.4
+peak R.Hit -3.216 FFmpeg -3.2
+en 393 pass
+ar 390 pass
+ar 320 pass
+en 852 pass
+ar 800 pass
+Host validation passed. Android and desktop routing are separate integration tests.

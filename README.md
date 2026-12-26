@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.2.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.3.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -11,7 +11,15 @@
 <img width="24%" alt="التصدير" src="docs/images/ar-3.png">
 </p>
 
-## جديد الإصدار 0.2.0
+## جديد الإصدار 0.3.0
+
+- **حفظ مشروع قابل للتعديل** متاح من قائمة المشاريع وشاشة التصدير. يحفظ ملف ZIP التوزيع الحالي والنوتات والكلمات والمكساج والأتمتة والتسجيلات التي تستعملها المسارات. في قائمة المشاريع افتح **استعادة مشروع** لإنشاء نسخة مستقلة. يحتفظ التطبيق بالملفات الصوتية الأصلية كاملة بما فيها الأجزاء المقصوصة والمسارات المكتومة. لا تشارك الملف إذا كان يتضمن تسجيلاً خاصاً.
+- **الاستماع المسبق** من شاشة التصدير يجهّز الصوت قبل تشغيله. يفيد عند انقطاع التشغيل الحي مع كثرة المؤثرات. عند تفعيل الحلقة تسمع الجزء المحدد بشكل متكرر. يعتمد على تخزين مؤقت يقارب 11 ميبيبايت في الدقيقة ويُفرغ عند الإيقاف. أوقفه قبل تعديل المشروع. الاستماع محلي على أندرويد، ولا يرسل الصوت إلى JACK.
+- **إعدادات الصوت** تعرض عدد انقطاعات الإخراج ومدة أبطأ كتلة في آخر تشغيل. إذا وجدت أن تسجيلك مع المرافقة متأخر مثلاً بمقدار 45 ملّي ثانية، فاختر 45 لضبط التسجيلات التالية. يمكن استعادة البداية من شريط القصّ.
+- **قياس شدة الصوت** يحلّل المزيج بالكامل ويعرض LUFS-I وتقدير الذروة بين العينات. اختر الهدف ‎−14 أو ‎−16 أو ‎−23 واضغط تطبيق الكسب. يُراعى هامش ذروة تقديرية قدره ‎−1 dBTP. أعد القياس بعد التطبيق، خصوصاً عند تشغيل المحدّد.
+- اضغط على نوتة في المدوّنة لتعديل الدرجة والمازورة والتوقيت والمدة والشدة. يقسم المحرّر ربع النوتة إلى 480 نبضة. لتقسيم تسجيل اختر **فصل إلى مسارين** وحدّد الموضع. أضيف منحنى مستقل لإرسال الغرفة.
+
+## التسجيل والمؤثرات
 
 - افتح **المزج ← الإضافات** لضبط 3BandEQ عبر LV2 وSoulForce عبر CLAP وMVerb عبر VST3. الإضافات مدمجة في الحزمة لأندرويد. لكل مسار إعداداته، وتعمل المؤثرات عند الاستماع والتصدير.
 - من عقدة تصحيح النغمة اضبط سرعة التصحيح والهامش وطبيعية النغمات الممتدة. تستفيد المعالجة من Tonus وx42، ويستخدم التحليل المتعدد مرشحاً من PitchNet ونموذج Spotify Basic Pitch محلياً.
@@ -29,7 +37,7 @@
 5. أضف آلة وانقر خلايا الشبكة لإدخال النوتات أو إزالتها. انسخ المازورة والصقها في موضع آخر. **توليد لحن** يستبدل المازورة المحددة ويمكن التراجع عنه. انقر BPM لضبط السرعة وعدد الموازير وحدود الحلقة.
 6. في المزج، مرّر صف العقد أفقياً واضغط عقدة لتغييرها أو نقلها. منحنى الأتمتة يتجاوز شريط القيمة إلى أن تحذفه. في التصدير أوقف التشغيل، ثم اختر الصيغة ووجهة الملف من منتقي أندرويد.
 
-المشاريع والتسجيلات وسجل التراجع محلية. كل تعديل ينشئ نسخة من بيانات المشروع مع إعادة استعمال ملفات الصوت. حذف مسار يبقي ملفه لتعمل خاصية التراجع. راقب مساحة التخزين وصدّر الأعمال المهمة قبل إزالة التطبيق أو مسح بياناته. لا توجد مزامنة سحابية أو استعادة مشروع كامل من ملفات التصدير.
+المشاريع والتسجيلات وسجل التراجع محلية. كل تعديل ينشئ نسخة من بيانات المشروع مع إعادة استعمال ملفات الصوت. حذف مسار يبقي ملفه لتعمل خاصية التراجع. راقب مساحة التخزين وصدّر الأعمال المهمة قبل إزالة التطبيق أو مسح بياناته. احتفظ بملف المشروع خارج مساحة التطبيق قبل حذفه. لا يشمل الأرشيف سجل التراجع أو المسارات المحذوفة. لا مزامنة سحابية.
 
 ## Build and test
 
@@ -48,7 +56,7 @@ adb shell am start -n p.rhit/.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-The UI suite loads the packaged assets with Python Playwright and Chromium. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds a demo project and only tests microphone capture if permission was granted on the emulator.
+For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
 ```bash
 ./build.sh

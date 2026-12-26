@@ -67,5 +67,5 @@ function variation(track,bar) {
  return notes;
 }
 const pitch=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12]+(Math.floor(m/12)-1);
-const time=x=>[Math.floor(x/60),Math.floor(x%60),Math.floor(x*100)%100].map(n=>('0'+n).slice(-2));
+const time=x=>[Math.floor(x/60),Math.floor(x%60),Math.floor(x*100)%100].map(n=>String(n).padStart(2,'0'));
 const pad=n=>('0'+n).slice(-2);

@@ -59,9 +59,34 @@ public class EngineTest {
         for(int i=0;i<96000;i++)gate.tick(0,.01);
         assert gate.tick(0,.01)==0;
         System.out.println("DSP pan / fades / gate / mono pitch pass");
+        Loudness meter=new Loudness();
+        assert new Loudness().result().length()==0;
+        short[] sine=new short[96000];
+        for(int i=0;i<48000;i++)sine[i*2]=sine[i*2+1]=(short)Math.round(3276.8*Math.sin(i*Dsp.TAU/48));
+        meter.accept(sine,48000);
+        JSONObject tone=meter.result();
+        assert Math.abs(tone.getDouble("lufs")+20)<.1 && Math.abs(tone.getDouble("peak")+20)<.01:tone;
+        Loudness intersample=new Loudness();
+        for(int i=0;i<48000;i++)sine[i*2]=sine[i*2+1]=(short)Math.round(29000*Math.sin(i*Math.PI/2+Math.PI/4));
+        intersample.accept(sine,48000);
+        assert intersample.result().getDouble("peak")>-1.2;
+        System.out.println("Demo loudness and 4x peak: "+Loudness.measure(p,dir));
         byte[] mix=export(p,"wav");
         wav(mix,2,480000);
         assert Arrays.equals(mix,export(p,"wav"));
+        try(Review review=new Review(p,dir,dir,false,()->true)){
+            ByteArrayOutputStream rendered=new ByteArrayOutputStream();
+            byte[] chunk=new byte[8192];
+            int read;
+            while((read=review.read(chunk))>0)rendered.write(chunk,0,read);
+            assert Arrays.equals(rendered.toByteArray(),Arrays.copyOfRange(mix,44,mix.length));
+            review.rewind();assert review.read(chunk)==chunk.length;
+        }
+        try {
+            new Review(p,dir,dir,false,()->false).close();
+            throw new AssertionError("Expected a cancelled render");
+        } catch(InterruptedIOException expected){}
+        System.out.println("Preview PCM matches export. Rewind and cancellation pass");
         int max=0;
         for(int i=44;i<mix.length;i+=2) max=Math.max(max,Math.abs((short)((mix[i]&255)|(mix[i+1]<<8))));
         assert max>5000 && max<=30802;

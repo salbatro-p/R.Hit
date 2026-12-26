@@ -28,6 +28,9 @@ final class FilesOut {
         le(out,bytes,4);
     }
     static void wav(Engine e,OutputStream out,boolean range,boolean multi) throws IOException {
+        wav(e,out,range,multi,null);
+    }
+    static void wav(Engine e,OutputStream out,boolean range,boolean multi,java.util.function.LongConsumer timing) throws IOException {
         int channels=multi?e.lanes.length:2;
         if(channels==0) throw new IOException("No tracks");
         e.frame=range?e.lo:0;
@@ -37,7 +40,9 @@ final class FilesOut {
         byte[] bytes=new byte[Engine.BLOCK*channels*2];
         while(e.frame<end) {
             int n=(int)Math.min(Engine.BLOCK,end-e.frame);
+            long start=timing==null?0:System.nanoTime();
             e.render(mix,n);
+            if(timing!=null)timing.accept(System.nanoTime()-start);
             int k=0;
             for(int j=0;j<n;j++) for(int lane=0;lane<channels;lane++) {
                 short s=multi ? (short)(clip(e.stems[lane][j])*32767) : mix[j*2+lane];

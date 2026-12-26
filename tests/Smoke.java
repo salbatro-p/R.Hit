@@ -31,6 +31,18 @@ public class Smoke extends Instrumentation {
         if(studio.busy)throw new IOException("Document job timed out");
     }
 
+    void awaitPlayback(boolean prepared)throws Exception {
+        long end=SystemClock.elapsedRealtime()+300000;
+        while(studio.playing && SystemClock.elapsedRealtime()<end)SystemClock.sleep(200);
+        if(studio.playing)throw new IOException("Playback timed out");
+        for(int i=0;i<40 && !"true".equals(execute("!state"));i++)SystemClock.sleep(250);
+        check("!state && !busy");
+        progress((prepared?"Prepared":"Live")+" (tracks, underruns, buffer, slowest ns, prepared) "+
+            execute("Native.audioStats()")+" frames="+studio.position);
+        if(studio.lastPrepared!=prepared || studio.position<480000 || studio.slowestBlockNs<=0)
+            throw new IOException("Incomplete playback");
+    }
+
     // Supply a real scoped-storage URI at the standard picker callback.
     // Never touch external user documents. Remove only our own pending records.
     void documents(JSONObject p)throws Exception {
@@ -38,8 +50,8 @@ public class Smoke extends Instrumentation {
         android.content.ContentResolver resolver=studio.getContentResolver();
         p.put("bpm",240).put("bars",1).put("to",1);
         p.getJSONArray("tracks").getJSONObject(0).put("low",4).put("force",.25).put("verb",.2);
-        String[] types={"wav","loop","multi","stems","midi","pdf"};
-        String[] codes={"RIFF","RIFF","RIFF","PK","MThd","%PDF"};
+        String[] types={"wav","loop","multi","stems","midi","pdf","project"};
+        String[] codes={"RIFF","RIFF","RIFF","PK","MThd","%PDF","PK"};
         for(int k=0;k<types.length;k++){
             android.content.ContentValues fields=new android.content.ContentValues();
             fields.put("_display_name","RHitSmoke-"+System.nanoTime()+".bin");
@@ -48,6 +60,12 @@ public class Smoke extends Instrumentation {
             android.net.Uri uri=resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,fields);
             if(uri==null)throw new IOException("Cannot create pending file");
             try {
+                if(types[k].equals("project")) {
+                    JSONObject mic=new JSONObject(execute("track()"));
+                    mic.put("at",0).put("trim",.02).put("end",.97);
+                    p.getJSONArray("tracks").put(mic).put(new JSONObject(mic.toString()).put("at",.03));
+                    p.getJSONObject("lyrics").put("0","كلمات");
+                }
                 studio.pending=p;
                 studio.format=types[k];
                 runOnMainSync(()->studio.onActivityResult(3,-1,new Intent().setData(uri)));
@@ -64,6 +82,23 @@ public class Smoke extends Instrumentation {
                 if(bytes<40 || (k<2 && bytes!=192044) || (k==2 && bytes!=384068))
                     throw new IOException(types[k]+" size "+bytes);
                 progress("Android "+types[k]+" export "+bytes);
+                if(types[k].equals("project")) {
+                    execute("window.beforeRestore=p.id;waitForJob()");
+                    runOnMainSync(()->studio.onActivityResult(4,-1,new Intent().setData(uri)));
+                    awaitJob();
+                    for(int i=0;i<80 && !"true".equals(execute("p.id!==beforeRestore"));i++)SystemClock.sleep(200);
+                    check("p.id!==beforeRestore && rev===1 && p.tracks.length===6 && p.lyrics[0]==='كلمات'");
+                    check("p.tracks[4].file===p.tracks[5].file && p.tracks[4].trim===.02 && p.tracks[4].frames===48000");
+                    check("p.tracks[0].force===.25 && p.tracks[0].low===4");
+                    progress("Project archive, reused takes and fresh SQLite identity pass");
+                    execute("act('tab:3');act('loudness')");
+                    awaitJob();
+                    for(int i=0;i<60 && !"true".equals(execute("modal==='loudness'"));i++)SystemClock.sleep(200);
+                    check("modal==='loudness' && Number.isFinite(lastMeasure.peak) && lastMeasure.lufs>-70");
+                    progress("Android mastering "+execute("lastMeasure"));
+                    check("act('target:-16');document.querySelector('[data-a^=gainMatch]').click();rev===2 && !modal");
+                    check("act('undo');rev===1 && p.tracks.length===6");
+                }
                 if(k==0) {
                     runOnMainSync(()->studio.onActivityResult(2,-1,new Intent().setData(uri)));
                     awaitJob();
@@ -77,7 +112,9 @@ public class Smoke extends Instrumentation {
                     for(int i=0;i<100 && !"true".equals(execute("!busy"));i++)SystemClock.sleep(150);
                     check("track().name.includes('ARA') && track().frames===48000");
                     check("load(p.id);track().name.includes('ARA')");
-                    progress("Import, spectral cleaning, ARA2 UI and saved project reload pass");
+                    check("act('cutClip');act('applyCut');track().trim>0 && track().at>0");
+                    check("act('undo');track().trim===0 && track().frames===48000");
+                    progress("Import, spectral cleaning, ARA2 UI, clip split and saved project reload pass");
                 }
             } finally {resolver.delete(uri,null,null);}
         }
@@ -113,7 +150,7 @@ public class Smoke extends Instrumentation {
             runOnMainSync(()->studio.onRequestPermissionsResult(1,new String[]{android.Manifest.permission.RECORD_AUDIO},
                 new int[]{android.content.pm.PackageManager.PERMISSION_DENIED}));
             check("!busy && !state && p.tracks.length===4");
-            for(int request:new int[]{2,3}) {
+            for(int request:new int[]{2,3,4}) {
                 check("waitForJob(); busy");
                 runOnMainSync(()->studio.onActivityResult(request,0,null));
                 check("!busy && !state && p.tracks.length===4");
@@ -130,11 +167,10 @@ public class Smoke extends Instrumentation {
             if(!pdf.toString("ISO-8859-1").startsWith("%PDF-"))throw new IOException("PDF");
             progress("Editing, history and PDF ok");
             check("act('tab:0');play();state==='play'");
-            for(int i=0;i<100 && studio.position==0;i++)SystemClock.sleep(250);
-            if(studio.position==0)throw new IOException("No playback");
-            execute("halt()");
-            while(studio.playing)SystemClock.sleep(250);
-            progress("AudioTrack ok");
+            awaitPlayback(false);
+            check("act('tab:3');act('review');state==='prepare'");
+            awaitPlayback(true);
+            check("act('tab:0');!state");
             if(studio.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 execute("act('record')");
                 for(int i=0;i<140 && !"true".equals(execute("state==='record' && sec>0"));i++)SystemClock.sleep(350);

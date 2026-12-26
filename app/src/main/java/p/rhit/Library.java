@@ -35,12 +35,21 @@ final class Library {
     }
     String load(String id,int delta) throws JSONException {
         int rev=head(id)+delta;
-        try(Cursor c=db.rawQuery("SELECT doc,(SELECT max(rev) FROM versions WHERE id=?) FROM versions WHERE id=? AND rev=?",
-            new String[]{id,id,""+rev})) {
-            if(!c.moveToFirst()) return "null";
-            move(id,rev);
-            return new JSONObject().put("p",new JSONObject(c.getString(0))).put("rev",rev).put("max",c.getInt(1)).toString();
-        }
+        // A long arrangement can exceed Android's CursorWindow. Fetch bounded
+        // SQLite character ranges and preserve the original JSON without reparsing.
+        int total=0,max=0,start=1;
+        StringBuilder doc=new StringBuilder();
+        do {
+            try(Cursor c=db.rawQuery("SELECT substr(doc,?,65536),length(doc),"+
+                "(SELECT max(rev) FROM versions WHERE id=?) FROM versions WHERE id=? AND rev=?",
+                new String[]{""+start,id,id,""+rev})) {
+                if(!c.moveToFirst())return "null";
+                doc.append(c.getString(0));
+                total=c.getInt(1);max=c.getInt(2);start+=65536;
+            }
+        } while(start<=total);
+        move(id,rev);
+        return "{\"p\":"+doc+",\"rev\":"+rev+",\"max\":"+max+"}";
     }
     String list() throws JSONException {
         JSONArray arr=new JSONArray();
