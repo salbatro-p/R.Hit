@@ -64,7 +64,7 @@ public class Smoke extends Instrumentation {
 
     // Measure the strongest frequency in each test band on actual corrected PCM.
     // Three-bin interpolation on a zero-padded Hann-windowed spectrum.
-    double[] measuredTones(File pcm)throws IOException {
+    static double[] measuredTones(File pcm)throws IOException {
         double[] real=new double[65536],imag=new double[65536];
         byte[] buffer=new byte[96000];
         try(DataInputStream in=new DataInputStream(new FileInputStream(pcm))){in.readFully(buffer);}
