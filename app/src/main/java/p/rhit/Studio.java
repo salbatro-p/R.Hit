@@ -21,6 +21,7 @@ public final class Studio extends Activity {
     final ExecutorService audio=Executors.newSingleThreadExecutor(), jobs=Executors.newSingleThreadExecutor();
     WebView web;
     volatile QuickRecorder quick;
+    volatile NativeStudio nativeStudio;
     volatile AudioLink link;
     volatile boolean visible;
     @Override protected void onResume(){super.onResume();visible=true;}
@@ -51,7 +52,7 @@ public final class Studio extends Activity {
     volatile long position;
     volatile int underruns,bufferFrames,lastMixTracks;
     volatile long slowestBlockNs;
-    volatile boolean lastPrepared;
+    volatile boolean lastPrepared,lastStatic;
     private final java.util.concurrent.atomic.AtomicReference<Engine> replacement=
         new java.util.concurrent.atomic.AtomicReference<>();
     private volatile JSONObject edits;
@@ -90,7 +91,9 @@ public final class Studio extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             (Build.VERSION.SDK_INT>=27 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
         boolean failed=getPreferences(MODE_PRIVATE).getBoolean("rendererFailed",false);
-        if(failed || "p.rhit.QUICK".equals(getIntent().getAction()))openRecorder(failed);
+        String action=getIntent().getAction();
+        if("p.rhit.QUICK".equals(action))openRecorder(false);
+        else if("p.rhit.NATIVE".equals(action)||failed||getPreferences(0).getBoolean("useNative",false))openNative(failed);
         else openEditor();
     }
 
@@ -111,7 +114,20 @@ public final class Studio extends Activity {
         old.destroy();
     }
 
+    void openNative(boolean failed){
+        playing=recording=false;quick=null;
+        unlink();releaseEditor();
+        if(failed)getPreferences(MODE_PRIVATE).edit().putBoolean("rendererFailed",true).apply();
+        try{
+            nativeStudio=new NativeStudio(this);
+            if(failed)android.util.Log.w("RHit","Using Android editor after renderer failure");
+        }catch(Exception | LinkageError e){
+            android.util.Log.e("RHit","Cannot create native studio",e);
+            openRecorder(true);
+        }
+    }
     void openRecorder(boolean failure){
+        nativeStudio=null;
         playing=recording=false;
         unlink();
         releaseEditor();
@@ -120,7 +136,7 @@ public final class Studio extends Activity {
     }
 
     void openEditor(){
-        quick=null;
+        nativeStudio=null;quick=null;
         try{
             web=new WebView(this);
             web.setBackgroundColor(Color.rgb(244,245,250));
@@ -129,7 +145,7 @@ public final class Studio extends Activity {
             configureEditor();
         }catch(RuntimeException | LinkageError ex){
             android.util.Log.e("RHit","WebView unavailable",ex);
-            openRecorder(true);
+            openNative(true);
         }
     }
 
@@ -143,8 +159,8 @@ public final class Studio extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
                 if(view==web && !isDestroyed()){
-                    android.util.Log.w("RHit","Renderer lost. Opening native recorder");
-                    openRecorder(true);
+                    android.util.Log.w("RHit","Renderer lost. Opening Android editor");
+                    openNative(true);
                 }
                 return true;
             }
@@ -152,7 +168,7 @@ public final class Studio extends Activity {
                 if(view==web && url.equals(HOME+"index.html")) {
                     view.evaluateJavascript("!!document.querySelector('.hero')",ready->{
                         if(view==web && "true".equals(ready))
-                            getPreferences(MODE_PRIVATE).edit().remove("rendererFailed").apply();
+                            getPreferences(MODE_PRIVATE).edit().remove("rendererFailed").remove("useNative").apply();
                     });
                 }
             }
@@ -178,7 +194,8 @@ public final class Studio extends Activity {
         String script="receive("+JSONObject.quote(kind)+","+(data instanceof String?JSONObject.quote((String)data):String.valueOf(data))+");";
         runOnUiThread(()->{
             if(isDestroyed())return;
-            if(quick!=null)quick.receive(kind,data);
+            if(nativeStudio!=null)nativeStudio.receive(kind,data);
+            else if(quick!=null)quick.receive(kind,data);
             else if(web!=null)web.evaluateJavascript(script,null);
         });
     }
@@ -192,6 +209,11 @@ public final class Studio extends Activity {
         super.onPause();
     }
     @Override public void onBackPressed() {
+        if(nativeStudio!=null){
+            if(playing||recording)nativeStudio.stop();
+            else if(!nativeStudio.locked())finish();
+            return;
+        }
         if(quick!=null) {
             if(recording||playing)quick.stop();
             else if(!busy&&!quick.waiting)finish();
@@ -202,7 +224,7 @@ public final class Studio extends Activity {
     }
     @Override protected void onDestroy() {
         playing=recording=false;
-        audio.shutdown(); jobs.shutdown(); quick=null;releaseEditor(); library.db.close();
+        audio.shutdown(); jobs.shutdown(); quick=null;nativeStudio=null;releaseEditor(); library.db.close();
         super.onDestroy();
     }
     File fresh() { return new File(getFilesDir(),UUID.randomUUID()+".pcm"); }
@@ -239,6 +261,10 @@ public final class Studio extends Activity {
                 position=Math.round(p.optDouble("sec",0)*SR);
                 edits=null; level=0; bins="[]";
                 switch(what) {
+                    case "native":runOnUiThread(()->{
+                        getPreferences(0).edit().putBoolean("useNative",true).putBoolean("nativeArabic",p.optBoolean("ar")).apply();
+                        openNative(false);
+                    });break;
                     case "quick":runOnUiThread(()->openRecorder(false));break;
                     case "connect":connect();break;
                     case "disconnect":unlink();break;
@@ -424,6 +450,51 @@ public final class Studio extends Activity {
         bins=b.append(']').toString();
     }
 
+    // Store a short non-looping mix in one AudioTrack buffer. Once it starts
+    // no app-side writes or disk reads are needed to keep the speaker fed.
+    boolean preload(Review mix)throws Exception{
+        if(mix.frames>12L*SR||mix.frames<Engine.BLOCK)return false;
+        int count=(int)(4*mix.frames);
+        byte[] pcm=new byte[count];
+        if(mix.read(pcm)!=count)throw new EOFException("Short preview");
+        AudioTrack player=null;
+        boolean ready=false;
+        try{
+            player=new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(count).build();
+            if(player.write(pcm,0,count)!=count)return false;
+            if(!playing)return true;
+            player.play();
+            ready=true;lastStatic=true;bufferFrames=player.getBufferSizeInFrames();
+            send("reviewing",null);
+            long last=-1,since=SystemClock.elapsedRealtime();
+            short[] signal=new short[1024];
+            while(playing){
+                long frames=Integer.toUnsignedLong(player.getPlaybackHeadPosition());
+                position=mix.first+Math.min(frames,mix.frames);
+                underruns=player.getUnderrunCount();
+                if(frames>=mix.frames)break;
+                if(frames!=last){last=frames;since=SystemClock.elapsedRealtime();}
+                if(SystemClock.elapsedRealtime()-since>3500)throw new IOException("Preview stalled");
+                int k=Math.min((int)frames*4,count-2048);
+                for(int i=0;i<signal.length;i++)signal[i]=(short)((pcm[k+2*i]&255)|(pcm[k+2*i+1]<<8));
+                meterFrame=7;meter(signal,512,2);
+                SystemClock.sleep(40);
+            }
+            return true;
+        }catch(IllegalArgumentException|IllegalStateException|UnsupportedOperationException ex){
+            if(ready)throw ex;
+            return false;
+        }finally{
+            if(player!=null)player.release();
+            if(!ready)mix.rewind();
+        }
+    }
+
     // Prepared listening trades startup time for a deep, sequential output queue.
     // Live editing and USB streaming continue to use play().
     void review(JSONObject project) {
@@ -433,15 +504,16 @@ public final class Studio extends Activity {
         awake(true);
         try(Review mix=new Review(project,getFilesDir(),getCacheDir(),loop,()->playing)) {
             if(!playing)return;
+            lastPrepared=true;lastStatic=false;underruns=0;position=mix.first;
+            lastMixTracks=project.getJSONArray("tracks").length();
+            slowestBlockNs=mix.slowestBlockNs;
+            if(!loop&&preload(mix)){finished=playing;return;}
             output=new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                 .setBufferSizeInBytes(SR*2).build();
-            lastPrepared=true;
-            lastMixTracks=project.getJSONArray("tracks").length();
-            slowestBlockNs=mix.slowestBlockNs;
             bufferFrames=output.getBufferSizeInFrames();
             underruns=0;position=mix.first;
             byte[] bytes=new byte[4*Math.min(8192,bufferFrames/2)];
@@ -494,6 +566,7 @@ public final class Studio extends Activity {
     void play(JSONObject project,boolean backing) {
         AudioTrack output=null;
         Engine engine=null;
+        boolean switched=false;
         try {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
             JSONObject p=project;
@@ -508,9 +581,15 @@ public final class Studio extends Activity {
             output.setBufferSizeInFrames(Math.max(1024,output.getBufferCapacityInFrames()/2));
             short[] data=new short[Engine.BLOCK*2];
             boolean primed=false;
-            lastPrepared=false;underruns=0;slowestBlockNs=0;lastMixTracks=engine.lanes.length;
+            lastPrepared=lastStatic=false;underruns=0;slowestBlockNs=0;lastMixTracks=engine.lanes.length;
             bufferFrames=output.getBufferSizeInFrames();
-            int queued=0;
+            int queued=0,slow=0;
+            long sent=0,startFrame=engine.frame;
+            // Measure actual block cost before starting playback. Only a
+            // short local mix from the start can be transparently prepared.
+            boolean canPrepare=!backing&&p.optBoolean("adaptive")&&link==null&&!engine.click
+                    && !engine.loop&&startFrame==0&&engine.duration<=30L*SR
+                    &&getCacheDir().getUsableSpace()>4*engine.duration+40L*1024*1024;
             boolean blend=false;
             int lastLeft=0,lastRight=0;
             while(playing) {
@@ -532,7 +611,16 @@ public final class Studio extends Activity {
                 int n=(int)Math.min(Engine.BLOCK,end-engine.frame);
                 long before=System.nanoTime();
                 engine.render(data,n);
-                slowestBlockNs=Math.max(slowestBlockNs,System.nanoTime()-before);
+                long elapsed=System.nanoTime()-before;
+                slowestBlockNs=Math.max(slowestBlockNs,elapsed);
+                if(canPrepare&&!primed&&playing&&edits==null&&n==Engine.BLOCK
+                        &&elapsed>1000000000L*n/SR&&++slow>=2) {
+                    // The queued samples haven't reached the speaker yet.
+                    output.release();output=null;engine.close();engine=null;
+                    switched=true;send("preparing",null);
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
+                    review(project);return;
+                }
                 if(blend) {
                     int ramp=Math.min(n,96);
                     for(int i=0;i<ramp;i++) {
@@ -550,6 +638,7 @@ public final class Studio extends Activity {
                     if(count<=0) throw new IOException("Audio output interrupted");
                     written+=count;
                 }
+                sent+=written/2;
                 if(!primed && playing) {
                     queued+=n;
                     // Leave enough room to write an entire next block before play().
@@ -563,17 +652,35 @@ public final class Studio extends Activity {
                     output.setBufferSizeInFrames(Math.min(output.getBufferCapacityInFrames(),bufferFrames+256));
                     bufferFrames=output.getBufferSizeInFrames();
                 }
-                if(!backing) { position=engine.frame; meter(data,n,2); }
+                if(!backing) {
+                    position=loop?engine.frame:startFrame+Integer.toUnsignedLong(output.getPlaybackHeadPosition());
+                    meter(data,n,2);
+                }
             }
-            output.stop();
+            // Keep the tail until it has passed the device playhead. Abort
+            // immediately on Stop instead of playing unwanted queued audio.
+            long last=-1,since=SystemClock.elapsedRealtime();
+            while(playing&&!backing&&sent>0&&sent<=0xffffffffL&&!engine.loop){
+                long head=Integer.toUnsignedLong(output.getPlaybackHeadPosition());
+                position=startFrame+Math.min(head,sent);
+                if(head>=sent)break;
+                if(head!=last){last=head;since=SystemClock.elapsedRealtime();}
+                if(SystemClock.elapsedRealtime()-since>3500)throw new IOException("Output stalled");
+                SystemClock.sleep(12);
+            }
+            if(!playing&&primed){output.pause();output.flush();}
+            else output.stop();
         } catch(Exception e) {if(!backing)fail(e); else android.util.Log.w("RHit","Backing unavailable",e);}
         finally {
             if(output!=null) output.release();
             if(engine!=null) engine.close();
-            boolean ended=playing;
-            playing=false;
-            discardEdit();
-            if(!backing) send("stopped",ended);
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
+            if(!switched){
+                boolean ended=playing;
+                playing=false;
+                discardEdit();
+                if(!backing)send("stopped",ended);
+            }
         }
     }
 }

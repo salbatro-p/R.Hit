@@ -10,9 +10,11 @@ import org.json.*;
 
 public class Smoke extends Instrumentation {
     Studio studio;
-    boolean testLink,testRecovery,offline;
+    boolean testLink,testRecovery,offline,testNative,testSwitch;
     @Override public void onCreate(Bundle params){super.onCreate(params);
         testRecovery="yes".equals(params.getString("recovery"));
+        testSwitch="yes".equals(params.getString("switch"));
+        testNative="yes".equals(params.getString("native"));
         offline="yes".equals(params.getString("offline"));
         testLink="yes".equals(params.getString("link"));start();}
     // A renderer can discard a callback sent while the initial blank page
@@ -30,7 +32,7 @@ public class Smoke extends Instrumentation {
                 if(percentage[0]>=100)
                     studio.web.evaluateJavascript("typeof act==='function' && !!document.querySelector('.hero')",response::offer);
             });
-            if(percentage[0]<0)throw new IOException("Editor unavailable, native recorder active");
+            if(percentage[0]<0)throw new IOException(studio.nativeStudio==null?"WebView unavailable, quick recorder active":"WebView unavailable, Android editor active");
             if(percentage[0]<100){SystemClock.sleep(500);continue;}
             String answer=response.poll(5,TimeUnit.SECONDS);
             if("true".equals(answer)){
@@ -95,7 +97,7 @@ public class Smoke extends Instrumentation {
         for(int i=0;i<40 && !"true".equals(execute("!state"));i++)SystemClock.sleep(250);
         check("!state && !busy");
         progress((prepared?"Prepared":"Live")+" (tracks, underruns, buffer, slowest ns, prepared) "+
-            execute("Native.audioStats()")+" frames="+studio.position);
+            execute("Native.audioStats()")+" frames="+studio.position+" static="+studio.lastStatic);
         if(studio.lastPrepared!=prepared || studio.position<480000 || studio.slowestBlockNs<=0)
             throw new IOException("Incomplete playback");
     }
@@ -231,15 +233,137 @@ public class Smoke extends Instrumentation {
         check("Array.from(document.querySelectorAll('script[src],link[href]')).every(e=>new URL(e.src||e.href).origin===location.origin)");
         progress("Network loads blocked, packaged editor, language switch and licenses pass");
     }
+    interface Work {void run() throws Exception;}
+    void mainThread(Work job)throws Exception{
+        Exception[] failed={null};
+        runOnMainSync(()->{try{job.run();}catch(Exception ex){failed[0]=ex;}});
+        if(failed[0]!=null)throw failed[0];
+    }
+    void press(String key)throws Exception{
+        mainThread(()->{
+            android.view.View button=studio.nativeStudio.root.findViewWithTag(key);
+            if(button==null||!button.performClick())throw new IOException("Missing action "+key);
+        });
+    }
+    void settled()throws Exception{
+        long end=SystemClock.elapsedRealtime()+240000;
+        boolean[] done={false};
+        do{
+            mainThread(()->done[0]=!studio.nativeStudio.locked());
+            if(done[0])return;
+            SystemClock.sleep(180);
+        }while(SystemClock.elapsedRealtime()<end);
+        throw new IOException("Native editor did not return to idle");
+    }
+    void androidEditor()throws Exception {
+        long until=SystemClock.elapsedRealtime()+180000;
+        while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(200);
+        NativeStudio edit=studio.nativeStudio;
+        if(edit==null)throw new IOException("No Android editor");
+        if(testRecovery&&!studio.getPreferences(0).getBoolean("rendererFailed",false))
+            throw new IOException("No renderer failure recorded");
+        StringBuilder text=new StringBuilder();
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(studio.getAssets().open("demo-ar.json"),"UTF-8"))){
+            text.append(in.readLine());
+        }
+        JSONObject doc=new JSONObject(text.toString());
+        doc.put("id",java.util.UUID.randomUUID().toString()).put("bars",1).put("to",1).put("bpm",240);
+        String id=doc.getString("id");
+        studio.library.save(doc.toString());
+        mainThread(()->{studio.openNative(testRecovery);});
+        NativeStudio ui=studio.nativeStudio;
+        if(!ui.p.getString("id").equals(id))throw new IOException("Lost project");
+        progress("Android editor loaded Arabic project from SQLite");
+        press("lane0");press("step-1-62");
+        if(studio.library.head(id)!=2)throw new IOException("Step edit");
+        press("undo");if(studio.library.head(id)!=1)throw new IOException("Undo");
+        press("redo");if(studio.library.head(id)!=2)throw new IOException("Redo");
+        press("tab2");press("mute");
+        if(!ui.p.getJSONArray("tracks").getJSONObject(0).getBoolean("mute"))throw new IOException("Mixer mute");
+        press("undo");
+        press("tab0");
+        progress("Native piano roll, persistent undo, redo, channel mute and navigation pass");
+        NativeTest.verify();
+        progress("Android LV2, CLAP, VST3 and ARA2 pass");
+        press("play");settled();
+        progress("Adaptive playback frames="+studio.position+" prepared="+studio.lastPrepared+" static="+studio.lastStatic+" underruns="+studio.underruns);
+        if(studio.position<48000)throw new IOException("Short adaptive listen");
+        press("record");
+        until=SystemClock.elapsedRealtime()+50000;
+        while((!studio.recording||studio.position<38400)&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(120);
+        if(!studio.recording||studio.position<38400)throw new IOException("No input frames");
+        press("record");settled();
+        JSONObject take=ui.p.getJSONArray("tracks").getJSONObject(4);
+        if(take.getLong("frames")<38400)throw new IOException("Short input");
+        progress("Native take saved, frames="+take.getLong("frames"));
+        press("lane4");press("clean");settled();
+        if(ui.p.getJSONArray("tracks").length()!=6)throw new IOException("Cleanup");
+        if(!ui.p.getJSONArray("tracks").getJSONObject(4).getBoolean("mute"))throw new IOException("Source lost");
+        press("tab3");
+        progress("Native denoise and original take retention pass");
+        doc=ui.p;
+        for(String type:new String[]{"wav","loop","multi","stems","midi","pdf","project"}){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            if(type.equals("project"))SessionFile.write(studio.getFilesDir(),doc,out);
+            else if(type.equals("pdf"))Score.print(doc,out);
+            else FilesOut.export(doc,studio.getFilesDir(),type,out);
+            if(out.size()<40)throw new IOException(type+" export missing");
+            progress("Native project "+type+" bytes="+out.size());
+            if(type.equals("project")){
+                JSONObject restored=SessionFile.read(studio.getFilesDir(),new ByteArrayInputStream(out.toByteArray()),
+                    value->studio.library.save(value.toString()));
+                if(restored.getString("id").equals(id)||restored.getJSONArray("tracks").length()!=6)
+                    throw new IOException("Round trip");
+            }
+        }
+        press("review");settled();
+        if(studio.position<48000||!studio.lastPrepared)throw new IOException("Short native preview");
+        progress("Native preview frames="+studio.position+" static="+studio.lastStatic+" underruns="+studio.underruns);
+    }
+    // The same SQLite revisions must remain editable after crossing the
+    // renderer boundary in either direction. This test never resets app data.
+    void switchEditors()throws Exception {
+        if(studio.nativeStudio!=null)mainThread(studio::openEditor);
+        awaitStudio();offlineEditor();
+        check("act('demo');act('lane:0');act('step:62:1');rev===2");
+        JSONObject project=new JSONObject(execute("p"));
+        String id=project.getString("id");
+        int count=project.getJSONArray("tracks").getJSONObject(0).getJSONArray("notes").length();
+        mainThread(()->studio.web.evaluateJavascript("act('native')",null));
+        long until=SystemClock.elapsedRealtime()+90000;
+        while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(150);
+        NativeStudio editor=studio.nativeStudio;
+        if(editor==null||!id.equals(editor.p.getString("id"))||editor.p.getJSONArray("tracks")
+             .getJSONObject(0).getJSONArray("notes").length()!=count)
+            throw new IOException("WebView to Android transfer failed");
+        press("tab2");press("mute");
+        if(studio.library.head(id)!=3)throw new IOException("Android channel edit missing");
+        progress("WebView to Android: session, MIDI and history preserved");
+        mainThread(studio::openEditor);
+        awaitStudio();
+        check("p.id==="+JSONObject.quote(id)+" && rev===3 && p.tracks[0].mute");
+        check("act('undo');rev===2&&!p.tracks[0].mute");
+        check("act('redo');rev===3&&p.tracks[0].mute");
+        progress("Android to WebView: channel edit survives reload, undo and redo");
+    }
     @Override public void onStart() {
         Bundle result=new Bundle();
         try {
-            studio=(Studio)startActivitySync(new Intent(getTargetContext(),Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Intent intent=new Intent(getTargetContext(),Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if(testNative)intent.setAction("p.rhit.NATIVE");
+            studio=(Studio)startActivitySync(intent);
             if(studio.checkSelfPermission(android.Manifest.permission.INTERNET)==0)
                 throw new IOException("Unexpected INTERNET permission");
-            if(testRecovery){
+            if(testSwitch){
+                switchEditors();
+                result.putString("stream","RHIT SWITCH PASS\n");finish(-1,result);return;
+            }
+            if(testRecovery||testNative){
+                androidEditor();
+                runOnMainSync(()->studio.openRecorder(false));
                 nativeRecorder();
-                result.putString("stream","RHIT RECOVERY PASS\n");finish(-1,result);return;
+                result.putString("stream",testRecovery?"RHIT RECOVERY PASS\n":"RHIT NATIVE PASS\n");
+                finish(-1,result);return;
             }
             awaitStudio();
             offlineEditor();
@@ -284,8 +408,9 @@ public class Smoke extends Instrumentation {
             Score.print(p,pdf);
             if(!pdf.toString("ISO-8859-1").startsWith("%PDF-"))throw new IOException("PDF");
             progress("Editing, history and PDF ok");
-            check("act('tab:0');play();state==='play'");
+            check("act('tab:0');localStorage.forceLive='1';play();state==='play'");
             awaitPlayback(false);
+            execute("delete localStorage.forceLive");
             check("act('tab:3');act('review');state==='prepare'");
             awaitPlayback(true);
             check("act('tab:0');!state");

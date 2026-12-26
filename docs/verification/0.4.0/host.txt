@@ -1,0 +1,81 @@
+dist/R.Hit.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+arm64-v8a 6 native libraries present, architecture verified
+armeabi-v7a 6 native libraries present, architecture verified
+x86_64 6 native libraries present, architecture verified
+x86 6 native libraries present, architecture verified
+All assets match source. Microphone only. No key or recording files packaged.
+arm64-v8a all JNI and plug-in entry points found, 607 strong imports resolved by symbol name at API 26
+armeabi-v7a all JNI and plug-in entry points found, 580 strong imports resolved by symbol name at API 26
+x86_64 all JNI and plug-in entry points found, 588 strong imports resolved by symbol name at API 26
+x86 all JNI and plug-in entry points found, 584 strong imports resolved by symbol name at API 26
+.cache/DPF-Plugins.tar.gz: OK
+.cache/clap.tar.gz: OK
+.cache/ARA_API.tar.gz: OK
+.cache/ARA_Examples.tar.gz: OK
+.cache/ARA_Library.tar.gz: OK
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+All 55 APK entries match the rebuild
+.cache/json.jar: OK
+PitchNet passband and anti-alias tests pass
+DSP pan / fades / gate / mono pitch pass
+Demo loudness and 4x peak: {"lufs":-17.428261984360415,"peak":-3.2159033272233866}
+Preview PCM matches export. Rewind and cancellation pass
+Stereo / loop / 4-channel WAV / stems / MIDI pass, peak=22282
+PCM import / trim / offset / mute pass
+Graph routing / denoise pass. Noise RMS 298.7, tone amplitude 8005.9
+Automation pass. Host: 30s audio rendered in 0.283s.
+Project ZIP round-trip: identical mix, shared takes, Arabic lyrics and failure cleanup pass
+Both localized demos match WebView PCM. Native patterns, quantize, split, fit, lyrics and ZIP audio round trip pass.
+5 min, 14,400,000 input frames, 57,600,044 stereo WAV bytes. Loop, archive restore and 300 signal checks passed.
+Invalid and truncated WAV, oversized export and reversed loop rejected
+ 4 tracks · 10 s rendered in 0.192 s · p99 0.75 ms · worst 2.73 ms
+16 tracks · 10 s rendered in 0.158 s · p99 0.69 ms · worst 3.18 ms
+32 tracks · 10 s rendered in 0.156 s · p99 0.45 ms · worst 3.05 ms
+64 tracks · 10 s rendered in 0.225 s · p99 0.40 ms · worst 1.94 ms
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+112.0 Hz input, target 110.00 Hz, strongest 110.00 Hz, amplitude 0.400
+216.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+224.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+266.0 Hz input, target 261.63 Hz, strongest 261.63 Hz, amplitude 0.400
+436.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+446.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+450.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+655.0 Hz input, target 659.26 Hz, strongest 659.16 Hz, amplitude 0.399
+873.0 Hz input, target 880.00 Hz, strongest 880.20 Hz, amplitude 0.399
+24 tracks: 10 s in 1.035 s, p99 3.14 ms, worst 11.22 ms, 1/938 over block duration
+24 tracks: 10 s in 0.825 s, p99 1.22 ms, worst 1.47 ms, 0/938 over block duration
+24 tracks: 10 s in 0.805 s, p99 1.16 ms, worst 2.77 ms, 0/938 over block duration
+lufs R.Hit -17.428 FFmpeg -17.4
+peak R.Hit -3.216 FFmpeg -3.2
+en 393 offline pass
+ar 390 offline pass
+ar 320 offline pass
+en 852 offline pass
+ar 800 offline pass
+Host validation passed. Android and desktop routing are separate integration tests.

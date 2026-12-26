@@ -130,7 +130,7 @@ function play() {
  if(!window.Native)return call('play');
  if(!p.tracks.length)return toast(T('Add a track first','أضف مسارا أولا'));
  if(sec>=duration()||p.loop&&(sec<p.from*240/p.bpm||sec>=p.to*240/p.bpm))sec=p.loop?p.from*240/p.bpm:0;
- call('play',{...p,sec});state='play';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);
+ call('play',{...p,sec,adaptive:localStorage.forceLive!=='1'});state='play';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);
 }
 function halt(){ if(state){call('stop'); if(state==='record')waitForJob()} }
 function waitForJob(){
@@ -139,7 +139,7 @@ function waitForJob(){
 function hero(){
  const rec=state==='record';
  return `<article class="hero ${rec?'recording':''}">
- <div class="status"><i></i>${rec?T('Recording','جاري التسجيل'):state?T('Playing','تشغيل'):T('Ready to record','جاهز للتسجيل')}</div>
+ <div class="status"><i></i>${rec?T('Recording','جاري التسجيل'):state==='prepare'?T('Preparing audio · cancel','تجهيز الصوت · إلغاء'):state?T('Playing','تشغيل'):T('Ready to record','جاهز للتسجيل')}</div>
  <div id="timer" dir="ltr"></div><canvas id="ribbon"></canvas>
  <div class="transport" dir="ltr">
  ${ib('reset','reset','',21)}${ib('play',state?'pause':'play','glass',23)}
@@ -330,6 +330,7 @@ function receive(key,data){
    state='';if(data)sec=0;
    if(recordPending){recordPending=false;if(!document.hidden){act('record');return}}
    break;
+ case 'preparing':state='prepare';draw();return;
  case 'reviewing':state='review';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
  case 'recording':state='record';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
  case 'clean':case 'slices':case 'correct':case 'take':{
@@ -384,8 +385,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.3.1'));return;
- case 'credits':sheet('credits','R.Hit · 0.3.1',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.4.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.4.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
@@ -404,10 +405,14 @@ function act(action){
     item('backup','save',T('Save editable project','حفظ مشروع قابل للتعديل'),'R.Hit · ZIP')+
     item('restore','folder',T('Restore a project','استعادة مشروع'),T('Open as a new copy','فتح نسخة جديدة'))+
     list().map(([id,title])=>item('load:'+id,p.id===id?'check':'folder',esc(title))).join(''));return;
+ case 'native':
+   if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
+   closeSheet();call('native',{ar:ar()});return;
  case 'quick':
    if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
    closeSheet();call('quick');return;
  case 'audio':audioSettings();return;
+ case 'forceLive':localStorage.forceLive=localStorage.forceLive==='1'?'0':'1';audioSettings();return;
  case 'editNote':editNote(n);return;
  case 'saveNote':saveNote(n);return;
  case 'removeNote':t.notes.splice(n,1);leave();return;

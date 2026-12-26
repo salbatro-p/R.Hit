@@ -5,6 +5,8 @@ function audioSettings(){
  const offset=Number(localStorage.compensation||0);
  const stat=(name,value)=>'<div class="row"><span>'+name+'</span><b dir="ltr">'+value+'</b></div>';
  sheet('audio',T('Audio settings','إعدادات الصوت'),
+  B('forceLive',T('Always mix live','المزج الحي دائماً')+toggle(localStorage.forceLive==='1'),'checkline')+
+  '<small>'+T('By default, a short mix may be prepared first if this device misses the first two audio deadlines. Enable live mode for immediate edits.','إذا تأخّر الجهاز في حساب أول كتلتين صوتيتين، يُجهَّز المزيج القصير قبل تشغيله. فعّل المزج الحي للتعديل أثناء الاستماع.')+'</small>'+
   '<p>'+T('Recording with backing tracks','التسجيل مع المرافقة')+'</p>'+
   range('compensation',T('Advance new takes · ms','تقديم التسجيلات الجديدة · ملّي ثانية'),offset,0,500,1)+
   '<small>'+T('If a recorded beat lands late, enter the delay. This trims the start of the clip during playback. The full recording stays on disk.','إذا تأخر الإيقاع المسجّل فحدّد مقدار التأخّر. يُقصّ أول المقطع عند الاستماع ويظل التسجيل الكامل محفوظاً.')+'</small>'+

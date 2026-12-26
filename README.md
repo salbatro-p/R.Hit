@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.3.1** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.4.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -15,13 +15,30 @@
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
 
-من القائمة اختر **التسجيل السريع** لإنشاء مشروع مستقل لكل تسجيل. تتيح هذه الشاشة الاستماع والتصدير بصيغة WAV وحفظ المشروع بصيغة ZIP. تظهر تلقائياً إذا تعطل محرّك عرض الاستوديو. اضغط **فتح الاستوديو الكامل** للعودة إلى التحرير. يتطلب المحرّر وجود مكوّن Android System WebView يعمل على الجهاز. في [اختبار أندرويد 15](docs/ENGINE.md#offline-operation)، تعطّل هذا المكوّن في صورتين للمحاكي، فتمكّنا من التسجيل والتصدير عبر [الشاشة البديلة](docs/images/quick-android15.png).
+## ما الجديد في 0.4.0
+
+من القائمة اختر **محرر أندرويد** للعمل دون WebView. تستطيع تسجيل الصوت و[قصّ المقاطع](docs/images/native-clip.png) وتحرير النوتات وضبط المزيج وتصدير المشروع. يفتح المحرر آخر نسخة محفوظة ويستعمل التسجيلات وسجل التراجع نفسه. إذا تعطل محرّك العرض ينتقل التطبيق إليه تلقائياً. للعودة اختر **المزيد ← محرر WebView**. يظل **التسجيل السريع** متاحاً إذا أردت حفظ فكرة في مشروع مستقل.
+
+<p align="center">
+<img width="24%" alt="مسارات محرر أندرويد" src="docs/images/native-android15.png">
+<img width="24%" alt="شبكة النوتات" src="docs/images/native-notes.png">
+<img width="24%" alt="مستوى المسار وإرسالاته" src="docs/images/native-mix.png">
+<img width="24%" alt="التحكم في المزيج النهائي" src="docs/images/native-export.png">
+</p>
+
+في المحرّرين، إذا كان المزج أبطأ من المطلوب قبل بدء التشغيل، يمكن للتطبيق تجهيز الصوت أولاً. يقتصر ذلك على مشروع محلي مدته حتى 30 ثانية يبدأ من الصفر مع إيقاف الحلقة والنقر والمرافقة. قد تنتظر قليلاً قبل سماع الصوت. أوقف الاستماع لتعديل المزيج. لا يزيل هذا الخيار تأخير التسجيل الحي. راجع [القياسات وحدود الاختبار](docs/ENGINE.md#evidence).
+
+يتيح محرر WebView أيضاً عرض المدرّج الموسيقي والطيف الحي وترتيب الشرائح يدوياً والربط مع لينكس وخيار **المزج الحي دائماً**. في اختبار أندرويد 15 تعطل WebView عند فتحه مجدداً، وعمل محرر أندرويد دون اتصال.
 
 ## تصحيح النغمات في 0.3.1
 
-في الإصدار السابق كشف قياس تردد الصوت بعد المعالجة أن نغمة بتردد 446 هرتز انخفضت إلى نحو 433 بدلاً من الاقتراب من 440. صُحّحت طريقة تقدير التردد في المعالجة المتعددة وضُبطت المراقبة الأحادية للحفاظ على المستوى عند تداخل النسختين. إذا استعملت التصحيح في 0.3.0، أعد العملية من التسجيل الأصلي المكتوم. لا يعيد التحديث كتابة ملفاتك.
+في الإصدار 0.3.0 كشف قياس تردد الصوت بعد المعالجة أن نغمة بتردد 446 هرتز انخفضت إلى نحو 433 بدلاً من الاقتراب من 440. صُحّحت طريقة تقدير التردد في المعالجة المتعددة وضُبطت المراقبة الأحادية للحفاظ على المستوى عند تداخل النسختين. إذا استعملت التصحيح في 0.3.0، أعد العملية من التسجيل الأصلي المكتوم. لا يعيد التحديث كتابة ملفاتك.
 
 أعطى اختبار مرجعي لصوتين متزامنين 440.02 و659.25 هرتز. تختلف النتيجة مع الأصوات البشرية والضجيج. [نتائج القياس](docs/ENGINE.md#pitch-correction).
+
+## اختيار ملف للمشاركة
+
+إذا أردت إرسال ما تسمعه فقط، صدّر المزيج الستيريو أو الحلقة. **ملف المسارات ZIP وملف WAV متعدد القنوات يشملان المسارات المكتومة أيضاً** حتى لو فعّلت الاستماع المنفرد لمسار واحد. ويضم أرشيف المشروع التسجيلات الأصلية كاملة، بما فيها الأجزاء المقصوصة. استمع إلى الملف قبل مشاركته.
 
 ## ميزات الاستوديو
 
@@ -42,7 +59,7 @@
 
 ## البداية
 
-1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) على أندرويد 8 أو أحدث مع Android System WebView مُحدّث. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
+1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) على أندرويد 8 أو أحدث. للحصول على أدوات WebView الإضافية استعمل إصداراً محدّثاً منه. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
 2. اضغط تشغيل لسماع مقطوعة تجريبية من أربعة مسارات. افتح اسم الجلسة ثم اختر **مشروع جديد** للبدء من الصفر. لتغيير اللغة افتح القائمة أعلى الشاشة.
 3. اضغط الزر الأحمر، واسمح بالميكروفون، ثم اضغطه مرة أخرى للحفظ. ينتهي التسجيل عند مغادرة التطبيق. إذا فعّلت المرافقة فاستعمل سماعات. المراقبة الفورية تحتاج سماعات سلكية أو USB. ابدأ بصوت منخفض.
 4. اضغط على التسجيل للقصّ وتغيير موضعه وتدرّج حوافه. **تصحيح متعدد الأصوات** ينتج نسخة جديدة ويكتم الأصل. **تحويل إلى نوتات** ينشئ مسار مفاتيح يمكن تحريره. جرّب مقطعاً قصيراً أولاً.
@@ -53,9 +70,11 @@
 
 ## Build and test
 
-The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. A working Android System WebView is required for the full editor. If its renderer exits, native Android controls retain access to recording, saved sessions, preview, stereo WAV and project ZIP.
+The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
 
-The UI is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
+**Before sharing audio**, use stereo or loop WAV for the audible mix. The stems ZIP and multichannel WAV include muted tracks. The project ZIP also includes the original recordings outside the trim points.
+
+The WebView editor is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
 
 Use Bash on Linux with JDK 21, Node, Python 3, unzip, zip, curl, sha256sum, Android platform 35 build-tools 35.0.0 and Android NDK r28c (28.2.13676358). Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned Google LiteRT 1.4.1 AARs, Spotify Basic Pitch, DISTRHO plug-ins, CLAP headers and the Celemony ARA SDK components.
 
@@ -81,6 +100,15 @@ python tests/ui.py
 ```
 
 For [offline verification](docs/ENGINE.md#offline-operation), set `ANDROID_SERIAL` to a disposable emulator, enable airplane mode, turn off Wi-Fi and mobile data, and remove any test bridge. Run `tests/offline.sh`. It checks connectivity before and after the suite, installs both APKs, grants the microphone permission for synthetic capture and creates test projects. The developer build downloads dependencies on first use. Installing and using the existing APK needs no build tools.
+
+To select one test path per run on the same offline emulator, use the following commands. The recovery test uses ordinary launch after a recorded renderer failure. The switch test requires a working WebView.
+
+```bash
+RHIT_NATIVE=yes tests/offline.sh
+RHIT_RECOVERY=yes tests/offline.sh
+RHIT_SWITCH=yes tests/offline.sh
+tests/runtime.sh  # separate ART test without launching the Activity
+```
 
 ## Source and licenses
 

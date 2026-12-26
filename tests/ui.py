@@ -1,6 +1,7 @@
 """Load signed APK resources with Chromium offline, without a local server."""
 from pathlib import Path
 from zipfile import ZipFile
+import json
 import mimetypes
 import shutil
 from playwright.sync_api import sync_playwright
@@ -90,6 +91,10 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             click('close')
             click('menu')
             click('audio')
+            click('forceLive')
+            assert page.evaluate("localStorage.forceLive==='1'")
+            click('forceLive')
+            assert page.evaluate("localStorage.forceLive==='0'")
             page.locator('[data-key="compensation"]').focus()
             page.keyboard.press('ArrowRight')
             assert page.evaluate("localStorage.compensation==='1'")
@@ -121,6 +126,14 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             click('menu')
             click('routing')
             click('close')
+            fixture=root / 'build/tests/android-editor.json'
+            if fixture.exists():
+                page.evaluate("""nativeDoc=>{
+                    const old=p; p=nativeDoc;selected=0;bar=0;
+                    for(tab=0;tab<4;tab++)draw();
+                    if(p.tracks[1].file!==p.tracks[2].file || p.lyrics[0]!=='كلمات')throw Error('Native data lost');
+                    p=old;tab=0;draw()
+                }""",json.loads(fixture.read_text()))
             # Check rapid transport changes at the JS bridge, without opening a real microphone.
             page.evaluate("""window.calls=[];
                 window.Native={run: name=>calls.push(name),status:()=>'[24000,5,[]]'};
@@ -134,6 +147,10 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
             page.evaluate("linked=usb=true;receive('disconnected',2)")
             assert page.evaluate("!linked && !usb && !busy")
+            page.evaluate("act('play');receive('preparing');")
+            assert page.evaluate("state==='prepare'")
+            page.evaluate("receive('reviewing');act('play');receive('stopped',true)")
+            assert page.evaluate("!state && !busy && sec===0")
             assert not errors, errors
             page.close()
             print(locale,width,'offline pass')

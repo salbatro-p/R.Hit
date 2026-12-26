@@ -27,6 +27,7 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes" "$tmp/dex"
 cp -r "$src/assets" "$tmp/assets"
 cp .cache/nmp.tflite "$tmp/assets"
+tools/presets.sh "$tmp/assets"
 unzip -qo .cache/litert-1.4.1.aar 'jni/*/*.so' -d "$tmp"
 mv "$tmp/jni" "$tmp/lib"
 tools/plugins.sh

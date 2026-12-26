@@ -91,7 +91,10 @@ final class QuickRecorder {
              "يتضمن التسجيلات الأصلية كاملة، حتى الأجزاء المقصوصة والمكتومة."))
              .setPositiveButton(tr("Continue","متابعة"),(dialog,which)->save("project"))
              .setNegativeButton(android.R.string.cancel,null).show());
-        editor=button(tr("Open full studio","فتح الاستوديو الكامل"),0xffe4e8ff,blue,v->app.openEditor());
+        editor=button(tr("Open full studio","فتح الاستوديو الكامل"),0xffe4e8ff,blue,v->{
+            if(app.getPreferences(0).getBoolean("rendererFailed",false)||app.getPreferences(0).getBoolean("useNative",false))app.openNative(false);
+            else app.openEditor();
+        });
         try {
             JSONArray entries=new JSONArray(app.library.list());
             if(entries.length()>0)load(entries.getJSONArray(0).getString(0));
@@ -153,16 +156,9 @@ final class QuickRecorder {
 
     static JSONObject session(JSONObject audio,String label)throws JSONException {
         String title=label+" "+new SimpleDateFormat("yyyy-MM-dd HH.mm.ss",Locale.ROOT).format(new Date());
-        JSONObject track=new JSONObject(audio.toString());
-        track.put("name",label).put("kind","mic").put("at",0).put("gain",1).put("cut",1)
-            .put("group",0).put("shape",3).put("fade",.004).put("mask",4095)
-            .put("auto",new JSONObject()).put("notes",new JSONArray())
-            .put("fx",new JSONArray().put("gate").put("tune").put("cut").put("drive").put("comp"));
-        for(String key:new String[]{"pan","send","room","gate","tune","comp","drive"})track.put(key,0);
+        JSONObject track=Arrangement.track("mic",label,audio);
         int bars=Math.max(1,(int)Math.ceil(track.getDouble("end")/2.5));
-        return new JSONObject().put("id",UUID.randomUUID().toString()).put("title",title)
-            .put("bars",bars).put("bpm",96).put("from",0).put("to",bars).put("master",1)
-            .put("a",1).put("b",1).put("limit",true).put("loop",false).put("click",false)
-            .put("lyrics",new JSONObject()).put("tracks",new JSONArray().put(track));
+        return Arrangement.create(title).put("bars",bars).put("to",bars).put("master",1)
+            .put("tracks",new JSONArray().put(track));
     }
 }

@@ -1,0 +1,29 @@
+dist/R.Hit.apk: OK
+8ba803f19dcbfdb01ab09709b664b39457b04049468becfc1a3a53498df6e2c5  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+FAIL java.io.IOException: Editor unavailable, native recorder active
+	at p.rhit.Smoke.awaitStudio(Smoke.java:35)
+	at p.rhit.Smoke.switchEditors(Smoke.java:327)
+	at p.rhit.Smoke.onStart(Smoke.java:358)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
+
+
+Logcat excerpts
+12-26 15:23:39.413  3249  3249 W RHit    : Using Android editor after renderer failure
+12-26 15:24:46.901  3249  3249 W RHit    : Renderer lost. Opening Android editor
+12-26 15:24:47.228  3249  3249 W RHit    : Using Android editor after renderer failure
+12-26 15:24:46.382  3299  3316 F DEBUG   : pid: 3299, tid: 3316, name: CrRendererMain  >>> com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 <<<
+12-26 15:24:46.383  3299  3316 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------

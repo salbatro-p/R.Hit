@@ -20,7 +20,9 @@ for(let i=0;i<100;i++){
 console.log(JSON.stringify(demo));
 JS
 ) | node >build/tests/demo.json
-javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{Dsp,Tonus,Engine,Gate,FilesOut,Take,Rack,Spectrum,Clean,PitchInput,SessionFile,Loudness,Review}.java tests/EngineTest.java tests/SessionTest.java tests/LongSessionTest.java
+javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{Arrangement,Dsp,Tonus,Engine,Gate,FilesOut,Take,Rack,Spectrum,Clean,PitchInput,SessionFile,Loudness,Review}.java tests/EngineTest.java tests/ExportContentTest.java tests/ArrangementTest.java tests/SessionTest.java tests/LongSessionTest.java
 java -ea -cp .cache/json.jar:build/tests p.rhit.EngineTest
+java -ea -cp .cache/json.jar:build/tests p.rhit.ExportContentTest
 java -ea -cp .cache/json.jar:build/tests p.rhit.SessionTest
+java -ea -cp .cache/json.jar:build/tests p.rhit.ArrangementTest
 java -ea -Xmx32m -cp .cache/json.jar:build/tests p.rhit.LongSessionTest

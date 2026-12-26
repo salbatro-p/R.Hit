@@ -17,9 +17,13 @@ if [[ "${RHIT_OFFLINE:-no}" == yes ]]; then
     adb shell pm grant p.rhit android.permission.RECORD_AUDIO
 fi
 adb install --no-incremental -r "$tmp/test.apk"
-adb shell am instrument -w -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
-if [[ "${RHIT_RECOVERY:-no}" == yes ]]; then
+adb shell am instrument -w -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
+if [[ "${RHIT_SWITCH:-no}" == yes ]]; then
+    grep -q 'RHIT SWITCH PASS' "$tmp/log"
+elif [[ "${RHIT_RECOVERY:-no}" == yes ]]; then
     grep -q 'RHIT RECOVERY PASS' "$tmp/log"
+elif [[ "${RHIT_NATIVE:-no}" == yes ]]; then
+    grep -q 'RHIT NATIVE PASS' "$tmp/log"
 else
     grep -q 'RHIT PASS' "$tmp/log"
 fi
