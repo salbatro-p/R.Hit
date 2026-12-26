@@ -1,0 +1,53 @@
+dist/R.Hit.apk: OK
+497004660c02cadc30e6a23f81a30e224c32364a7306e0b7f383e72cb72b7f78  dist/R.Hit.apk
+15
+x86_64
+16384
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+Android exit history after initial launch
+  package: p.rhit
+    Historical Process Exit for uid=10207
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 10:36:44.257 pid=4526 realUid=10207 packageUid=10207 definingUid=10207 user=0
+          process=p.rhit reason=3 (LOW_MEMORY) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=null state=empty trace=null
+
+Second launch, same installed APK
+dist/R.Hit.apk: OK
+497004660c02cadc30e6a23f81a30e224c32364a7306e0b7f383e72cb72b7f78  dist/R.Hit.apk
+15
+x86_64
+16384
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+FAIL java.io.IOException: Editor unavailable, native recorder active
+	at p.rhit.Smoke.awaitStudio(Smoke.java:33)
+	at p.rhit.Smoke.onStart(Smoke.java:244)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+
+Android log excerpts during second launch
+12-26 10:39:27.804  5250  5319 F DEBUG   : pid: 5250, tid: 5319, name: CrRendererMain  >>> com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 <<<
+12-26 10:39:27.805  5250  5319 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-26 10:39:28.526  5172  5172 W RHit    : Renderer lost. Opening native recorder
