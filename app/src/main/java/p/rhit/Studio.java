@@ -54,7 +54,8 @@ public final class Studio extends Activity {
     volatile long position;
     volatile int underruns,bufferFrames,lastMixTracks;
     volatile long slowestBlockNs;
-    volatile boolean lastPrepared,lastStatic;
+    volatile boolean lastPrepared,lastStatic,preparingBacking;
+    volatile long backingHead,backingLength;
     private final java.util.concurrent.atomic.AtomicReference<Engine> replacement=
         new java.util.concurrent.atomic.AtomicReference<>();
     private volatile JSONObject edits;
@@ -400,6 +401,11 @@ public final class Studio extends Activity {
     }
 
     void startRecord(JSONObject p) {
+        boolean prepare=p.optBoolean("backing") && p.optBoolean("prepareBacking",true)
+            && !p.optBoolean("usb") && link==null &&
+            (p.optBoolean("click") || (p.optJSONArray("tracks")!=null&&p.optJSONArray("tracks").length()>0));
+        preparingBacking=prepare;
+        backingHead=backingLength=0;
         recording=true;
         busy=true;
         InputMeter capture=inputMeter=new InputMeter();
@@ -410,9 +416,15 @@ public final class Studio extends Activity {
             File file=fresh();
             String result=null;
             Exception failure=null;
-            boolean started=false,noHeadphones=false;
+            boolean started=false,noHeadphones=false,cancelled=false;
+            Backing guide=null;
             awake(true);
             try {
+                if(prepare){
+                    send("preparingBacking",null);
+                    guide=new Backing(this,p);
+                }
+                if(!recording)throw new InterruptedIOException();
                 if(p.optBoolean("usb") && source==null)throw new IOException("USB link disconnected");
                 int mode=p.optInt("monitor");
                 if(mode!=0) {
@@ -428,15 +440,20 @@ public final class Studio extends Activity {
                     if(mic.getState()!=AudioRecord.STATE_INITIALIZED)throw new IOException("Microphone unavailable");
                 }
                 short[] samples=new short[Engine.BLOCK]; byte[] bytes=new byte[Engine.BLOCK*2];
+                if(!recording)throw new InterruptedIOException();
                 journal.begin(file,p);started=true;
                 try(FileOutputStream out=new FileOutputStream(file)) {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+                    if(!recording)throw new InterruptedIOException();
                     if(source!=null)source.capture(true);
                     else {
                         mic.startRecording();
                         if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IOException("Microphone busy");
                     }
-                    if(recording && p.optBoolean("backing")) { playing=true;audio.execute(()->play(p,true)); }
+                    if(!recording)throw new InterruptedIOException();
+                    if(guide!=null)guide.start();
+                    else if(p.optBoolean("backing")){playing=true;audio.execute(()->play(p,true));}
+                    preparingBacking=false;
                     send("recording",null);
                     int untilCheck=SR;
                     while(recording) {
@@ -454,15 +471,18 @@ public final class Studio extends Activity {
                         if(untilCheck<=0){journal.checkSpace();untilCheck=SR;}
                     }
                     if(mic!=null)mic.stop();
+                    if(guide!=null){guide.close();guide=null;}
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                     out.getFD().sync();
                 }
                 result=journal.finish(capture.describe(file),false);
             } catch(Exception e) {
                 failure=e;
+                cancelled=!recording&&capture.frames==0;
             } finally {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-                playing=recording=false;
+                playing=recording=preparingBacking=false;
+                if(guide!=null)guide.close();
                 if(source!=null)source.capture(false);
                 if(mic!=null)mic.release();
                 if(monitor!=null)monitor.close();
@@ -481,7 +501,8 @@ public final class Studio extends Activity {
                     notice("Input interrupted. Saved a recovery project.","توقف الإدخال. تم حفظ التسجيل في مشروع مستعاد.");
                 }
                 send("committed",result);
-            }else if(noHeadphones)send("headphones",null);
+            }else if(cancelled)send("captureCancelled",null);
+            else if(noHeadphones)send("headphones",null);
             else fail(failure!=null?failure:new IOException("Recording unavailable"));
         });
     }

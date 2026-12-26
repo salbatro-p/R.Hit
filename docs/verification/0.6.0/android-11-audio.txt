@@ -1,0 +1,12 @@
+Android 11 virtual audio driver during overdub tests
+83 late read messages. First and last four messages follow.
+
+12-26 20:29:51.922 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:29:51.970 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:29:52.055 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:29:52.106 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+...
+12-26 20:30:16.236 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:30:16.618 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:30:16.788 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:30:17.661 W/android.hardware.audio.service.ranchu(  271): TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence

@@ -31,10 +31,13 @@ final class FilesOut {
         wav(e,out,range,multi,null);
     }
     static void wav(Engine e,OutputStream out,boolean range,boolean multi,java.util.function.LongConsumer timing) throws IOException {
+        renderRange(e,out,range?e.lo:0,range?e.hi:e.duration,multi,timing);
+    }
+    static void renderRange(Engine e,OutputStream out,long first,long end,boolean multi,java.util.function.LongConsumer timing) throws IOException {
+        if(first<0 || end<=first || end>e.duration)throw new IOException("Invalid audio range");
         int channels=multi?e.lanes.length:2;
         if(channels==0) throw new IOException("No tracks");
-        e.frame=range?e.lo:0;
-        long end=range?e.hi:e.duration;
+        e.frame=first;
         header(out,end-e.frame,channels);
         short[] mix=new short[Engine.BLOCK*2];
         byte[] bytes=new byte[Engine.BLOCK*channels*2];

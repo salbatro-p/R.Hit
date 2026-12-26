@@ -12,11 +12,28 @@ javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lamb
 "$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp"/classes/p/rhit/{Smoke,NativeTest,Interruption}*.class
 (cd "$tmp/dex" && zip -q ../test.apk classes.dex)
 "$bt/apksigner" sign --ks "$HOME/.android/rhit-debug.jks" --ks-pass pass:android "$tmp/test.apk"
-adb install --no-incremental -r dist/R.Hit.apk
+# Reuse an existing test installation only after checking both packages. A
+# test APK rebuild can change ZIP timestamps, so compare its DEX and manifest.
+if [[ "${RHIT_REUSE:-no}" == yes ]]; then
+    for pkg in p.rhit p.rhit.test; do
+        path=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
+        [[ -n "$path" && "$path" != *$'\n'* ]] || { echo "Missing single APK for $pkg"; exit 1; }
+        adb pull -q "$path" "$tmp/$pkg.apk"
+    done
+    cmp dist/R.Hit.apk "$tmp/p.rhit.apk"
+    for entry in classes.dex AndroidManifest.xml; do
+        unzip -p "$tmp/test.apk" "$entry" > "$tmp/reference"
+        unzip -p "$tmp/p.rhit.test.apk" "$entry" > "$tmp/installed"
+        cmp "$tmp/reference" "$tmp/installed"
+    done
+    echo 'Reused installation. Application bytes, test DEX and test manifest match.'
+else
+    adb install --no-incremental -r dist/R.Hit.apk
+    adb install --no-incremental -r "$tmp/test.apk"
+fi
 if [[ "${RHIT_OFFLINE:-no}" == yes ]]; then
     adb shell pm grant p.rhit android.permission.RECORD_AUDIO
 fi
-adb install --no-incremental -r "$tmp/test.apk"
 if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     [[ "${RHIT_OFFLINE:-no}" == yes && "${ANDROID_SERIAL:-}" == emulator-* && "$(adb shell getprop ro.kernel.qemu)" == 1 ]] || {
         echo "Run RHIT_INTERRUPTION=yes tests/offline.sh on a disposable emulator"; exit 1;
@@ -43,8 +60,10 @@ if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     echo 'RHIT INTERRUPTION PASS'
     exit 0
 fi
-adb shell am instrument -w -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
-if [[ "${RHIT_SWITCH:-no}" == yes ]]; then
+adb shell am instrument -w -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
+if [[ "${RHIT_OVERDUB:-no}" == yes ]]; then
+    grep -q 'RHIT OVERDUB PASS' "$tmp/log"
+elif [[ "${RHIT_SWITCH:-no}" == yes ]]; then
     grep -q 'RHIT SWITCH PASS' "$tmp/log"
 elif [[ "${RHIT_RECOVERY:-no}" == yes ]]; then
     grep -q 'RHIT RECOVERY PASS' "$tmp/log"

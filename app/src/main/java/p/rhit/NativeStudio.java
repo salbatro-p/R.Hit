@@ -29,7 +29,7 @@ final class NativeStudio {
     private TextView timer,status,transport,record;
     private ProgressBar level;
     private View peaks;
-    boolean ar,backing,waiting,preview,starting,stopping;
+    boolean ar,backing,waiting,preview,starting,stopping,prepareBacking=true;
     private int rev,max,tab,index,bar,octave=4,monitor;
     private JSONArray clipboard;
     private double position,length=1.8,velocity=.8;
@@ -230,11 +230,12 @@ final class NativeStudio {
     }
     private void update(){
         String state=stopping||waiting?tr("Working…","جارٍ العمل…"):
+            app.preparingBacking?tr("Preparing backing…","تجهيز المرافقة…"):
             app.recording?tr("Recording","تسجيل"):starting?tr("Preparing audio…","تجهيز الصوت…"):
             app.playing?tr("Playing","تشغيل"):tr("Ready","جاهز");
-        peaks.setVisibility(app.recording?View.VISIBLE:View.GONE);
+        peaks.setVisibility(app.recording&&!app.preparingBacking?View.VISIBLE:View.GONE);
         InputMeter meter=app.inputMeter;
-        if(app.recording&&meter!=null){
+        if(app.recording&&!app.preparingBacking&&meter!=null){
             peaks.invalidate();
             status.setText((meter.rails>0?tr("Full scale","بلغ الحد الأقصى"):tr("Input peak","ذروة الإدخال"))
                 +"  ·  "+InputMeter.db(meter.peak));
@@ -242,7 +243,7 @@ final class NativeStudio {
         long cs=running()?last/480:(long)(position*100);
         timer.setText(fmt("%02d:%02d.%02d",cs/6000,cs/100%60,cs%100));
         transport.setText(running()?tr("Stop","إيقاف"):tr("Play","تشغيل"));
-        record.setText(app.recording?tr("Save","حفظ"):tr("Record","تسجيل"));
+        record.setText(app.preparingBacking?tr("Cancel","إلغاء"):app.recording?tr("Save","حفظ"):tr("Record","تسجيل"));
         level.setProgress(running()?(int)(100*app.level):0);
         for(TrackView s:strips){s.cursor=running()?last/48000.:position;s.invalidate();}
     }
@@ -261,7 +262,7 @@ final class NativeStudio {
         if(app.recording){stop();return;}
         if(locked())return;
         if(position>=duration())position=0;
-        JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("monitor",monitor).put("ar",ar);
+        JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("prepareBacking",prepareBacking).put("monitor",monitor).put("ar",ar);
         last=(long)(position*48000);run("record",request);
     }
     private void run(String what,JSONObject data){
@@ -277,7 +278,8 @@ final class NativeStudio {
             switch(event){
                 case "preparing":preview=starting=true;update();return;
                 case "reviewing":preview=true;update();return;
-                case "recording":update();return;
+                case "preparingBacking":case "recording":update();return;
+                case "captureCancelled":break;
                 case "committed":
                     load((String)data,0);index=tracks().length()-1;
                     position=track().optDouble("at");tab=0;
@@ -412,6 +414,12 @@ final class NativeStudio {
         button(config,"backing",(backing?"✓  ":"")+tr("Play backing while recording","تشغيل المرافقة عند التسجيل"),WHITE,BLUE,()->idle(()->{
             backing=!backing;draw(false);
         }));
+        if(backing){
+            button(row(body,8),"prepareBacking",(prepareBacking?"✓  ":"")+tr("Prepare backing first","تجهيز المرافقة أولاً"),
+                WHITE,BLUE,()->idle(()->{prepareBacking=!prepareBacking;draw(false);}));
+            label(body,prepareBacking?tr("Use headphones. Capture starts after preparation.","استعمل السماعات. يبدأ التسجيل بعد التجهيز."):
+                tr("Use headphones. Tracks will mix live.","استعمل السماعات. سيتم المزج مباشرة."),13,GRAY,6);
+        }
     }
     private void slider(LinearLayout parent,JSONObject target,String key,String name,double lo,double hi,double def){
         double initial=target.optDouble(key,def);

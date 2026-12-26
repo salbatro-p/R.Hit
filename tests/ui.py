@@ -145,6 +145,15 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.evaluate("!state && !busy && p.tracks.length===2")
             page.evaluate("act('record');receive('recording');act('record');receive('error','test')")
             assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
+            # Cancel prepared backing before the microphone opens.
+            page.evaluate("""act('backing');act('prepareBacking');act('prepareBacking');
+                window.Native.run=(name,args)=>{calls.push(name); if(name==='record')window.params=JSON.parse(args)};
+                act('record');receive('preparingBacking')""")
+            assert page.evaluate("params.backing && params.prepareBacking && state==='guide' && !busy")
+            page.evaluate("act('undo');act('record')")
+            assert page.evaluate("calls.at(-1)==='stop' && state==='guide'")
+            page.evaluate("receive('captureCancelled');act('backing')")
+            assert page.evaluate("!busy && !state && !backing && p.tracks.length===2")
             # A measured input history must replace the decorative ribbon during capture.
             page.evaluate("""act('record');receive('recording');
                 inputHistory=[32768,2,Array(128).fill(16000)]; clock();ribbon();""")

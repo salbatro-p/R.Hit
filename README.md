@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.5.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.6.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -14,6 +14,15 @@
 ## العمل بلا إنترنت
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
+
+## التسجيل مع المرافقة في 0.6.0
+
+1. استعمل السماعات حتى لا يلتقط الميكروفون المرافقة. حدّد موضع البداية وشغّل النقر إذا احتجته.
+2. فعّل **تشغيل المسارات أثناء التسجيل** واترك **تجهيز المرافقة أولاً** مفعّلاً. في محرر أندرويد يظهر الخيار تحت المسارات باسم **تشغيل المرافقة عند التسجيل**.
+3. عند الضغط على التسجيل يجهز التطبيق المزيج المحلي أولاً. انتظر ظهور مقياس الإدخال قبل العزف. يمكنك الإلغاء أثناء التجهيز. تستمر المرافقة حتى نهاية المشروع مرة واحدة حتى عند اختيار حلقة. يستمر الميكروفون بعدها إلى أن توقف التسجيل.
+4. عند الحفظ يظهر صوت الميكروفون في مسار مستقل. يبقى النقر ضمن ما تسمعه أثناء المرافقة فقط. من إعدادات الصوت في محرر WebView يمكنك تعويض التأخير يدوياً للتسجيلات التالية.
+
+يحتاج التجهيز إلى مساحة مؤقتة تقارب 11 ميبيبايت لكل دقيقة إضافة إلى مساحة التسجيل. إذا أردت البدء فوراً، أوقف **تجهيز المرافقة أولاً**. عند ربط الصوت بحاسوب عبر USB يبقى المزج مباشراً. يختلف تأخير السماعات والميكروفون باختلاف الهاتف. أدخل المحاكي فترات صمت في صوت الميكروفون أثناء الاختبار، لذا لم يتأكد تزامن التسجيل مع المرافقة على هاتف فعلي. [نتائج اختبارات المرافقة](docs/ENGINE.md#prepared-backing).
 
 ## حماية التسجيل في 0.5.0
 
@@ -80,6 +89,10 @@
 
 The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
 
+**Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
+
+**Check take alignment before relying on overdubs.** The emulators inserted silence on input and showed large differences between the output and input frame counts. Physical microphone timing remains unverified.
+
 **Recording recovery** works on the device. If a capture is interrupted, reopen R.Hit and look for **Recovered** in Projects. Recovery uses a separate project. Leave the app data intact. If space runs low, free storage and reopen. The input peak is measured from captured PCM. A full-scale sample indicates that the signal touched the digital limit. It does not establish audible distortion.
 
 **Before sharing audio**, use stereo or loop WAV for the audible mix. The stems ZIP and multichannel WAV include muted tracks. The project ZIP also includes the original recordings outside the trim points.
@@ -99,6 +112,8 @@ adb shell am start -n p.rhit/.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
+Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. The script reads existing evidence. To generate fresh results, use the suites below.
+
 For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
 ```bash
@@ -111,10 +126,11 @@ python tests/ui.py
 
 For [offline verification](docs/ENGINE.md#offline-operation), set `ANDROID_SERIAL` to a disposable emulator, enable airplane mode, turn off Wi-Fi and mobile data, and remove any test bridge. Run `tests/offline.sh`. It checks connectivity before and after the suite, installs both APKs, grants the microphone permission for synthetic capture and creates test projects. The developer build downloads dependencies on first use. Installing and using the existing APK needs no build tools.
 
-To select one test path per run on the same offline emulator, use the following commands. The recovery test uses ordinary launch after a recorded renderer failure. The switch test requires a working WebView.
+To select one test path per run on the same offline emulator, use the following commands. For repeat runs, set `RHIT_REUSE=yes` to skip reinstalling. This checks the entire installed application against the signed APK and compares the installed test manifest and DEX to a fresh test build. A mismatch stops the test. Omit the flag to install again. The recovery test uses ordinary launch after a recorded renderer failure. The switch test requires a working WebView.
 
 ```bash
 RHIT_NATIVE=yes tests/offline.sh
+RHIT_OVERDUB=yes tests/offline.sh
 RHIT_RECOVERY=yes tests/offline.sh
 RHIT_SWITCH=yes tests/offline.sh
 RHIT_INTERRUPTION=yes tests/offline.sh  # force-stops the test app during capture and reopens twice

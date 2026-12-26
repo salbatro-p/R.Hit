@@ -10,9 +10,10 @@ import org.json.*;
 
 public class Smoke extends Instrumentation {
     Studio studio;
-    boolean testLink,testRecovery,offline,testNative,testSwitch;
+    boolean testOverdub,testLink,testRecovery,offline,testNative,testSwitch;
     @Override public void onCreate(Bundle params){super.onCreate(params);
         testRecovery="yes".equals(params.getString("recovery"));
+        testOverdub="yes".equals(params.getString("overdub"));
         testSwitch="yes".equals(params.getString("switch"));
         testNative="yes".equals(params.getString("native"));
         offline="yes".equals(params.getString("offline"));
@@ -255,6 +256,63 @@ public class Smoke extends Instrumentation {
         }while(SystemClock.elapsedRealtime()<end);
         throw new IOException("Native editor did not return to idle");
     }
+    void overdub()throws Exception{
+        for(int bars:new int[]{1,13}){
+            JSONObject p=Arrangement.create("Backing test "+bars).put("bars",bars).put("to",1)
+                .put("loop",true).put("bpm",240).put("click",true);
+            JSONObject keys=Arrangement.track("keys","Local instrument",null);
+            keys.getJSONArray("notes").put(Arrangement.note(5,62,4,.7));
+            p.getJSONArray("tracks").put(keys);
+            String id=p.getString("id");
+            studio.library.save(p.toString());
+            mainThread(()->studio.openNative(false));
+            if(!studio.nativeStudio.p.getString("id").equals(id))throw new IOException("Fixture load");
+            press("backing");
+            if(bars==1){
+                mainThread(()->{
+                    android.view.View record=studio.nativeStudio.root.findViewWithTag("record");
+                    record.performClick();
+                    if(!studio.preparingBacking)throw new IOException("No preparation");
+                    record.performClick();
+                });
+                settled();
+                if(studio.library.head(id)!=1||!studio.journal.pending().isEmpty()||studio.inputMeter.frames!=0)
+                    throw new IOException("Cancelled preparation started a take");
+                progress("Pre-roll cancellation left no audio, journal row or edit");
+                press("record");
+            }else{
+                // Also cover a nonzero cursor independent of Android screen density.
+                String request=new JSONObject(p.toString()).put("backing",true).put("prepareBacking",true)
+                    .put("sec",.25).put("captureOffset",.03).toString();
+                mainThread(()->studio.new Bridge().run("record",request));
+            }
+            long deadline=SystemClock.elapsedRealtime()+220000;
+            long target=bars==1?72000:144000;
+            while(studio.recording&&studio.inputMeter.frames<target&&SystemClock.elapsedRealtime()<deadline)
+                SystemClock.sleep(100);
+            if(!studio.recording||studio.inputMeter.frames<target)throw new IOException("No input during backing playback");
+            press("record");settled();
+            long expected=bars==1?48000:612000;
+            progress("Backing frames="+studio.backingLength+" playhead="+studio.backingHead+
+                " input="+studio.inputMeter.frames+" static="+studio.lastStatic+" underruns="+studio.underruns);
+            if(!studio.lastPrepared||studio.backingLength!=expected||studio.backingHead<24000||
+                (bars==13&&studio.lastStatic))throw new IOException("Backing head or length");
+            if(studio.library.head(id)!=2||!studio.journal.pending().isEmpty())throw new IOException("Overdub commit");
+            JSONObject doc=new JSONObject(studio.library.load(id,0)).getJSONObject("p");
+            if(doc.getJSONArray("tracks").length()!=2)throw new IOException("Missing dry track");
+            JSONObject take=doc.getJSONArray("tracks").getJSONObject(1);
+            if(take.getDouble("at")!=(bars==1?0:.25)||take.getDouble("trim")!=(bars==1?0:.03))
+                throw new IOException("Capture compensation");
+            File f=Engine.audio(studio.getFilesDir(),take.getString("file"));
+            JSONObject disk=Take.describe(f);
+            if(disk.getLong("frames")!=studio.inputMeter.frames || disk.getInt("samplePeak")!=studio.inputMeter.peak ||
+                disk.getLong("fullScale")!=studio.inputMeter.rails)throw new IOException("Saved input differs from capture");
+            if(!(new JSONObject(studio.library.load(id,-1)).getJSONObject("p").getJSONArray("tracks").length()==1
+                 &&new JSONObject(studio.library.load(id,1)).getJSONObject("p").getJSONArray("tracks").length()==2))
+                throw new IOException("Undo or redo");
+            progress("Separate microphone track, cursor placement, trim, measured peaks, undo and redo pass");
+        }
+    }
     void androidEditor()throws Exception {
         long until=SystemClock.elapsedRealtime()+180000;
         while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(200);
@@ -350,10 +408,14 @@ public class Smoke extends Instrumentation {
         Bundle result=new Bundle();
         try {
             Intent intent=new Intent(getTargetContext(),Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if(testNative)intent.setAction("p.rhit.NATIVE");
+            if(testNative||testOverdub)intent.setAction("p.rhit.NATIVE");
             studio=(Studio)startActivitySync(intent);
             if(studio.checkSelfPermission(android.Manifest.permission.INTERNET)==0)
                 throw new IOException("Unexpected INTERNET permission");
+            if(testOverdub){
+                overdub();
+                result.putString("stream","RHIT OVERDUB PASS\n");finish(-1,result);return;
+            }
             if(testSwitch){
                 switchEditors();
                 result.putString("stream","RHIT SWITCH PASS\n");finish(-1,result);return;
