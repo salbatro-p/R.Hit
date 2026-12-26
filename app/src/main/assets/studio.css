@@ -151,3 +151,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;font-size:12px;use
 .legacy .readout .vu{margin:0 9px}
 .legacy .grid{grid-gap:2px}
 .legacy .form{grid-gap:10px}
+.nativeFx{padding:13px 15px;background:var(--bg);border-radius:17px;margin-bottom:10px}
+.nativeFx header{display:flex;align-items:center;justify-content:space-between}
+.nativeFx small{color:var(--blue);background:white;padding:4px 10px;border-radius:10px}
+.nativeFx .range{padding:6px 0}
+.sliceGrid{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:7px}
+.sliceGrid .pill{border-radius:13px}

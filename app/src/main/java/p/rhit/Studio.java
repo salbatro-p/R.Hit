@@ -20,12 +20,60 @@ public final class Studio extends Activity {
     static final String HOME="https://rhit.invalid/";
     final ExecutorService audio=Executors.newSingleThreadExecutor(), jobs=Executors.newSingleThreadExecutor();
     WebView web;
+    volatile AudioLink link;
+    volatile boolean visible;
+    @Override protected void onResume(){super.onResume();visible=true;}
+    void unlink() {
+        AudioLink current=link;
+        link=null;
+        if(current!=null) {
+            current.close();
+            send("disconnected",current.drops.get());
+        }
+    }
+    void connect() {
+        jobs.execute(()->{
+            try {
+                AudioLink current=new AudioLink(()->runOnUiThread(this::unlink));
+                runOnUiThread(()->{
+                    if(!visible){current.close();send("disconnected",0);return;}
+                    link=current;current.start();send("linked",null);
+                });
+            } catch(IOException e) {send("linkFailed",null);}
+        });
+    }
+
     Library library;
     JSONObject pending;
     String format;
     volatile boolean playing, recording, busy;
     volatile long position;
-    volatile JSONObject edits;
+    private final java.util.concurrent.atomic.AtomicReference<Engine> replacement=
+        new java.util.concurrent.atomic.AtomicReference<>();
+    private volatile JSONObject edits;
+
+    // Coalesce obsolete fader moves and open readers/plug-ins off the playback thread.
+    void prepare(JSONObject request) {
+        edits=request;
+        jobs.execute(()->{
+            if(!playing || request!=edits)return;
+            try {
+                Engine next=new Engine(request,getFilesDir(),request.optBoolean("click"),false);
+                if(!playing || request!=edits) {next.close();return;}
+                Engine old=replacement.getAndSet(next);
+                if(old!=null)old.close();
+                if((!playing || request!=edits) && replacement.compareAndSet(next,null))next.close();
+            } catch(Exception e) {
+                android.util.Log.e("RHit","Live update failed",e);
+                if(playing && request==edits)send("editFailed",null);
+            }
+        });
+    }
+    void discardEdit(){
+        edits=null;
+        Engine pendingEngine=replacement.getAndSet(null);
+        if(pendingEngine!=null)pendingEngine.close();
+    }
     volatile double level;
     volatile String bins="[]";
     private int meterFrame;
@@ -78,6 +126,7 @@ public final class Studio extends Activity {
     }
     @Override protected void onPause() {
         playing=recording=false;
+        visible=false;unlink();
         super.onPause();
     }
     @Override public void onBackPressed() {
@@ -113,13 +162,20 @@ public final class Studio extends Activity {
             try {
                 if(what.equals("stop")) { playing=recording=false; return; }
                 JSONObject p=new JSONObject(params);
-                if(what.equals("edit")) { if(playing && !recording) edits=p; return; }
+                if(what.equals("edit")) { if(playing && !recording) prepare(p); return; }
                 if(busy || recording || playing) return;
                 pending=p;
                 position=Math.round(p.optDouble("sec",0)*SR);
                 edits=null; level=0; bins="[]";
                 switch(what) {
+                    case "connect":connect();break;
+                    case "disconnect":unlink();break;
                     case "record":
+                        if(p.optBoolean("usb")) {
+                            if(link==null)throw new IOException("USB link disconnected");
+                            startRecord(p);
+                            break;
+                        }
                         if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
                             runOnUiThread(()->requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1));
                         else startRecord(p);
@@ -136,7 +192,7 @@ public final class Studio extends Activity {
                     case "import":
                         Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
                         runOnUiThread(()->startActivityForResult(open,2)); break;
-                    case "analyze": case "notes": case "correct":
+                    case "clean": case "slices": case "analyze": case "notes": case "correct":
                         job(what,p,null); break;
                 }
             } catch(Exception e) {fail(e);}
@@ -166,6 +222,18 @@ public final class Studio extends Activity {
                     File f=fresh();
                     try(InputStream in=getContentResolver().openInputStream(uri)) { Take.importWav(in,f); }
                     send("take",Take.describe(f));
+                } else if(mode.equals("clean")) {
+                    File f=fresh();
+                    JSONObject track=p.getJSONObject("track");
+                    long start=Math.round(track.getDouble("trim")*SR);
+                    long length=Math.round(track.getDouble("end")*SR)-start;
+                    new Clean().process(Engine.audio(getFilesDir(),track.getString("file")),f,start,length,p.getDouble("strength"));
+                    send("clean",Take.describe(f));
+                } else if(mode.equals("slices")) {
+                    File f=fresh();
+                    JSONObject track=p.getJSONObject("track");
+                    Slices.apply(Engine.audio(getFilesDir(),track.getString("file")),f,track,p.getJSONArray("order"));
+                    send("slices",Take.describe(f));
                 } else if(mode.equals("analyze")) {
                     try(Engine e=new Engine(p,getFilesDir(),false,false)) {
                         short[] buf=new short[Engine.BLOCK*2];
@@ -190,11 +258,13 @@ public final class Studio extends Activity {
     void startRecord(JSONObject p) {
         recording=true;
         jobs.execute(()->{
+            AudioLink source=p.optBoolean("usb")?link:null;
             AudioRecord mic=null;
             Monitor monitor=null;
             File file=fresh();
             awake(true);
             try {
+                if(p.optBoolean("usb") && source==null)throw new IOException("USB link disconnected");
                 int mode=p.optInt("monitor");
                 if(mode!=0) {
                     AudioManager manager=getSystemService(AudioManager.class);
@@ -202,19 +272,26 @@ public final class Studio extends Activity {
                     if(device==null) { send("headphones",null); return; }
                     monitor=new Monitor(manager,device,mode);
                 }
-                int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
-                mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,8192));
-                if(mic.getState()!=AudioRecord.STATE_INITIALIZED) throw new IOException("Microphone unavailable");
+                if(source==null) {
+                    int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+                    mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,8192));
+                    if(mic.getState()!=AudioRecord.STATE_INITIALIZED) throw new IOException("Microphone unavailable");
+                }
                 short[] samples=new short[Engine.BLOCK]; byte[] bytes=new byte[Engine.BLOCK*2];
                 try(OutputStream out=new BufferedOutputStream(new FileOutputStream(file),65536)) {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
-                    mic.startRecording();
-                    if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING) throw new IOException("Microphone busy");
+                    if(source!=null)source.capture(true);
+                    else {
+                        mic.startRecording();
+                        if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IOException("Microphone busy");
+                    }
                     if(recording && p.optBoolean("backing")) { playing=true; audio.execute(()->play(p,true)); }
                     send("recording",null);
                     while(recording) {
-                        int n=mic.read(samples,0,samples.length);
+                        int n=source!=null?source.read(samples):mic.read(samples,0,samples.length);
+                        if(source!=null && n==0)continue;
+                        if(source!=null && n<0)break;
                         if(n<=0) throw new IOException("Microphone disconnected");
                         for(int i=0;i<n;i++) {bytes[2*i]=(byte)samples[i]; bytes[2*i+1]=(byte)(samples[i]>>8);}
                         out.write(bytes,0,n*2);
@@ -222,7 +299,7 @@ public final class Studio extends Activity {
                         if(monitor!=null)monitor.write(samples,n);
                         meter(samples,n,1);
                     }
-                    mic.stop();
+                    if(mic!=null)mic.stop();
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 }
                 playing=false;
@@ -231,6 +308,7 @@ public final class Studio extends Activity {
             finally {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 playing=recording=false;
+                if(source!=null)source.capture(false);
                 if(mic!=null) mic.release();
                 if(monitor!=null) monitor.close();
                 awake(false);
@@ -246,7 +324,7 @@ public final class Studio extends Activity {
         for(int i=0;i<512;i++) {
             real[i]=samples[i*stride]/32768.0*(.5-.5*Math.cos(TAU*i/512)); imag[i]=0;
         }
-        Poly.fft(real,imag,false);
+        Spectrum.fft(real,imag,false);
         StringBuilder b=new StringBuilder("[");
         for(int j=0;j<24;j++) {
             int i=1+(int)(Math.pow(255,j/24.0)-1);
@@ -276,14 +354,19 @@ public final class Studio extends Activity {
             short[] data=new short[Engine.BLOCK*2];
             boolean primed=false;
             int priorUnderruns=0;
+            boolean blend=false;
+            int lastLeft=0,lastRight=0;
             while(playing) {
-                JSONObject next=edits;
-                if(next!=null && next!=p && !backing) {
-                    Engine swap=new Engine(next,getFilesDir(),next.optBoolean("click"),false);
+                Engine swap=backing?null:replacement.getAndSet(null);
+                if(swap!=null) {
                     swap.frame=engine.frame;
-                    engine.close(); engine=swap; p=next;
+                    Engine previous=engine;
+                    engine=swap;
+                    if(!jobs.isShutdown())jobs.execute(previous::close);
+                    else previous.close();
+                    blend=true;
                 }
-                boolean loop=p.optBoolean("loop") && !backing;
+                boolean loop=engine.loop && !backing;
                 long end=loop?engine.hi:engine.duration;
                 if(engine.frame>=end) {
                     if(!loop) break;
@@ -291,6 +374,17 @@ public final class Studio extends Activity {
                 }
                 int n=(int)Math.min(Engine.BLOCK,end-engine.frame);
                 engine.render(data,n);
+                if(blend) {
+                    int ramp=Math.min(n,96);
+                    for(int i=0;i<ramp;i++) {
+                        data[2*i]=(short)((lastLeft*(ramp-i)+data[2*i]*i)/ramp);
+                        data[2*i+1]=(short)((lastRight*(ramp-i)+data[2*i+1]*i)/ramp);
+                    }
+                    blend=false;
+                }
+                lastLeft=data[2*n-2];lastRight=data[2*n-1];
+                AudioLink target=link;
+                if(target!=null)target.output(data,n);
                 int written=0;
                 while(written<2*n && playing) {
                     int count=output.write(data,written,2*n-written);
@@ -312,6 +406,7 @@ public final class Studio extends Activity {
             if(engine!=null) engine.close();
             boolean ended=playing;
             playing=false;
+            discardEdit();
             if(!backing) send("stopped",ended);
         }
     }

@@ -10,10 +10,17 @@ final class Take {
         if(size==0) throw new IOException("Empty recording");
         JSONArray bars=new JSONArray();
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+            byte[] block=new byte[32768];
             for(int k=0;k<128;k++) {
                 int peak=0;
-                for(long i=size*k/128;i<size*(k+1)/128;i++)
-                    peak=Math.max(peak,Math.abs((int)Short.reverseBytes(in.readShort())));
+                long left=size*(k+1)/128-size*k/128;
+                while(left>0) {
+                    int n=(int)Math.min(left,block.length/2);
+                    in.readFully(block,0,n*2);
+                    for(int j=0;j<n*2;j+=2)
+                        peak=Math.max(peak,Math.abs((block[j]&255)|(block[j+1]<<8)));
+                    left-=n;
+                }
                 bars.put(Math.round(peak*100/32768.0));
             }
         }

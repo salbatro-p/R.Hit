@@ -1,0 +1,22 @@
+# R.Hit USB audio bridge
+
+The optional companion exposes two playback channels and one recording channel on a Linux JACK or PipeWire graph. Android continues to run the session and play audio locally. The desktop provides routing. No IP network permission is needed on Android.
+
+## Start
+
+1. Use a computer you trust. Enable Android USB debugging, authorize this computer and check that only the intended device is selected by `adb devices`. For multiple devices set `ANDROID_SERIAL` explicitly.
+2. Install a C++17 compiler, the JACK development package, adb and a running 48 kHz JACK server or PipeWire with JACK compatibility. On Debian the JACK headers come from `libjack-jackd2-dev` and `pw-jack` from `pipewire-jack`.
+3. Run `bridge/run.sh` for JACK or `bridge/run.sh pipewire` for PipeWire. Wait for the ready message.
+4. In the R.Hit menu select **JACK / PipeWire** and connect. The current mix, including backing tracks, goes to `RHit:mix_L` and `RHit:mix_R`. Use your desktop patchbay to connect them. Do not route speakers into a live microphone.
+5. To record from the desktop, route a single source to `RHit:record` and activate the desktop input switch in R.Hit. Otherwise recording still uses the phone microphone. The bridge does not send the live microphone to the computer.
+6. Disconnect in R.Hit or leave the foreground. The helper handles one connection and exits. Run it again to reconnect. If the terminal was killed abruptly, remove its mapping with `adb reverse --remove localabstract:rhit.audio`. Revoke USB debugging access when done.
+
+## Transport and limitations
+
+Android opens the abstract socket `rhit.audio` via adb reverse, requires the peer to be shell or root, then exchanges an eight-byte protocol/version marker. The desktop helper accepts one loopback TCP connection on port 39841. The marker checks compatibility and does not authenticate local desktop processes. Use a private machine and USB connection. Review the USB debugging prompt before authorizing a computer.
+
+Packets are 512 frames of little-endian signed PCM16 at 48 kHz. Android sends interleaved L/R. Linux sends mono. The JACK callback only touches preallocated ring buffers. Backpressure drops complete blocks. Independent audio clocks can drift over long sessions. This setup does not provide sample-locked sync. Keep PipeWire at 48 kHz and its graph active. The app intentionally disconnects when it loses the foreground, including when the document picker opens.
+
+## Tests
+
+With a running test server and `build/rhit-jack` compiled as in run.sh, run `python tests/bridge.py` or `pw-jack python tests/bridge.py`. It connects the helper's own L port to the record port and checks a known sample across the graph. It does not capture a physical microphone. For a test emulator, start the helper, patch that same connection in the graph and run `RHIT_LINK=yes tests/android.sh` to exercise the Android socket as well.

@@ -76,6 +76,32 @@ public class EngineTest {
         try(Engine e=new Engine(p,dir,false,false)){
             assert e.lanes[0].param(0,120000,1)==.25;
         }
+        t.put("input_drive","gate").put("mix_drive",.35);
+        try(Engine e=new Engine(p,dir,false,false)){
+            assert e.lanes[0].inputs[3]==1 && e.lanes[0].blend[3]==.35;
+        }
+        File background=new File(dir,"hiss.pcm"),cleaned=new File(dir,"clean.pcm");
+        Random random=new Random(2026);
+        int length=48097;
+        try(OutputStream out=new BufferedOutputStream(new FileOutputStream(background))) {
+            for(int i=0;i<length;i++) {
+                int sample=(int)(random.nextGaussian()*1100+(i<24000?0:8000*Math.sin(i*Dsp.TAU*440/48000)));
+                FilesOut.le(out,sample,2);
+            }
+        }
+        new Clean().process(background,cleaned,0,length,.9);
+        assert cleaned.length()==length*2;
+        double noisePower=0,signal=0;
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(cleaned)))) {
+            for(int i=0;i<length;i++){
+                double sample=Short.reverseBytes(in.readShort());
+                if(i>=14000&&i<22000)noisePower+=sample*sample/8000;
+                if(i>=26000&&i<47000)signal+=sample*Math.sin(i*Dsp.TAU*440/48000)*2/21000;
+            }
+        }
+        assert Math.sqrt(noisePower)<750 : noisePower;
+        assert signal>7000 : signal;
+        System.out.printf("Graph routing / denoise pass. Noise RMS %.1f, tone amplitude %.1f%n",Math.sqrt(noisePower),signal);
         long start=System.nanoTime();
         for(int i=0;i<3;i++)export(p,"wav");
         System.out.printf("Automation pass. Host: 30s audio rendered in %.3fs.%n",(System.nanoTime()-start)/1e9);

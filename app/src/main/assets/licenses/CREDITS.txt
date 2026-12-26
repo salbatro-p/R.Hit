@@ -63,3 +63,21 @@ AGPL-3.0-or-later with additional terms in Zrythm.txt. Included under
 GPLv3 section 13. AGPL conditions on network interaction apply to the
 combination. R.Hit runs locally, with no Internet permission.
 https://github.com/zrythm/zrythm/blob/9997895e4d5acf551e7b29d17cec6e893f5156aa/src/structure/arrangement/automation_function.cpp
+
+Native additions (2026-12-26)
+DISTRHO plug-ins built from df5cb658a2d8dc6e944d8c26a53853a7c0c6c2b2 with UI disabled.
+https://github.com/DISTRHO/DPF-Plugins/tree/df5cb658a2d8dc6e944d8c26a53853a7c0c6c2b2
+3BandEQ, copyright 2007 Michael Gruhn and 2012-2022 Filipe Coelho, LGPL 3.
+SoulForce, copyright 2006 Niall Moody and 2015-2022 Filipe Coelho, MIT.
+MVerb, copyright 2010 Martin Eastwood and 2015-2022 Filipe Coelho, GPL 3 or later.
+Distributed as separate .so objects. Build recipes tools/plugins.sh and tools/ara.sh
+allow replacing and relinking these components and reproducing the Android ports.
+DPF, travesty, LV2 and CLAP notices in Native.txt.
+
+ARA API, Library and Examples, copyright Celemony Software GmbH, Apache 2.0.
+R.Hit adapts MiniHost and builds the ARA CLAP example as a region renderer.
+Android ARM32 architecture detection and aligned wrapper adaptation in tools/ara.sh.
+https://github.com/Celemony/ARA_API/tree/65ec5c43b943a48cb5446f448a0492db6af8534b
+https://github.com/Celemony/ARA_Library/tree/d18a6a5e489816316be84a9de0eaf7307bc1abe4
+https://github.com/Celemony/ARA_Examples/tree/abd7c8aa5854591995e1fbf16f854c65b0998e8d
+https://github.com/free-audio/clap/tree/e0657772aac32bb40ab383d9bc2e342ee77aab6a

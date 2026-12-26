@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](../../raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.1.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.2.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -10,6 +10,14 @@
 <img width="24%" alt="المزج" src="docs/images/ar-2.png">
 <img width="24%" alt="التصدير" src="docs/images/ar-3.png">
 </p>
+
+## جديد الإصدار 0.2.0
+
+- افتح **المزج ← الإضافات** لضبط 3BandEQ عبر LV2 وSoulForce عبر CLAP وMVerb عبر VST3. الإضافات مدمجة في الحزمة لأندرويد. لكل مسار إعداداته، وتعمل المؤثرات عند الاستماع والتصدير.
+- في **مسار الإشارة** اختر عقدة وحدّد مدخلها من المصدر أو إحدى العقد السابقة. شريط نسبة المزج يتيح جمع الفرع الجديد مع الناتج السابق.
+- من شاشة التسجيل الصوتي اختر **ترتيب الشرائح**، ثم وزّع 4 أو 8 أو 16 شريحة في نسخة جديدة عبر ARA2. يدعم الأمر تحديداً مدته من 0.1 إلى 30 ثانية.
+- لتقليل الضجيج الثابت اختر **إزالة الضوضاء الطيفية**. ابدأ التحديد بربع ثانية فيها ضوضاء المكان وحدها. تُحفظ نسخة منقاة ويُكتم الأصل.
+- للربط بحاسوب لينكس عبر USB راجع [دليل JACK وPipeWire](bridge/README.md). هذا اختياري، ولا يتطلب العمل المحلي حاسوباً.
 
 ## البداية
 
@@ -26,11 +34,12 @@
 
 The UI is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
 
-Use Bash on Linux with JDK 21, Node, unzip, zip, curl, sha256sum, Android platform 35 and build-tools 35.0.0. Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned TensorFlow Lite AARs and Spotify Basic Pitch.
+Use Bash on Linux with JDK 21, Node, unzip, zip, curl, sha256sum, Android platform 35 build-tools 35.0.0 and Android NDK r28c (28.2.13676358). Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned TensorFlow Lite AARs, Spotify Basic Pitch, DISTRHO plug-ins, CLAP headers and the Celemony ARA SDK components.
 
 ```bash
 RHIT_OUT=build/validation ./build.sh
 tests/engine.sh
+tests/native.sh  # also needs g++ with C++20 support and JDK headers
 adb install -r build/validation/R.Hit.apk
 adb shell am start -n p.rhit/.Studio
 ```
@@ -49,4 +58,4 @@ python tests/ui.py
 
 ## Source and licenses
 
-R.Hit code is distributed under [GPL-3.0-or-later](LICENSE) with separately licensed portions identified in [CREDITS](app/src/main/assets/licenses/CREDITS.txt). This includes the MPL-2.0 gate, the AGPL automation module combined under GPLv3 §13, Apache-2.0 model and runtime, and OFL fonts. See [all notices](app/src/main/assets/licenses). The project contains selected ports and new Android implementations. It does not incorporate entire desktop DAWs. No endorsement is implied.
+R.Hit code is distributed under [GPL-3.0-or-later](LICENSE) with separately licensed portions identified in [CREDITS](app/src/main/assets/licenses/CREDITS.txt). This includes the MPL-2.0 gate, the LGPL equalizer, the AGPL automation module combined under GPLv3 §13, Apache-2.0 model and runtime, and OFL fonts. See [all notices](app/src/main/assets/licenses). The project contains selected ports and new Android implementations. It does not incorporate entire desktop DAWs. No endorsement is implied.

@@ -34,6 +34,12 @@ rhit_prepare_tools() (
         fetch_verified "$repo/platform-tools_r37.0.4-linux.zip" dc3b78d8707b2163a510bc6a4715315e7735df71282d5112544fceeb96ad9ec8
         unzip -qo "$tmp/package"
     fi
+    if [ ! -x ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ ]; then
+        fetch_verified "$repo/android-ndk-r28c-linux.zip" dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f
+        mkdir -p ndk
+        unzip -q "$tmp/package" -d "$tmp"
+        mv "$tmp/android-ndk-r28c" ndk/28.2.13676358
+    fi
     javac -version
     java -version
     build-tools/35.0.0/aapt2 version

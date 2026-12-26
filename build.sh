@@ -29,6 +29,9 @@ cp -r "$src/assets" "$tmp/assets"
 cp .cache/nmp.tflite "$tmp/assets"
 unzip -qo .cache/tensorflow-lite.aar 'jni/*/*.so' -d "$tmp"
 mv "$tmp/jni" "$tmp/lib"
+tools/plugins.sh
+tools/ara.sh
+for dir in "$tmp"/lib/*; do cp build/native/"${dir##*/}"/librhit*.so "$dir/"; done
 "$bt/aapt2" compile --dir "$src/res" -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$android" --manifest "$src/AndroidManifest.xml" -A "$tmp/assets" --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
 javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/*' -d "$tmp/classes" $(find "$src/java" "$tmp/gen" -name '*.java')

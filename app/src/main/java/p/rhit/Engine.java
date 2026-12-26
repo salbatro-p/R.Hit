@@ -16,7 +16,7 @@ final class Engine implements Closeable {
     final double[] echo, room = new double[2269], diffuse = new double[1607];
     final double[][] stems;
     final double master;
-    final boolean click, limit;
+    final boolean click, limit, loop;
     long frame;
     double peak, reduction=1;
     private int d, r, f;
@@ -35,6 +35,7 @@ final class Engine implements Closeable {
         master=project.optDouble("master",1);
         limit=project.optBoolean("limit",true);
         click=metronome;
+        loop=project.optBoolean("loop");
         echo=new double[(int)(beat*.75)];
         buses[0]=1;
         buses[1]=project.optDouble("a",1);
@@ -53,7 +54,9 @@ final class Engine implements Closeable {
         } catch(Exception e) { close(); throw e; }
     }
     @Override public void close() {
-        for(Lane l:lanes) if(l!=null && l.reader!=null) {
+        for(Lane l:lanes) if(l!=null) {
+            if(l.rack!=null)l.rack.close();
+            if(l.reader==null)continue;
             try { l.reader.close(); } catch(IOException ignored) {}
         }
     }
@@ -76,12 +79,14 @@ final class Engine implements Closeable {
         final int type, group, shape;
         final double gain, pan, send, space, drive, cut, gate, tune, compression, fade;
         final double[][] automation = new double[3][];
-        final int[] order;
+        final int[] order,inputs;
+        final double[] taps,blend;
         final Gate noise = new Gate();
         final Tune pitch;
         final Note[] notes, active;
         final byte[] block = new byte[BLOCK*2];
         RandomAccessFile reader;
+        Rack rack;
         long offset, trim, size, next = -1;
         int cursor, count, seed=17835;
         double low, detector;
@@ -108,8 +113,18 @@ final class Engine implements Closeable {
             shape=t.optInt("shape",3);
             JSONArray fx=t.getJSONArray("fx");
             order=new int[fx.length()];
-            for(int i=0;i<order.length;i++)
-                order[i]=Arrays.asList("gate","cut","drive","tune","comp").indexOf(fx.getString(i));
+            inputs=new int[order.length];
+            taps=new double[order.length+1];
+            blend=new double[order.length];
+            for(int i=0;i<order.length;i++) {
+                String key=fx.getString(i);
+                order[i]=Arrays.asList("gate","cut","drive","tune","comp").indexOf(key);
+                // Only earlier nodes can feed a node. Never create a feedback path.
+                String src=t.optString("input_"+key,"previous");
+                inputs[i]=src.equals("dry")?0:i;
+                for(int j=0;j<i;j++)if(fx.getString(j).equals(src))inputs[i]=j+1;
+                blend[i]=t.optDouble("mix_"+key,1);
+            }
             JSONObject curves=t.optJSONObject("auto");
             if(curves!=null) {
                 String[] keys={"gain","pan","send"};
@@ -131,6 +146,8 @@ final class Engine implements Closeable {
                 size=Math.round(SR*t.getDouble("end"))-trim;
                 reader=new RandomAccessFile(audio(root,t.getString("file")),"r");
             }
+            if(enabled)try {rack=new Rack(t);}
+            catch(IOException e){if(reader!=null)reader.close();throw e;}
         }
 
         double param(int index,long frame,double fallback) {
@@ -187,7 +204,10 @@ final class Engine implements Closeable {
                     if(age>=note.length) active[k]=active[--count];
                     else x+=sound(note,age)*note.level;
                 }
-                for(int effect:order) switch(effect) {
+                taps[0]=x;
+                for(int slot=0;slot<order.length;slot++){
+                    x=taps[inputs[slot]];
+                    switch(order[slot]) {
                     case 0: if(gate>0) x*=noise.tick(Math.abs(x),gate); break;
                     case 1: low+=cut*(x-low); x=low; break;
                     case 2:
@@ -203,9 +223,15 @@ final class Engine implements Closeable {
                             x/=1+compression*Math.max(0,detector-.18)*3;
                         }
                         break;
+                    }
+                    double previous=taps[slot];
+                    x=previous+blend[slot]*(x-previous);
+                    taps[slot+1]=x;
                 }
-                dest[j]=x*param(0,stamp,gain)*buses[group];
+                dest[j]=x;
             }
+            rack.apply(dest,n);
+            for(int j=0;j<n;j++)dest[j]*=param(0,frame+j,gain)*buses[group];
             next=frame+n;
         }
     }

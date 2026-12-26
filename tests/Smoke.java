@@ -10,7 +10,8 @@ import org.json.*;
 
 public class Smoke extends Instrumentation {
     Studio studio;
-    @Override public void onCreate(Bundle params){super.onCreate(params);start();}
+    boolean testLink;
+    @Override public void onCreate(Bundle params){super.onCreate(params);testLink="yes".equals(params.getString("link"));start();}
     String execute(String command) throws Exception {
         ArrayBlockingQueue<String> response=new ArrayBlockingQueue<>(1);
         runOnMainSync(()->studio.web.evaluateJavascript(command,response::add));
@@ -31,6 +32,25 @@ public class Smoke extends Instrumentation {
             for(int i=0;i<80 && !execute("typeof act").equals("\"function\"");i++)SystemClock.sleep(1000);
             check("!!document.querySelector('.hero')");
             progress("Loaded WebView");
+            if(testLink){
+                try(AudioLink link=new AudioLink(()->{})){
+                    link.start();link.capture(true);
+                    short[] pcm=new short[1024];
+                    for(int i=0;i<1024;i+=2)pcm[i]=9235;
+                    boolean looped=false;
+                    short[] input=new short[512];
+                    for(int i=0;i<550 && !looped;i++) {
+                        link.output(pcm,512);
+                        int samples=link.read(input);
+                        if(samples<0)break;
+                        for(int k=0;k<samples;k++)if(Math.abs(input[k]-9235)<4)looped=true;
+                    }
+                    if(!looped)throw new IOException("USB loopback");
+                    progress("USB JACK/Android loopback pass");
+                }
+            }
+            NativeTest.verify();
+            progress("Native plugin rack and ARA2 pass");
             check("act('demo');p.tracks.length===4");
             check("act('lane:0');act('step:62:1');rev===2");
             check("act('undo');rev===1");

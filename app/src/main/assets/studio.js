@@ -163,7 +163,7 @@ function preview(t){
  return svg+t.notes.slice(0,1600).map(([s,m,d,v])=>`<rect x="${160*s/total}" y="${17+((pitches.length-1)/2-pitches.indexOf(m))*h}" width="${Math.max(1.5,160*d/total-.9)}" height="${Math.max(1.6,h*.78)}" rx="1" opacity="${.53+v*.46}"/>`).join('')+'</svg>';
 }
 function studio(){
- return hero()+label(`${T('Tracks','المسارات')} <em>${p.tracks.length}</em>`,B('add',I('plus',16)+T('Add track','إضافة مسار'),'chip'))+
+ return hero()+(linked?B('routing','USB · '+(usb?'JACK IN + OUT':'JACK OUT'),'chip full'):'')+label(`${T('Tracks','المسارات')} <em>${p.tracks.length}</em>`,B('add',I('plus',16)+T('Add track','إضافة مسار'),'chip'))+
  (p.tracks.length?`<div class="tracks">${p.tracks.map((t,i)=>`<div class="track ${t.mute?'muted':''}">
  ${B('lane:'+i,tile(t)+`<span>${esc(t.name)}<small>${t.mute?T('Muted','مكتوم'):t.solo?'Solo':t.file?'WAV · 48 kHz':kind(t.kind)}</small></span>${preview(t)}`,'lane')}
  ${ib('mute:'+i,t.mute?'close':'more','',18).replace('mute:',t.mute?'mute:':'options:')}</div>`).join('')}
@@ -234,7 +234,9 @@ function clip(t){
  ${range('fade',T('Edge fade · s','تدرّج · ث'),t.fade,0,2,.001)}
  <div class="segment">${['Lin','Sin','Cos','S'].map((s,i)=>B('shape:'+i,s,t.shape===i?'active':'')).join('')}</div>
  </div>`+label(T('Pitch studio','استوديو النغمة'))+`<div class="card">${range('tune',T('Live tune · mono','تصحيح عند التشغيل · أحادي'),t.tune)}
- ${masks(t)}${item('correct','spark',T('Polyphonic tune · Beta','تصحيح متعدد الأصوات · تجريبي'),T('AI · Render a new take','ذكاء اصطناعي · نسخة جديدة'))}
+ ${masks(t)}${item('noise','wave',T('Spectral noise reduction','إزالة الضوضاء الطيفية'),T('Learn room tone','تحليل ضجيج الخلفية'))}
+ ${item('split:4','layers',T('Slice arranger','ترتيب الشرائح'),'ARA2 · 4 / 8 / 16')}
+ ${item('correct','spark',T('Polyphonic tune · Beta','تصحيح متعدد الأصوات · تجريبي'),T('AI · Render a new take','ذكاء اصطناعي · نسخة جديدة'))}
  ${item('notes','note',T('Audio to notes','تحويل إلى نوتات'),T('Basic Pitch · Offline','Basic Pitch · محلياً'))}</div>`;
 }
 const masks=t=>`<div class="segment">${['Chromatic','C major','D minor'].map((s,i)=>B('mask:'+i,s,t.mask===[4095,2741,1717][i]?'active':'')).join('')}</div>`;
@@ -250,7 +252,7 @@ function mixer(){
  ${range('gain',T('Gain','المستوى'),t.gain,0,1.5)}${range('pan',T('Pan','التوازن'),t.pan,-1)}
  ${range('send',T('Echo send','إرسال الصدى'),t.send)}${range('room',T('Room send','إرسال الغرفة'),t.room)}
  </div>`+label(T('Signal path','مسار الإشارة'),I('chain'))+graph(t)+`<small>${T('Tap a node to edit or reorder.','اضغط على عقدة للتعديل أو الترتيب.')}</small>`+
- item('automation','graph',T('Automation','الأتمتة'),T('Gain, pan & echo curves','المستوى والتوازن والصدى'))+item('bus','sliders',T('Group buses','المجموعات'));
+ item('rack','layers',T('Plug-ins','الإضافات'),'LV2 · CLAP · VST3')+item('automation','graph',T('Automation','الأتمتة'),T('Gain, pan & echo curves','المستوى والتوازن والصدى'))+item('bus','sliders',T('Group buses','المجموعات'));
 }
 function automation(){
  const t=track(),curve=t.auto[autoKey]||new Array(17).fill(t[autoKey]);
@@ -296,15 +298,25 @@ function fit(){
  if(bars>p.bars){ if(p.to===p.bars)p.to=bars;p.bars=bars; }
 }
 function receive(key,data){
+ if(key==='editFailed'){toast(T('Stop playback to reload these changes','أوقف التشغيل لإعادة تحميل التعديلات'));return}
+ if(key==='disconnected'){
+   linked=usb=false;
+   if(modal==='routing')closeSheet();
+   toast(T('USB disconnected · dropped blocks ','انقطع الاتصال · كتل مفقودة ')+data);
+   draw();return;
+ }
  if(busy){ busy=false;closeSheet() }
  let t=track();
  switch(key){
- case 'stopped':state='';if(data)sec=0;break;
+ case 'stopped':
+   state='';if(data)sec=0;
+   if(recordPending){recordPending=false;if(!document.hidden){act('record');return}}
+   break;
  case 'recording':state='record';draw();cancelAnimationFrame(anim);anim=requestAnimationFrame(tick);return;
- case 'correct':case 'take':{
-   const clip=Object.assign(lane('mic',key==='correct'?t.name+' · AI':kind('mic')+' '+(1+p.tracks.filter(l=>l.file).length)),data);
-   clip.at=key==='correct'?t.at:recordStart;
-   if(key==='correct')t.mute=true;
+ case 'clean':case 'slices':case 'correct':case 'take':{
+   const clip=Object.assign(lane('mic',key==='clean'?t.name+' · Clean':key==='slices'?t.name+' · ARA':key==='correct'?t.name+' · AI':kind('mic')+' '+(1+p.tracks.filter(l=>l.file).length)),data);
+   clip.at=key!=='take'?t.at:recordStart;
+   if(key!=='take')t.mute=true;
    addTrack(clip);fit();save();sec=clip.at;state='';tab=0;break;
  }
  case 'notes': {
@@ -317,13 +329,15 @@ function receive(key,data){
    p.master=clamp(.89125*p.master/data,.01,2); p.limit=true;save();
    toast(T('Peak before adjustment','الذروة قبل الضبط')+' '+(20*Math.log10(data)).toFixed(1)+' dBFS');break;
  case 'saved':toast(T('Export complete','اكتمل التصدير'));break;
+ case 'linked':linked=true;act('routing');break;
+ case 'linkFailed':toast(T('Start bridge/run.sh on the paired computer','شغّل bridge/run.sh على الحاسوب المتصل'));break;
  case 'headphones':monitor=0;toast(T('Connect wired headphones','اربط سماعات سلكية'));break;
  case 'denied':toast(T('Microphone permission needed','يجب السماح بالميكروفون'));break;
- case 'error':state='';toast(data);break;
+ case 'error':recordPending=false;state='';toast(data);break;
  }
  level=0;bins=[];draw();
 }
-let recordStart=0,monitor=0;
+let recordPending=false,recordStart=0,monitor=0,linked=false,usb=false;
 function job(key,data){
  if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
  if(!window.Native)return call(key);
@@ -341,13 +355,22 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.1.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.1.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.2.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.2.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
-   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm'][n]+'.txt');
+   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
  }
  case 'lang':localStorage.lang=ar()?'en':'ar';closeSheet();draw();return;
+ case 'routing':
+   sheet('routing','JACK / PipeWire',
+    '<p>'+T('Run bridge/run.sh on a trusted computer with USB debugging. The stereo mix will be sent over USB until you disconnect or leave R.Hit.','شغّل bridge/run.sh على حاسوب موثوق مع تصحيح USB. يُرسل المزيج ستيريو حتى تقطع الاتصال أو تغادر التطبيق.')+'</p>'+
+    (linked?B('usb',T('Record desktop instead of mic','التسجيل من الحاسوب بدل الميكروفون')+toggle(usb),'checkline'):'')+
+    B(linked?'disconnect':'connect',linked?T('Disconnect','قطع الاتصال'):T('Connect','اتصال'),'pill primary full'));
+   return;
+ case 'connect':closeSheet();job('connect',{});return;
+ case 'disconnect':call('disconnect');return;
+ case 'usb':if(!state){usb=!usb;act('routing');draw()}return;
  case 'projects':sheet('projects',T('Projects','المشاريع'),item('new','plus',T('New project','مشروع جديد'))+item('demo','wave',T('New demo session','مشروع تجريبي'))+
     list().map(([id,title])=>item('load:'+id,p.id===id?'check':'folder',esc(title))).join(''));return;
  case 'new':case 'demo':case 'load':
@@ -372,8 +395,9 @@ function act(action){
  case 'undo':case 'redo':load(p.id,a==='undo'?-1:1);draw();return;
  case 'play':play();return;
  case 'record':
+   if(state==='play'){recordPending=true;waitForJob();halt();return}
    if(state)return halt();
-   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor});return;
+   recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,monitor,usb});return;
  case 'monitor':
    sheet('monitor',T('Headphone monitor','مراقبة بالسماعات'),
     '<p>'+T('Wired or USB headphones only. Start at low volume. The recording stays dry.','سماعات سلكية أو USB فقط. ابدأ بمستوى منخفض. التسجيل يبقى أصلياً.')+'</p>'+
@@ -422,14 +446,30 @@ function act(action){
  case 'mask':t.mask=[4095,2741,1717][n];break;
  case 'bus':sheet('bus',T('Group buses','المجموعات'),`<div class="segment">${['Main','A','B'].map((s,i)=>B('group:'+i,s,t.group===i?'active':'')).join('')}</div>`+range('a','A',p.a,0,1.5)+range('b','B',p.b,0,1.5));return;
  case 'group':t.group=n;leave();return;
+ case 'noise':
+   sheet('noise',T('Spectral noise reduction','إزالة الضوضاء الطيفية'),
+      '<p>'+T('Start the selection with 0.25 s of room noise alone. The cleaned copy keeps your original.','حدّد مقطعاً يبدأ بربع ثانية من ضجيج المكان وحده. تُحفظ النتيجة في نسخة منفصلة.')+'</p>'+
+      range('cleanStrength',T('Strength','القوّة'),t.cleanStrength===undefined?.7:t.cleanStrength)+
+      B('clean',T('Create clean take','إنشاء نسخة منقاة'),'pill primary full'));return;
+ case 'clean':job('clean',{track:t,strength:t.cleanStrength===undefined?.7:t.cleanStrength});return;
+ case 'feed':t['input_'+t.fx[n]]=z;save();draw();act('node:'+n);return;
  case 'node':{
    let k=t.fx[n];
+   const source=t['input_'+k]||'previous';
+   const inputs=['previous','dry',...t.fx.slice(0,n)];
+   const names={previous:T('Previous','السابقة'),dry:T('Source','المصدر'),...fxNames()};
    sheet('node',fxNames()[k],range(k,fxNames()[k],t[k])+(k==='tune'?masks(t):'')+
+    '<p>'+T('Input node','عقدة الإدخال')+'</p><div class="feed">'+inputs.map(id=>B('feed:'+n+':'+id,names[id],'pill '+(id===source?'primary':'pale'))).join(' ')+'</div>'+
+    range('mix_'+k,T('Blend into previous signal','نسبة المزج مع الإشارة السابقة'),t['mix_'+k]===undefined?1:t['mix_'+k])+
+
     `<div class="row" dir="ltr">${ib('move:'+n+':-1','left','soft')}${n+1} / 5${ib('move:'+n+':1','right','soft')}</div>`);return;
  }
- case 'move':{let idx=clamp(n+Number(z),0,4);t.fx.splice(idx,0,t.fx.splice(n,1)[0]);leave();return}
+ case 'move':{let idx=clamp(n+Number(z),0,4);t.fx.splice(idx,0,t.fx.splice(n,1)[0]);
+   t.fx.forEach((k,i)=>{if(t.fx.indexOf(t['input_'+k])>=i)delete t['input_'+k]});leave();return}
  case 'auto':autoKey=key;automation();return;
  case 'automation':automation();return;
+ case 'rack':case 'rackReset':case 'rackBypass':case 'split':case 'slot':case 'slice':
+ case 'reverse':case 'shuffle':case 'renderSlices':rackAction(a,n,t);return;
  case 'flip':{
    const curve=t.auto[autoKey]||new Array(17).fill(t[autoKey]);
    t.auto[autoKey]=flipCurve(curve,autoKey==='pan'?-1:0,autoKey==='gain'?1.5:1,key==='h');
