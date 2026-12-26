@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.3.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.3.1** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -11,7 +11,19 @@
 <img width="24%" alt="التصدير" src="docs/images/ar-3.png">
 </p>
 
-## جديد الإصدار 0.3.0
+## العمل بلا إنترنت
+
+بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
+
+من القائمة اختر **التسجيل السريع** لإنشاء مشروع مستقل لكل تسجيل. تتيح هذه الشاشة الاستماع والتصدير بصيغة WAV وحفظ المشروع بصيغة ZIP. تظهر تلقائياً إذا تعطل محرّك عرض الاستوديو. اضغط **فتح الاستوديو الكامل** للعودة إلى التحرير. يتطلب المحرّر وجود مكوّن Android System WebView يعمل على الجهاز. في [اختبار أندرويد 15](docs/ENGINE.md#offline-operation)، تعطّل هذا المكوّن في إحدى صور المحاكي، فتمكّنا من التسجيل والتصدير عبر [الشاشة البديلة](docs/images/quick-android15.png).
+
+## تصحيح النغمات في 0.3.1
+
+في الإصدار السابق كشف قياس تردد الصوت بعد المعالجة أن نغمة بتردد 446 هرتز انخفضت إلى نحو 433 بدلاً من الاقتراب من 440. صُحّحت طريقة تقدير التردد في المعالجة المتعددة وضُبطت المراقبة الأحادية للحفاظ على المستوى عند تداخل النسختين. إذا استعملت التصحيح في 0.3.0، أعد العملية من التسجيل الأصلي المكتوم. لا يعيد التحديث كتابة ملفاتك.
+
+أعطى اختبار مرجعي لصوتين متزامنين 440.02 و659.25 هرتز. تختلف النتيجة مع الأصوات البشرية والضجيج. [نتائج القياس](docs/ENGINE.md#pitch-correction).
+
+## ميزات الاستوديو
 
 - **حفظ مشروع قابل للتعديل** متاح من قائمة المشاريع وشاشة التصدير. يحفظ ملف ZIP التوزيع الحالي والنوتات والكلمات والمكساج والأتمتة والتسجيلات التي تستعملها المسارات. في قائمة المشاريع افتح **استعادة مشروع** لإنشاء نسخة مستقلة. يحتفظ التطبيق بالملفات الصوتية الأصلية كاملة بما فيها الأجزاء المقصوصة والمسارات المكتومة. لا تشارك الملف إذا كان يتضمن تسجيلاً خاصاً.
 - **الاستماع المسبق** من شاشة التصدير يجهّز الصوت قبل تشغيله. يفيد عند انقطاع التشغيل الحي مع كثرة المؤثرات. عند تفعيل الحلقة تسمع الجزء المحدد بشكل متكرر. يعتمد على تخزين مؤقت يقارب 11 ميبيبايت في الدقيقة ويُفرغ عند الإيقاف. أوقفه قبل تعديل المشروع. الاستماع محلي على أندرويد، ولا يرسل الصوت إلى JACK.
@@ -41,6 +53,8 @@
 
 ## Build and test
 
+The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. A working Android System WebView is required for the full editor. If its renderer exits, native Android controls retain access to recording, saved sessions, preview, stereo WAV and project ZIP.
+
 The UI is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
 
 Use Bash on Linux with JDK 21, Node, Python 3, unzip, zip, curl, sha256sum, Android platform 35 build-tools 35.0.0 and Android NDK r28c (28.2.13676358). Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned Google LiteRT 1.4.1 AARs, Spotify Basic Pitch, DISTRHO plug-ins, CLAP headers and the Celemony ARA SDK components.
@@ -56,7 +70,7 @@ adb shell am start -n p.rhit/.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
+For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
 ```bash
 ./build.sh
@@ -65,6 +79,8 @@ adb shell pm grant p.rhit android.permission.RECORD_AUDIO
 tests/android.sh
 python tests/ui.py
 ```
+
+For [offline verification](docs/ENGINE.md#offline-operation), set `ANDROID_SERIAL` to a disposable emulator, enable airplane mode, turn off Wi-Fi and mobile data, and remove any test bridge. Run `tests/offline.sh`. It checks connectivity before and after the suite, installs both APKs, grants the microphone permission for synthetic capture and creates test projects. The developer build downloads dependencies on first use. Installing and using the existing APK needs no build tools.
 
 ## Source and licenses
 

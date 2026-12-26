@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 for script in app/src/main/assets/*.js; do node --check "$script"; done
 tests/package.sh
+python3 tests/abi.py
 RHIT_OUT=build/validation ./build.sh
 python3 - <<'PY'
 from zipfile import ZipFile

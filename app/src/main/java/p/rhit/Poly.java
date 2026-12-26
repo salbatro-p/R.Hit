@@ -15,6 +15,7 @@ final class Poly {
     final double[] re=new double[N], im=new double[N], outR=new double[N], outI=new double[N],
         win=new double[N], mix=new double[N], phase=new double[88], delta=new double[88];
     final double[] score=new double[N/2], rotation=new double[N/2], shift=new double[N/2];
+    final double[] magnitude=new double[N/2];
     final int[] starts=new int[88];
     final float[][][] input=new float[1][43844][1], notes=new float[1][172][88],
         contour=new float[1][172][264];
@@ -25,29 +26,46 @@ final class Poly {
         Arrays.fill(starts,-1);
     }
 
+    // Basic Pitch identifies possible fundamentals. Its contour bins are too
+    // coarse to drive the shifter directly. Refine each local maximum using
+    // the two side bins of the Hann main lobe, then work in Hz.
+    double fundamental(double noteHz, float[] contour, int note) {
+        double predicted=noteHz*N/SR;
+        int low=Math.max(2,(int)Math.floor(predicted*.955)-1);
+        int high=Math.min(magnitude.length-2,(int)Math.ceil(predicted*1.046)+1);
+        double best=0,result=0;
+        for(int i=low;i<=high;i++) {
+            double a=magnitude[i-1], b=magnitude[i], c=magnitude[i+1];
+            if(b<.01||b<a||b<c)continue;
+            double hz=(i+2*(c-a)/(a+2*b+c))*SR/N;
+            double error=12*Math.log(hz/noteHz)/Math.log(2);
+            if(Math.abs(error)>.78)continue;
+            int bin=Math.max(0,Math.min(contour.length-1,3*note+1+(int)Math.round(error*3)));
+            double value=b*(.5+contour[bin])/(1+4*error*error);
+            if(value>best){best=value;result=hz;}
+        }
+        return result;
+    }
+
     // Assign groups of adjacent bins to the strongest matching harmonic.
     void correct(float[] confidence,float[] salience) {
         Arrays.fill(im,0); Arrays.fill(score,0); Arrays.fill(outR,0); Arrays.fill(outI,0);
         Spectrum.fft(re,im,false);
+        for(int i=0;i<magnitude.length;i++)magnitude[i]=Math.sqrt(re[i]*re[i]+im[i]*im[i]);
         for(int m=0;m<88;m++) {
             if(confidence[m]<.28) { delta[m]=phase[m]=0; continue; }
-            double weight=0,offset=0;
-            for(int k=-2;k<=2;k++) {
-                int b=3*m+k;
-                if(b<0||b>=264) continue;
-                double w=Math.pow(Math.max(0,salience[b]-.1),2);
-                weight+=w; offset+=w*k/3;
-            }
-            double target=440*Math.pow(2,(m-48)/12.0);
-            double cents=weight==0 ? 0 : Math.max(-.5,Math.min(.5,offset/weight));
-            delta[m]+=.32*(target*(1-Math.pow(2,cents/12))-delta[m]);
+            double noteHz=440*Math.pow(2,(m-48)/12.0);
+            double measured=fundamental(noteHz,salience,m);
+            if(measured==0){delta[m]=phase[m]=0;continue;}
+            double target=440*Math.pow(2,Math.rint(12*Math.log(measured/440)/Math.log(2))/12);
+            delta[m]+=.32*(target-measured-delta[m]);
             phase[m]=(phase[m]+TAU*H*delta[m]/SR)%TAU;
             for(int h=1;h<=20;h++) {
                 double pos=h*(target-delta[m])*N/SR;
                 if(pos>=N/2-4) break;
                 int mid=(int)Math.round(pos);
                 for(int k=Math.max(1,mid-3);k<=mid+3;k++) {
-                    double strength=confidence[m]/(1+Math.abs(pos-k)+.12*h);
+                    double strength=confidence[m]/(1+Math.abs(pos-k)+.45*(h-1));
                     if(score[k]<strength) {
                         score[k]=strength;
                         shift[k]=Math.rint(h*delta[m]*N/SR);

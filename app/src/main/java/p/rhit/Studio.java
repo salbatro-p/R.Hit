@@ -20,6 +20,7 @@ public final class Studio extends Activity {
     static final String HOME="https://rhit.invalid/";
     final ExecutorService audio=Executors.newSingleThreadExecutor(), jobs=Executors.newSingleThreadExecutor();
     WebView web;
+    volatile QuickRecorder quick;
     volatile AudioLink link;
     volatile boolean visible;
     @Override protected void onResume(){super.onResume();visible=true;}
@@ -88,19 +89,73 @@ public final class Studio extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             (Build.VERSION.SDK_INT>=27 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0));
-        web=new WebView(this);
-        web.setBackgroundColor(Color.rgb(244,245,250));
-        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        if(Build.VERSION.SDK_INT>=35) web.setOnApplyWindowInsetsListener((v,i)->{
+        boolean failed=getPreferences(MODE_PRIVATE).getBoolean("rendererFailed",false);
+        if(failed || "p.rhit.QUICK".equals(getIntent().getAction()))openRecorder(failed);
+        else openEditor();
+    }
+
+    void show(View content){
+        if(Build.VERSION.SDK_INT>=35) content.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets edges=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
             v.setPadding(edges.left,edges.top,edges.right,edges.bottom);
             return WindowInsets.CONSUMED;
         });
-        setContentView(web);
+        setContentView(content);
+    }
+
+    void releaseEditor(){
+        WebView old=web;
+        web=null;
+        if(old==null)return;
+        if(old.getParent() instanceof ViewGroup)((ViewGroup)old.getParent()).removeView(old);
+        old.destroy();
+    }
+
+    void openRecorder(boolean failure){
+        playing=recording=false;
+        unlink();
+        releaseEditor();
+        if(failure)getPreferences(MODE_PRIVATE).edit().putBoolean("rendererFailed",true).apply();
+        quick=new QuickRecorder(this,failure);
+    }
+
+    void openEditor(){
+        quick=null;
+        try{
+            web=new WebView(this);
+            web.setBackgroundColor(Color.rgb(244,245,250));
+            web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            show(web);
+            configureEditor();
+        }catch(RuntimeException | LinkageError ex){
+            android.util.Log.e("RHit","WebView unavailable",ex);
+            openRecorder(true);
+        }
+    }
+
+    void configureEditor(){
         WebSettings s=web.getSettings();
+        // The synthetic HTTPS origin isolates localStorage. All resources
+        // come from shouldInterceptRequest, including fonts and notices.
+        s.setBlockNetworkLoads(true);
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+                if(view==web && !isDestroyed()){
+                    android.util.Log.w("RHit","Renderer lost. Opening native recorder");
+                    openRecorder(true);
+                }
+                return true;
+            }
+            @Override public void onPageFinished(WebView view,String url) {
+                if(view==web && url.equals(HOME+"index.html")) {
+                    view.evaluateJavascript("!!document.querySelector('.hero')",ready->{
+                        if(view==web && "true".equals(ready))
+                            getPreferences(MODE_PRIVATE).edit().remove("rendererFailed").apply();
+                    });
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest req) {
                 String url=req.getUrl().toString();
@@ -121,7 +176,11 @@ public final class Studio extends Activity {
 
     void send(String kind,Object data) {
         String script="receive("+JSONObject.quote(kind)+","+(data instanceof String?JSONObject.quote((String)data):String.valueOf(data))+");";
-        runOnUiThread(()->{ if(!isDestroyed()) web.evaluateJavascript(script,null); });
+        runOnUiThread(()->{
+            if(isDestroyed())return;
+            if(quick!=null)quick.receive(kind,data);
+            else if(web!=null)web.evaluateJavascript(script,null);
+        });
     }
     void fail(Throwable e) {
         android.util.Log.e("RHit","Studio operation failed",e);
@@ -133,11 +192,17 @@ public final class Studio extends Activity {
         super.onPause();
     }
     @Override public void onBackPressed() {
+        if(quick!=null) {
+            if(recording||playing)quick.stop();
+            else if(!busy&&!quick.waiting)finish();
+            return;
+        }
+        if(web==null){finish();return;}
         web.evaluateJavascript("window.back && back()",v->{ if(!"true".equals(v)) finish(); });
     }
     @Override protected void onDestroy() {
         playing=recording=false;
-        audio.shutdown(); jobs.shutdown(); web.destroy(); library.db.close();
+        audio.shutdown(); jobs.shutdown(); quick=null;releaseEditor(); library.db.close();
         super.onDestroy();
     }
     File fresh() { return new File(getFilesDir(),UUID.randomUUID()+".pcm"); }
@@ -174,6 +239,7 @@ public final class Studio extends Activity {
                 position=Math.round(p.optDouble("sec",0)*SR);
                 edits=null; level=0; bins="[]";
                 switch(what) {
+                    case "quick":runOnUiThread(()->openRecorder(false));break;
                     case "connect":connect();break;
                     case "disconnect":unlink();break;
                     case "record":
@@ -194,11 +260,13 @@ public final class Studio extends Activity {
                         format=p.getString("format");
                         String ext=format.equals("pdf")?"pdf":(format.equals("stems")||format.equals("project"))?"zip":format.equals("midi")?"mid":"wav";
                         Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
                             .setType(ext.equals("wav")?"audio/wav":ext.equals("mid")?"audio/midi":"application/"+ext)
                             .putExtra(Intent.EXTRA_TITLE,p.getString("title")+"-"+format+"."+ext);
                         runOnUiThread(()->startActivityForResult(create,3)); break;
                     case "restore": case "import":
-                        Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(what.equals("restore")?"*/*":"audio/*");
+                        Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .putExtra(Intent.EXTRA_LOCAL_ONLY,true).setType(what.equals("restore")?"*/*":"audio/*");
                         runOnUiThread(()->startActivityForResult(open,what.equals("restore")?4:2)); break;
                     case "clean": case "slices": case "analyze": case "loudness": case "notes": case "correct":
                         job(what,p,null); break;

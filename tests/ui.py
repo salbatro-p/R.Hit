@@ -1,33 +1,31 @@
-"""Run with Python Playwright & Chromium installed. Never opens a network-facing server."""
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+"""Load signed APK resources with Chromium offline, without a local server."""
 from pathlib import Path
-from threading import Thread
-from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+import mimetypes
 import shutil
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-class Quiet(SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
-with TemporaryDirectory() as temp, ThreadingHTTPServer(
-    ("127.0.0.1", 0), partial(Quiet, directory=str(Path(temp) / 'assets'))
-) as server:
-    with ZipFile(root / 'dist/R.Hit.apk') as apk:
-        for name in apk.namelist():
-            if name.startswith('assets/'):
-                apk.extract(name, temp)
-    Thread(target=server.serve_forever, daemon=True).start()
+home = 'https://rhit.invalid/'
+with ZipFile(root / 'dist/R.Hit.apk') as apk:
+    def intercept(route):
+        url=route.request.url
+        key='assets/'+url[len(home):]
+        if not url.startswith(home) or key not in apk.namelist():
+            errors.append('Request outside APK: '+url)
+            route.abort()
+            return
+        mime=mimetypes.guess_type(key)[0] or 'application/octet-stream'
+        route.fulfill(body=apk.read(key), content_type=mime)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
         for locale, width, height in [('en', 393, 852), ('ar', 390, 844), ('ar', 320, 660), ('en', 852, 393), ('ar', 800, 1160)]:
-            page = browser.new_page(viewport={'width': width,'height': height},locale=locale, device_scale_factor=2)
+            page = browser.new_page(viewport={'width': width,'height': height},locale=locale, device_scale_factor=2, offline=True, service_workers='block')
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{server.server_port}")
+            page.route('**/*',intercept)
+            page.goto(home+'index.html')
+            assert page.evaluate('!navigator.onLine')
             page.evaluate('document.fonts.ready')
             page.set_default_timeout(3500)
             def click(action):
@@ -137,6 +135,6 @@ with TemporaryDirectory() as temp, ThreadingHTTPServer(
             page.evaluate("linked=usb=true;receive('disconnected',2)")
             assert page.evaluate("!linked && !usb && !busy")
             assert not errors, errors
-            print(locale,width,'pass')
+            page.close()
+            print(locale,width,'offline pass')
         browser.close()
-    server.shutdown()

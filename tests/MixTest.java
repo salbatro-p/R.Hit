@@ -26,7 +26,7 @@ public final class MixTest {
             if(amplitude>strongest){strongest=amplitude;frequency=f;}
         }
         System.out.printf(Locale.ROOT,"%.1f Hz input, target %.2f Hz, strongest %.2f Hz, amplitude %.3f%n",hz,target,frequency,strongest);
-        assert Math.abs(frequency-target)<1.3 && Math.abs(frequency-target)<Math.abs(hz-target) && strongest>.15;
+        assert Math.abs(frequency-target)<.35 && Math.abs(frequency-target)<Math.abs(hz-target) && strongest>.36;
     }
     public static void main(String[] args)throws Exception {
         for(double hz:new double[]{112,216,224,266,436,446,450,655,873})incomingTone(hz);

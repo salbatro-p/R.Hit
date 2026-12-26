@@ -1,4 +1,4 @@
-# Engineering and verification · 0.3.0
+# Engineering and verification · 0.3.1
 
 ## Data flow
 
@@ -6,38 +6,69 @@
 * The Android activity mediates microphone permission, device routing and Storage Access Framework dialogs. Its WebView loads local APK assets. The manifest declares only RECORD_AUDIO. Project revisions live in a private SQLite database. A transaction advances the head and discards a superseded redo branch on new edits. The app reads long JSON documents in 65,536-character SQLite segments to avoid transferring an entire large row through one CursorWindow. Old takes are retained for undo.
 * `Engine` is shared by playback and file rendering. At 48 kHz each 512-frame block covers 10.67 ms of audio. This figure describes block duration only. Capture, scheduling, buffering and converters add latency. DSP uses doubles, with a single conversion to signed 16-bit output. Active notes are scheduled by sorted start position. Sources use bounded reads with one open reader per active take. Live edits coalesce on a worker that prepares a new renderer. At the next block boundary playback ramps into its output over up to 96 frames. Delay tails can reset. Disk reads, renderer swaps and meter updates can affect deadlines.
 * Recording writes dry PCM to private storage on a worker. Headphone monitoring defaults off. Its separate nonblocking track can drop monitor frames under load. The detector uses decimated normalized autocorrelation and the x42-derived pitch-class decision, with two crossfaded delay taps. The Tonus port controls retune time and tolerance and can relax correction on sustained notes. Captured files are not overwritten by tuning.
-* The PitchNet-derived resampler uses 147 precomputed Kaiser-windowed kernels for the 48,000 to 22,050 Hz ratio. Offline inference uses Google LiteRT 1.4.1 and the original Basic Pitch model at 22,050 Hz on overlapping windows. Android uses two interpreter threads. R.Hit derives notes using confidence hysteresis. Optional correction estimates pitch displacement from the contour head, groups FFT bins by harmonic and rotates their phases before overlap-add. A new take of the selected range replaces the source in the audible mix by muting the original. This is a prototype and can misclassify harmonics.
+* The PitchNet-derived resampler uses 147 precomputed Kaiser-windowed kernels for the 48,000 to 22,050 Hz ratio. Offline inference uses Google LiteRT 1.4.1 and the original Basic Pitch model at 22,050 Hz on overlapping windows. Android uses two interpreter threads. R.Hit derives notes using confidence hysteresis. Optional correction uses model predictions to identify notes and refine the choice of local spectral peaks, groups FFT bins by harmonic and rotates their phases before overlap-add. A new take of the selected range replaces the source in the audible mix by muting the original. This is a prototype and can misclassify harmonics.
 * The loop range uses an inclusive first and exclusive last bar internally. The UI displays one-based inclusive endpoints. Stereo export uses audible tracks and master processing. Offline rendering ends at the selected boundary, including any tail only up to that point. Separate tracks start at the common session origin. No cloud service is involved.
+
+## Offline operation
+
+The editor uses `https://rhit.invalid/` as an isolated origin. The Android request handler resolves an allowlisted local path inside the APK or returns an empty response. WebView network loads are blocked. File and content URL access are disabled in the renderer. The APK requests only microphone permission. The model, interpreter, native rack, typefaces and notices are inside the signed package. Android's picker receives `EXTRA_LOCAL_ONLY` on import, restore and export. Use files already available on the device. Whether another file manager later synchronizes a chosen folder depends on the user's device settings. The app has no account service, analytics or cloud sync.
+
+The local capture and mixing path never opens a desktop connection automatically. Optional JACK and PipeWire routing uses an explicitly selected Android local socket to a separate USB-connected host. This feature requires the companion and was excluded from the airplane-mode tests.
+
+`tests/offline.sh` checks that a disposable emulator reports airplane mode on, Wi-Fi and mobile data off, no default network and no adb reverse mappings. It repeats these checks after instrumentation. The suite also checks that Android denies the Internet permission to the app and that the editor blocks network loads. Separately, `tests/ui.py` runs five fresh offline Chromium contexts. It reads resources directly from the signed archive, fails on requests outside the APK, checks that the browser reports offline and tests project reloads.
+
+**Android 11** · The full instrumented run passed in airplane mode, including on-device pitch inference and correction, history, seven document types, archive restoration and a second microphone take made with Quick recorder. See the [offline Android log](verification/android-11.txt) and [offline Chromium log](verification/offline-ui.txt). A [cold restart of the full editor](images/offline-android11.png) loaded the new take, and choosing Quick recorder in the menu reopened that session. This emulator had two earlier system timeout dialogs from before the run. Its Android event log identified System UI and system, with no entry for R.Hit. Audio buffer underruns are listed below.
+
+**Android 15 recovery** · The AOSP API 35 x86_64 image with 4 KiB pages ran Android System WebView 124.0.6367.219 under CPU emulation. Both the full editor and a separate one-page HTML test app encountered a renderer SIGTRAP in libwebviewchromium.so. This image did not pass the full studio suite. The activity handled the renderer exit and launched [Quick recorder](images/quick-android15.png) using Android views. Running `RHIT_RECOVERY=yes tests/offline.sh` confirmed capture of 31,744 emulator microphone frames, SQLite persistence, 120,000 frames of playback through the end of the first bar, stereo WAV rendering and ZIP serialization. [Recovery test log](verification/android-15-recovery.txt).
+
+A cold start in airplane mode showed the saved recording again. A separate UI check used the system file picker to save the WAV to Downloads. Python's `wave` reader verified a 480,044-byte file with 120,000 frames of 16-bit stereo PCM at 48 kHz. The recording ends before the end of the bar and the export includes the remaining silence. These checks verify structure and routing. Emulated microphone input cannot establish fidelity.
 
 ## Evidence
 
-[Host validation log](verification/host.txt) · [Android 11 instrumentation log](verification/android-11.txt)
+[Clean rebuild and repeat](verification/clean-build.txt) · [Host validation log](verification/host.txt) · [Android 11 instrumentation log](verification/android-11.txt)
 
-The installed package pulled from the test emulator matched [the checked-in APK](../dist/R.Hit.apk) byte for byte. Its SHA-256 was `bcea20c029c33d4b2c47dccd260eb4a028d0ec71d3892552b03a2fa782fa15c4`. The signer matched the 0.1.0 and 0.2.0 test builds. The test certificate SHA-256 was `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`.
+The installed package pulled from the test emulator matched [the checked-in APK](../dist/R.Hit.apk) byte for byte. Its SHA-256 was `497004660c02cadc30e6a23f81a30e224c32364a7306e0b7f383e72cb72b7f78`. The signer matched the earlier 0.3.0 build. The test certificate SHA-256 was `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`.
 
 | Check | Observed result |
 | --- | --- |
-| Clean cloud preparation and repeat | Built on platform 35 with build-tools 35.0.0 and NDK r28c. A fresh checkout of the staged sources with empty build and dependency caches produced identical contents for all 53 APK entries. Timestamps and signature blocks are outside this comparison. |
-| Package audit | SHA-256, v2 and v3 signature checks, alignment, launch activity, exact asset copies, model digest, microphone-only permission and 24 shared-library headers passed. All 64-bit ELF load segments passed 16 KiB alignment checks. Runtime behavior on a 16 KiB device is untested. |
+| Build comparison | Rebuilt from a clean source tree with empty dependency caches using platform 35 with build-tools 35.0.0 and NDK r28c. All 53 uncompressed APK entries matched the distribution package. ZIP timestamps and signature blocks are outside this comparison. |
+| Package audit | SHA-256, v2 and v3 signature checks, alignment, launch activity, exact asset copies, model digest, microphone-only permission and 24 shared-library headers passed. The API 26 NDK name check resolved strong imports for all four ABIs. All 64-bit ELF load segments passed 16 KiB alignment checks. Runtime behavior on a 16 KiB device is untested. |
 | Host tests | Passed DSP checks including prepared playback against WAV export, cancellation, project archive recovery, passband and alias rejection, held-note retuning, deterministic stereo output, loop frame counts, 4-channel WAV, four zipped mono stems, MIDI parsed by Java Sound, PCM import, trim, placement, mute and envelope interpolation. The test writes an audition file in build/tests/demo.wav. |
-| Host render smoke benchmark | Three 10-second demo exports in 0.342 s on the cloud JVM in one run. This does not measure phone latency. |
+| Long-session and render tests | A five-minute synthetic recording with 14,400,000 input frames produced a 57,600,044-byte WAV. Archive restoration, a loop export and 300 signal checks passed with a 32 MiB JVM heap. Three 10-second demo exports took 0.324 s in one host run. |
 | Headless UI | Chromium read the UI directly from the APK at 393 and 852 px in English and 320, 390 and 800 px in Arabic. Grid, lyrics, tick-level note entry, clip splitting, pattern, plug-in controls, routing, automation, gain suggestions, history, credits, reload and slice selection passed. Simulated callbacks covered rapid play-to-record changes, denied access, a recording error and a lost desktop connection. The screenshots in this repository come from this test. |
-| Android 11 x86_64 software emulator | Installed APK and passed instrumentation for WebView startup, note editing, SQLite undo/redo, PDF header, AudioTrack progress, AudioRecord capture, and on-device inference. The emulator supplied 467,456 frames of microphone input during capture. Denied microphone permission and cancelled import and export callbacks returned to idle. The synthetic 446 + 659 Hz test detected MIDI 69 and 76 and returned 96,000 bytes for a one-second corrected mono take. |
-| Android 11 playback | With CPU emulation and no KVM, the live run submitted 480,000 frames and recorded 761 AudioTrack underruns. The same mix in prepared mode reached the end of playback with one underrun. Both modes therefore had timing failures on this machine. The prepared output buffer was 24,000 frames compared with 4,264 frames live. These are software-emulator observations only. |
+| Android 11 x86_64 software emulator | Installed APK and passed instrumentation for WebView startup, note editing, SQLite undo/redo, PDF header, AudioTrack progress, AudioRecord capture, and on-device inference. The emulator supplied 264,192 frames of microphone input during capture. Denied microphone permission and cancelled import and export callbacks returned to idle. The synthetic 446 + 659 Hz test detected MIDI 69 and 76 and returned 96,000 bytes for a one-second corrected mono take. The spectrum measured 440.016 and 659.245 Hz. |
+| Android 11 playback | With CPU emulation and no KVM, the live run submitted 480,000 frames and recorded 729 AudioTrack underruns. The same mix in prepared mode reached the end of playback with one underrun. Both modes therefore had timing failures on this machine. The prepared output buffer was 24,000 frames compared with 4,264 frames live. These are software-emulator observations only. |
 | Android documents | On API 30 the six media exports and the project archive were written to distinct pending MediaStore entries, read back, checked for format signatures and removed. Stereo and loop WAV each had 192,044 bytes, four-channel WAV 384,068, ZIP 273,263, MIDI 383 and PDF 190,439. The separate editable project archive had 88,441 bytes. WAV import returned 48,000 frames. Spectral cleanup and ARA2 rearrangement preserved the length and the edited project reloaded from SQLite. |
-| Desktop audio | The Android emulator sent a fixed signal through the adb bridge and received the expected samples through JACK. Standalone Linux tests passed with the JACK dummy backend and PipeWire JACK compatibility library. The bridge reported zero overflow blocks on these short runs. |
-| Hardware-dependent checks outstanding | The emulator ran without KVM or a real audio input. Its logs showed audio underruns and inserted silence. No physical microphone fidelity, wired or USB monitoring, Bluetooth latency, uninterrupted overdub, thermal load, or ARM device compatibility has been verified. The test supplied Android document URIs at the picker callback. Manual picker interaction and Android store certification remain open. |
+| Desktop audio | In a separate linked run before the native recorder addition, the Android emulator sent a fixed signal through the adb bridge and received the expected samples through JACK. Standalone Linux tests passed with the JACK dummy backend and PipeWire JACK compatibility library. The bridge reported zero overflow blocks on these short runs. |
+| Hardware-dependent checks outstanding | The emulator ran without KVM or a real audio input. Its logs showed audio underruns and inserted silence. No physical microphone fidelity, wired or USB monitoring, Bluetooth latency, uninterrupted overdub, thermal load, or ARM device compatibility has been verified. The test supplied Android document URIs at the picker callback. Manual picker checks so far cover local WAV creation only. Android store certification remains open. |
+
+## Pitch correction
+
+The original two-tone test verified MIDI note identities and sample count. A frequency check exposed a defect in 0.3.0. With 446 Hz and 659 Hz as inputs, the stand-alone harness measured 433.09 Hz and 646.03 Hz after correction. The note model identified the right keys, but using the coarse contour bins directly as tuning offsets introduced a bias.
+
+Version 0.3.1 uses the detected notes to find local peaks, estimates sub-bin frequency from the main lobe of the Hann window and rotates groups of harmonic bins using a smoothed frequency correction. The separate mono tuner now spaces its crossfading delay taps by whole periods of the tracked fundamental to reduce cancellation.
+
+Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/poly.txt).
+
+| Simultaneous input (Hz) | Measured output (Hz) | Intended equal-tempered notes (Hz) |
+| --- | --- | --- |
+| 446, 659 | 440.02, 659.25 | 440.00, 659.26 |
+| 214, 337, 444 | 219.98, 329.62, 440.02 | 220.00, 329.63, 440.00 |
+| 259, 390 | 261.61, 391.98 | 261.63, 392.00 |
+| 220, 440, 660 | 219.98, 440.02, 659.99 | 220.00, 440.00, 659.26 |
+
+For the octave and fifth fixture the highest component stayed close to the third harmonic. The tests do not establish accuracy on unvoiced sounds, moving pitches, overlapping overtones, noisy takes or live singers. Old processed files are immutable. Apply the new correction to the original source.
 
 ## Load and error handling
 
-The functional checks and audio deadline measurements are independent. A passing functional result allows underruns to be recorded and reviewed. Run `tests/load.sh` after setting up the build tools. Each 10-second case uses four synthesized demo tracks. Additional lanes use separate readers of the same cached PCM file, gain automation, two groups and sends. The Java heap limit is 64 MiB. The ranges below describe three runs of the engine on the cloud JVM while an emulator was running. Cases execute in order, so the later runs benefit from JIT warmup. No hardware audio driver or native rack is used in this test.
+The functional checks and audio deadline measurements are independent. A passing functional result allows underruns to be recorded and reviewed. Run `tests/load.sh` after setting up the build tools. Each 10-second case uses four synthesized demo tracks. Additional lanes use separate readers of the same cached PCM file, gain automation, two groups and sends. The Java heap limit is 64 MiB. The numbers below describe one run of the 0.3.1 engine on the cloud JVM with three software emulators running. Cases execute in order, so the later runs benefit from JIT warmup. No hardware audio driver or native rack is used in this test.
 
 | Tracks | Total render time (s) | 99th percentile block (ms) | Slowest block (ms) |
 | ---: | ---: | ---: | ---: |
-| 4 | 0.160–0.213 | 0.69–0.92 | 2.83 |
-| 16 | 0.151–0.177 | 0.35–1.24 | 2.27 |
-| 32 | 0.149–0.155 | 0.28–0.39 | 3.22 |
-| 64 | 0.225–0.237 | 0.35–0.44 | 1.28 |
+| 4 | 0.260 | 1.05 | 27.45 |
+| 16 | 0.230 | 1.62 | 17.18 |
+| 32 | 0.160 | 0.36 | 2.54 |
+| 64 | 0.268 | 0.51 | 7.07 |
 
 The prior 0.2.0 build took 1.390–1.460 s in the same 64-track fixture. R.Hit now mixes a whole lane into reusable stereo and send buffers, skips neutral effect chains, avoids fade calculations away from the boundaries and reuses pan coefficients for static controls. The demo WAV matched the 0.2.0 export byte for byte. Invalid and truncated WAV inputs, an oversized WAV and a reversed loop range were rejected.
 
@@ -47,13 +78,13 @@ The prior 0.2.0 build took 1.390–1.460 s in the same 64-track fixture. R.Hit n
 
 | Run | Total (s) | 99th percentile (ms) | Worst (ms) | Blocks over their audio duration |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.199 | 4.41 | 24.96 | 3 / 938 |
-| 2 | 0.891 | 1.44 | 3.23 | 0 / 938 |
-| 3 | 0.865 | 1.29 | 3.51 | 0 / 938 |
+| 1 | 1.115 | 3.62 | 22.01 | 5 / 938 |
+| 2 | 0.930 | 3.02 | 18.99 | 5 / 938 |
+| 3 | 0.886 | 5.63 | 10.95 | 1 / 938 |
 
-A separate spectral test measured the strongest output of the mono tuner for nine off-pitch sine tones from 112 to 873 Hz. Every peak moved closer to the intended equal-tempered note, within 1.3 Hz. For example, 446 Hz became 440.5 Hz. Amplitude varied and this test does not assess vocal quality.
+A separate spectral test measured the strongest output of the mono tuner for nine off-pitch sine tones from 112 to 873 Hz. Each output was within 0.35 Hz of its intended pitch and retained peak amplitude above 0.36 for a 0.4 input. The 446 Hz component moved to 440 Hz. These tones do not measure vocal quality.
 
-A repeat using `tests/verify.sh` with two emulators running also showed occasional late blocks. The 16-track cached case had a 15.92 ms maximum. The first 24-track effects run had four late blocks and the two subsequent passes had zero.
+Even with ample total rendering throughput, individual blocks exceeded 10.67 ms. These measurements cannot guarantee uninterrupted live processing.
 
 ### Listening and mastering
 
@@ -64,6 +95,10 @@ The stereo loudness meter uses 48 kHz K-weighting, 400 ms blocks, 100 ms steps, 
 ```bash
 ffmpeg -hide_banner -i build/tests/demo.wav -af ebur128=peak=true -f null -
 ```
+
+### Five-minute project
+
+`LongSessionTest` runs on the host JVM with a 32 MiB heap. It streams a synthetic 14,400,000-frame source through WAV import, rendering and loop preview, saves a project, deletes its own test source and restores a new copy. It compares checksums of the pre- and post-restore renders, verifies a 57,600,044-byte stereo WAV and checks a short span of every second for signal. This is a file and memory test. A five-minute microphone capture on a phone is still outstanding.
 
 ### Editable project archive
 

@@ -43,6 +43,8 @@ final class Dsp {
         private final int mask;
         private int head, last = -1;
         private double error, ratio=1, phase;
+        private double span=960, targetSpan=960;
+        private int cycles;
         volatile double frequency;
 
         final Tonus glide;
@@ -90,7 +92,7 @@ final class Dsp {
             return peak>.68 ? SR/(4*lag) : 0;
         }
         private double tap(double p) {
-            double pos = head-2-p*960;
+            double pos = head-2-p*span;
             int a = (int)Math.floor(pos);
             return data[a&4095] + (pos-a)*(data[(a+1)&4095]-data[a&4095]);
         }
@@ -101,13 +103,20 @@ final class Dsp {
                 frequency = detect();
                 if(frequency==0){last=-1;glide.frame(-1,0);}
                 else {
+                    // Put the two crossfade reads an integer number of pitch
+                    // periods apart. Hysteresis avoids jumping at a boundary.
+                    double periods=480*frequency/SR;
+                    if(cycles==0 || Math.abs(periods-cycles)>.65)
+                        cycles=Math.max(1,(int)Math.round(periods));
+                    targetSpan=Math.min(3200,2*cycles*SR/frequency);
                     correction(frequency);
                     glide.frame(last,-1200*error);
                 }
             }
             if((head&15)==0)ratio=Math.pow(2,amount*glide.glide/1200);
             glide.tick();
-            phase += (1-ratio)/960;
+            span+=.0015*(targetSpan-span);
+            phase += (1-ratio)/span;
             phase -= Math.floor(phase);
             double b = phase<.5 ? phase+.5 : phase-.5;
             double mix = .5-.5*Math.cos(phase*TAU);
