@@ -28,10 +28,30 @@ public class EngineTest {
         for(int i=0;i<4;i++) {
             assert Math.abs(Dsp.fade(0,i))<1e-10 && Math.abs(Dsp.fade(1,i)-1)<1e-10;
         }
+        assert Tonus.flexGain(2,10)==0 && Tonus.flexGain(10,10)==1;
+        Tonus hard=new Tonus(0,0,0),smooth=new Tonus(50,0,1);
+        hard.frame(9,40);smooth.frame(9,40);
+        assert hard.tick()==40 && smooth.tick()<1;
+        double initial=smooth.step;
+        for(int i=0;i<48;i++)smooth.frame(9,40);
+        assert smooth.step<initial;
         Dsp.Tune tune=new Dsp.Tune(4095);
         assert Math.abs(tune.correction(449)*449-440)<.0001;
         for(int i=0;i<48000;i++)tune.tick(.5*Math.sin(i*446*Dsp.TAU/48000),1);
         assert Math.abs(tune.frequency-446)<1 : tune.frequency;
+        for(int hz:new int[]{440,16000}) {
+            byte[] data=new byte[96000];
+            for(int i=0;i<48000;i++) {
+                int y=(int)(30000*Math.sin(i*Dsp.TAU*hz/48000));
+                data[2*i]=(byte)y; data[i*2+1]=(byte)(y>>8);
+            }
+            float[][] converted=new float[22050][1];
+            PitchInput.resample(data,converted);
+            double power=0;
+            for(int i=100;i<21950;i++)power+=converted[i][0]*converted[i][0]/21850;
+            assert hz==440?power>.4:power<1e-7;
+        }
+        System.out.println("PitchNet passband and anti-alias tests pass");
         Gate gate=new Gate();
         assert gate.tick(.0001,.01)==0;
         for(int i=0;i<2000;i++)gate.tick(.6,.01);

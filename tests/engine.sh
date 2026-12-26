@@ -20,5 +20,5 @@ for(let i=0;i<100;i++){
 console.log(JSON.stringify(demo));
 JS
 ) | node >build/tests/demo.json
-javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{Dsp,Engine,Gate,FilesOut,Take,Rack,Spectrum,Clean}.java tests/EngineTest.java
+javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{Dsp,Tonus,Engine,Gate,FilesOut,Take,Rack,Spectrum,Clean,PitchInput}.java tests/EngineTest.java
 java -ea -cp .cache/json.jar:build/tests p.rhit.EngineTest

@@ -3,6 +3,8 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 import shutil
 from playwright.sync_api import sync_playwright
 
@@ -11,11 +13,17 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / 'app/src/main/assets'))) as server:
+with TemporaryDirectory() as temp, ThreadingHTTPServer(
+    ("127.0.0.1", 0), partial(Quiet, directory=str(Path(temp) / 'assets'))
+) as server:
+    with ZipFile(root / 'dist/R.Hit.apk') as apk:
+        for name in apk.namelist():
+            if name.startswith('assets/'):
+                apk.extract(name, temp)
     Thread(target=server.serve_forever, daemon=True).start()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
-        for locale, width, height in [('en', 393, 852), ('ar', 390, 844), ('ar', 320, 660)]:
+        for locale, width, height in [('en', 393, 852), ('ar', 390, 844), ('ar', 320, 660), ('en', 852, 393), ('ar', 800, 1160)]:
             page = browser.new_page(viewport={'width': width,'height': height},locale=locale, device_scale_factor=2)
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -87,6 +95,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(root / '
             click('menu')
             click('routing')
             click('close')
+            # Check rapid transport changes at the JS bridge, without opening a real microphone.
+            page.evaluate("""window.calls=[];
+                window.Native={run: name=>calls.push(name),status:()=>'[24000,5,[]]'};
+                act('play'); act('record'); act('record');""")
+            assert page.evaluate("calls.join() === 'play,stop' && busy && recordPending")
+            page.evaluate("receive('stopped',false)")
+            assert page.evaluate("calls.join() === 'play,stop,record' && busy && !recordPending")
+            page.evaluate("receive('denied')")
+            assert page.evaluate("!state && !busy && p.tracks.length===2")
+            page.evaluate("act('record');receive('recording');act('record');receive('error','test')")
+            assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
+            page.evaluate("linked=usb=true;receive('disconnected',2)")
+            assert page.evaluate("!linked && !usb && !busy")
             assert not errors, errors
             print(locale,width,'pass')
         browser.close()

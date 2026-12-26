@@ -45,7 +45,11 @@ final class Dsp {
         private double error, ratio=1, phase;
         volatile double frequency;
 
-        Tune(int mask) { this.mask = mask; }
+        final Tonus glide;
+        Tune(int mask) { this(mask,20,6,.1); }
+        Tune(int mask,double speed,double flex,double human) {
+            this.mask=mask;glide=new Tonus(speed,flex,human);
+        }
 
         // Adapted from x42 fat1.lv2 Retuner (Fons Adriaensen).
         double correction(double hz) {
@@ -95,8 +99,14 @@ final class Dsp {
             head = (head+1)&4095;
             if ((head&511)==0) {
                 frequency = detect();
-                ratio = frequency==0 ? 1 : 1 + amount*(correction(frequency)-1);
+                if(frequency==0){last=-1;glide.frame(-1,0);}
+                else {
+                    correction(frequency);
+                    glide.frame(last,-1200*error);
+                }
             }
+            if((head&15)==0)ratio=Math.pow(2,amount*glide.glide/1200);
+            glide.tick();
             phase += (1-ratio)/960;
             phase -= Math.floor(phase);
             double b = phase<.5 ? phase+.5 : phase-.5;

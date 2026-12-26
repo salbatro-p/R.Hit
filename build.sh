@@ -16,29 +16,29 @@ fetch() {
   fi
 }
 aar() {
-  fetch "$1.aar" "$2" "https://repo.maven.apache.org/maven2/org/tensorflow/$1/2.16.1/$1-2.16.1.aar"
-  unzip -p ".cache/$1.aar" classes.jar > "build/$1.jar"
+  fetch "$1-1.4.1.aar" "$2" "https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/$1/1.4.1/$1-1.4.1.aar"
+  unzip -p ".cache/$1-1.4.1.aar" classes.jar > "build/$1.jar"
 }
-aar tensorflow-lite 34b065817e294e7dd3569504e8b9454938ceae453b6a459da54d5f6e45d3c94e
-aar tensorflow-lite-api 885b95bc9e47a4aa5cf8e71523aed9b05e397cfef1ea09773f13fea8b649fcee
+aar litert 815ef39f7d40f579adda1c7bcb7ce090685fb286777ffd8283f33202f67da1b4
+aar litert-api ce5f6cc1924f0b9eb0fc339e0d3a3e6c9d041b9deb5e99f800fd6a42150f1875
 fetch nmp.tflite 3db297d54af8e01c6e5618245c956b1d71b6a2b978cb2dedb527173186552676 https://raw.githubusercontent.com/spotify/basic-pitch/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.tflite
 tmp=$(mktemp -d "$PWD/build/run.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes" "$tmp/dex"
 cp -r "$src/assets" "$tmp/assets"
 cp .cache/nmp.tflite "$tmp/assets"
-unzip -qo .cache/tensorflow-lite.aar 'jni/*/*.so' -d "$tmp"
+unzip -qo .cache/litert-1.4.1.aar 'jni/*/*.so' -d "$tmp"
 mv "$tmp/jni" "$tmp/lib"
 tools/plugins.sh
 tools/ara.sh
 for dir in "$tmp"/lib/*; do cp build/native/"${dir##*/}"/librhit*.so "$dir/"; done
 "$bt/aapt2" compile --dir "$src/res" -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$android" --manifest "$src/AndroidManifest.xml" -A "$tmp/assets" --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/*' -d "$tmp/classes" $(find "$src/java" "$tmp/gen" -name '*.java')
+javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" $(find "$src/java" "$tmp/gen" -name '*.java')
 (cd "$tmp/classes" && zip -qr ../app.jar .)
-"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp/app.jar" build/tensorflow-lite*.jar
+"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp/app.jar" build/litert.jar build/litert-api.jar
 (cd "$tmp" && zip -qr base.apk lib && cd dex && zip -q ../base.apk *.dex)
-"$bt/zipalign" -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
+"$bt/zipalign" -f -P 16 4 "$tmp/base.apk" "$tmp/aligned.apk"
 key="${RHIT_KEYSTORE:-$HOME/.android/rhit-debug.jks}"
 if [ -z "${RHIT_KEYSTORE:-}" ]; then
   mkdir -p "$HOME/.android"

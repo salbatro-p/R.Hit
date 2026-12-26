@@ -234,12 +234,17 @@ function clip(t){
  ${range('fade',T('Edge fade · s','تدرّج · ث'),t.fade,0,2,.001)}
  <div class="segment">${['Lin','Sin','Cos','S'].map((s,i)=>B('shape:'+i,s,t.shape===i?'active':'')).join('')}</div>
  </div>`+label(T('Pitch studio','استوديو النغمة'))+`<div class="card">${range('tune',T('Live tune · mono','تصحيح عند التشغيل · أحادي'),t.tune)}
- ${masks(t)}${item('noise','wave',T('Spectral noise reduction','إزالة الضوضاء الطيفية'),T('Learn room tone','تحليل ضجيج الخلفية'))}
+ ${tuning(t)}${item('noise','wave',T('Spectral noise reduction','إزالة الضوضاء الطيفية'),T('Learn room tone','تحليل ضجيج الخلفية'))}
  ${item('split:4','layers',T('Slice arranger','ترتيب الشرائح'),'ARA2 · 4 / 8 / 16')}
  ${item('correct','spark',T('Polyphonic tune · Beta','تصحيح متعدد الأصوات · تجريبي'),T('AI · Render a new take','ذكاء اصطناعي · نسخة جديدة'))}
  ${item('notes','note',T('Audio to notes','تحويل إلى نوتات'),T('Basic Pitch · Offline','Basic Pitch · محلياً'))}</div>`;
 }
 const masks=t=>`<div class="segment">${['Chromatic','C major','D minor'].map((s,i)=>B('mask:'+i,s,t.mask===[4095,2741,1717][i]?'active':'')).join('')}</div>`;
+function tuning(t) {
+ return masks(t)+range('speed',T('Retune · ms','سرعة التصحيح · ملّي ثانية'),t.speed===undefined?20:t.speed,0,250,1)+
+ range('flex',T('Tolerance · cents','هامش النغمة · سنت'),t.flex===undefined?6:t.flex,0,50,1)+
+ range('human',T('Humanize held notes','طبيعية النغمات الممتدة'),t.human===undefined?.1:t.human);
+}
 const fxNames=()=>({gate:T('Noise gate','بوابة الضوضاء'),cut:T('Low-pass','مرشح منخفض'),drive:T('Drive','تشبع'),comp:T('Compressor','ضاغط'),tune:T('Pitch tune','تصحيح النغمة')});
 function graph(t){
  return `<div class="graph" dir="ltr">${B('lane:'+selected,I(t.file?'mic':'wave',18),'node src')}${t.fx.map((k,i)=>B('node:'+i,fxNames()[k],'node '+(t[k]===(k==='cut'?1:0)?'off':''))).join('')}${B('bus',t.group?['','A','B'][t.group]:'Main','node src')}</div>`;
@@ -356,9 +361,9 @@ function act(action){
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
     item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.2.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.2.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+ case 'credits':sheet('credits','R.Hit · 0.2.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
-   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3'][n]+'.txt');
+   const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
  }
  case 'lang':localStorage.lang=ar()?'en':'ar';closeSheet();draw();return;
@@ -458,7 +463,7 @@ function act(action){
    const source=t['input_'+k]||'previous';
    const inputs=['previous','dry',...t.fx.slice(0,n)];
    const names={previous:T('Previous','السابقة'),dry:T('Source','المصدر'),...fxNames()};
-   sheet('node',fxNames()[k],range(k,fxNames()[k],t[k])+(k==='tune'?masks(t):'')+
+   sheet('node',fxNames()[k],range(k,fxNames()[k],t[k])+(k==='tune'?tuning(t):'')+
     '<p>'+T('Input node','عقدة الإدخال')+'</p><div class="feed">'+inputs.map(id=>B('feed:'+n+':'+id,names[id],'pill '+(id===source?'primary':'pale'))).join(' ')+'</div>'+
     range('mix_'+k,T('Blend into previous signal','نسبة المزج مع الإشارة السابقة'),t['mix_'+k]===undefined?1:t['mix_'+k])+
 

@@ -17,5 +17,5 @@ plugin 3BandEQ rhiteq LV2
 plugin SoulForce rhitforce CLAP
 plugin MVerb rhitverb VST3
 g++ -fPIC -shared -O2 -std=c++17 -I"$dpf/src" -I"$jdk/include" -I"$jdk/include/linux" app/src/main/cpp/host.cpp -o "$dst/librhithost.so" -ldl
-javac -cp .cache/json.jar -d "$dst" app/src/main/java/p/rhit/{Dsp,Gate,Engine,FilesOut,Rack,Slices}.java tests/NativeTest.java
+javac -cp .cache/json.jar -d "$dst" app/src/main/java/p/rhit/{Dsp,Tonus,Gate,Engine,FilesOut,Rack,Slices}.java tests/NativeTest.java
 LD_LIBRARY_PATH="$dst:${LD_LIBRARY_PATH:-}" java -cp ".cache/json.jar:$dst" p.rhit.NativeTest

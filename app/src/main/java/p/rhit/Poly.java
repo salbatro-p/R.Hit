@@ -100,11 +100,7 @@ final class Poly {
                     int len=(int)Math.min(window.length/2-skip,frames-base-skip);
                     reader.seek((trim+base+skip)*2);
                     reader.readFully(window,skip*2,len*2);
-                    for(int i=0;i<input[0].length;i++) {
-                        double pos=i*SR/22050.0;
-                        int j=(int)pos;
-                        input[0][i][0]=(float)(sample(window,j)*(1-pos+j)+sample(window,j+1)*(pos-j));
-                    }
+                    PitchInput.resample(window,input[0]);
                     net.runSignature(Collections.singletonMap("input_2",input),results);
                 }
                 int index=center-base;

@@ -1,6 +1,6 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
-[تحميل APK التجريبي](../../raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
+[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
 **0.2.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
@@ -14,6 +14,7 @@
 ## جديد الإصدار 0.2.0
 
 - افتح **المزج ← الإضافات** لضبط 3BandEQ عبر LV2 وSoulForce عبر CLAP وMVerb عبر VST3. الإضافات مدمجة في الحزمة لأندرويد. لكل مسار إعداداته، وتعمل المؤثرات عند الاستماع والتصدير.
+- من عقدة تصحيح النغمة اضبط سرعة التصحيح والهامش وطبيعية النغمات الممتدة. تستفيد المعالجة من Tonus وx42، ويستخدم التحليل المتعدد مرشحاً من PitchNet ونموذج Spotify Basic Pitch محلياً.
 - في **مسار الإشارة** اختر عقدة وحدّد مدخلها من المصدر أو إحدى العقد السابقة. شريط نسبة المزج يتيح جمع الفرع الجديد مع الناتج السابق.
 - من شاشة التسجيل الصوتي اختر **ترتيب الشرائح**، ثم وزّع 4 أو 8 أو 16 شريحة في نسخة جديدة عبر ARA2. يدعم الأمر تحديداً مدته من 0.1 إلى 30 ثانية.
 - لتقليل الضجيج الثابت اختر **إزالة الضوضاء الطيفية**. ابدأ التحديد بربع ثانية فيها ضوضاء المكان وحدها. تُحفظ نسخة منقاة ويُكتم الأصل.
@@ -21,7 +22,7 @@
 
 ## البداية
 
-1. نزّل [R.Hit.apk](dist/R.Hit.apk) على أندرويد 8 أو أحدث مع Android System WebView مُحدّث. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
+1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) على أندرويد 8 أو أحدث مع Android System WebView مُحدّث. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
 2. اضغط تشغيل لسماع مقطوعة تجريبية من أربعة مسارات. افتح اسم الجلسة ثم اختر **مشروع جديد** للبدء من الصفر. لتغيير اللغة افتح القائمة أعلى الشاشة.
 3. اضغط الزر الأحمر، واسمح بالميكروفون، ثم اضغطه مرة أخرى للحفظ. ينتهي التسجيل عند مغادرة التطبيق. إذا فعّلت المرافقة فاستعمل سماعات. المراقبة الفورية تحتاج سماعات سلكية أو USB. ابدأ بصوت منخفض.
 4. اضغط على التسجيل للقصّ وتغيير موضعه وتدرّج حوافه. **تصحيح متعدد الأصوات** ينتج نسخة جديدة ويكتم الأصل. **تحويل إلى نوتات** ينشئ مسار مفاتيح يمكن تحريره. جرّب مقطعاً قصيراً أولاً.
@@ -34,11 +35,12 @@
 
 The UI is packaged HTML, CSS and JS served only from the APK by a local WebView request handler. Java handles Android audio, storage, inference, file dialogs and export. No server is needed. [English screenshot](docs/images/en.png) · [Engineering notes and tests](docs/ENGINE.md).
 
-Use Bash on Linux with JDK 21, Node, unzip, zip, curl, sha256sum, Android platform 35 build-tools 35.0.0 and Android NDK r28c (28.2.13676358). Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned TensorFlow Lite AARs, Spotify Basic Pitch, DISTRHO plug-ins, CLAP headers and the Celemony ARA SDK components.
+Use Bash on Linux with JDK 21, Node, Python 3, unzip, zip, curl, sha256sum, Android platform 35 build-tools 35.0.0 and Android NDK r28c (28.2.13676358). Set `ANDROID_HOME` to the SDK. On the supplied Debian 13 x86_64 cloud machine with the existing Java 21 runtime, run `source tools/cloud.sh` to prepare the tools. The first build downloads checksum-pinned Google LiteRT 1.4.1 AARs, Spotify Basic Pitch, DISTRHO plug-ins, CLAP headers and the Celemony ARA SDK components.
 
 ```bash
 RHIT_OUT=build/validation ./build.sh
-tests/engine.sh
+tests/package.sh  # checks the committed dist APK against the current assets
+tests/load.sh     # includes tests/engine.sh and a 64-track load test
 tests/native.sh  # also needs g++ with C++20 support and JDK headers
 adb install -r build/validation/R.Hit.apk
 adb shell am start -n p.rhit/.Studio
@@ -46,7 +48,7 @@ adb shell am start -n p.rhit/.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-Optional integration suites use a disposable emulator and Python Playwright with Chromium. Build the test-signed dist APK first. The Android suite adds a demo project and only tests microphone capture if permission was granted on the emulator.
+The UI suite loads the packaged assets with Python Playwright and Chromium. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds a demo project and only tests microphone capture if permission was granted on the emulator.
 
 ```bash
 ./build.sh
@@ -58,4 +60,4 @@ python tests/ui.py
 
 ## Source and licenses
 
-R.Hit code is distributed under [GPL-3.0-or-later](LICENSE) with separately licensed portions identified in [CREDITS](app/src/main/assets/licenses/CREDITS.txt). This includes the MPL-2.0 gate, the LGPL equalizer, the AGPL automation module combined under GPLv3 §13, Apache-2.0 model and runtime, and OFL fonts. See [all notices](app/src/main/assets/licenses). The project contains selected ports and new Android implementations. It does not incorporate entire desktop DAWs. No endorsement is implied.
+R.Hit code is distributed under [GPL-3.0-or-later](LICENSE) with separately licensed portions identified in [CREDITS](app/src/main/assets/licenses/CREDITS.txt). This includes the MPL-2.0 gate and Tonus module, the LGPL equalizer, the AGPL automation and resampling modules combined under GPLv3 §13, Apache-2.0 model and runtime, and OFL fonts. See [all notices](app/src/main/assets/licenses). The project contains selected ports and new Android implementations. It does not incorporate entire desktop DAWs. No endorsement is implied.

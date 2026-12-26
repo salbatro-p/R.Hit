@@ -107,7 +107,7 @@ final class Engine implements Closeable {
             double tone=t.optDouble("cut",1);
             cut=tone>=1 ? 1 : 1-Math.exp(-TAU*200*Math.pow(100,tone)/SR);
             tune=t.optDouble("tune",0);
-            pitch=tune>0 ? new Tune(t.optInt("mask",4095)) : null;
+            pitch=tune>0 ? new Tune(t.optInt("mask",4095),t.optDouble("speed",20),t.optDouble("flex",6),t.optDouble("human",.1)) : null;
             compression=t.optDouble("comp",0);
             fade=t.optDouble("fade",.004)*SR;
             shape=t.optInt("shape",3);

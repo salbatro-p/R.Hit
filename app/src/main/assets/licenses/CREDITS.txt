@@ -1,4 +1,4 @@
-R.Hit 0.1.0 • Android audio workstation
+R.Hit 0.2.0 • Android audio workstation
 Source, build scripts and modifications: https://github.com/salbatro-p/R.Hit
 SPDX-License-Identifier: GPL-3.0-or-later (except as detailed below)
 
@@ -51,8 +51,9 @@ https://github.com/luis314159/cantus-daw/blob/9a0a1cdde5173cf0b9a34ac7ba7b0d210a
 Bundled without changes:
 Spotify Basic Pitch • nmp.tflite • Apache-2.0 • BasicPitch.txt
 https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.tflite
-TensorFlow Lite 2.16.1 • Apache-2.0 • TensorFlowLite.txt
-https://github.com/tensorflow/tensorflow/tree/v2.16.1/tensorflow/lite
+Google LiteRT 1.4.1 (TensorFlow Lite Interpreter) • Apache-2.0 • TensorFlowLite.txt
+https://github.com/google-ai-edge/LiteRT
+com.google.ai.edge.litert:litert and litert-api 1.4.1 (Google Maven)
 Manrope (Latin) and Noto Kufi Arabic (Arabic) via Fontsource.
 SIL Open Font License 1.1. See manrope.txt and noto-kufi-arabic.txt.
 
@@ -81,3 +82,17 @@ https://github.com/Celemony/ARA_API/tree/65ec5c43b943a48cb5446f448a0492db6af8534
 https://github.com/Celemony/ARA_Library/tree/d18a6a5e489816316be84a9de0eaf7307bc1abe4
 https://github.com/Celemony/ARA_Examples/tree/abd7c8aa5854591995e1fbf16f854c65b0998e8d
 https://github.com/free-audio/clap/tree/e0657772aac32bb40ab383d9bc2e342ee77aab6a
+
+PitchInput.java (AGPL-3.0-only) adapts the BasicPitchEvidence Kaiser-window
+resampler from Session Loops PitchNet. Modifications on 2026-12-26 use an
+exact rational phase bank and signed PCM16 for the Android TFLite model.
+PitchNet is a modified derivative of HachiTune by the HachiTune contributors,
+with subsequent changes by Session Loops and other contributors.
+https://github.com/SessionLoops/PitchNet/blob/7207d6c222aac8a06e90e53ef291355f2d2ce3d3/Source/Audio/Polyphonic/BasicPitchEvidence.cpp
+https://github.com/KCKT0112/HachiTune
+See AGPL-3.txt and GPLv3 §13. No PitchNet model weights are included.
+
+Tonus.java • retuning, held-note time and pitch tolerance
+Copyright Luis Ángel Almazán and the Cantus contributors.
+MPL-2.0. See MPL-2.0.txt for the full license.
+https://github.com/luis314159/cantus-daw/blob/9a0a1cdde5173cf0b9a34ac7ba7b0d210a3e5d01/crates/cantus-dsp/src/tonus.rs
