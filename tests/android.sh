@@ -8,8 +8,8 @@ tmp=$(mktemp -d "$PWD/build/test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes" "$tmp/dex"
 "$bt/aapt2" link -I "$android" --manifest tests/AndroidManifest.xml -o "$tmp/test.apk"
-javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java tests/Smoke.java tests/NativeTest.java tests/Interruption.java
-"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp"/classes/p/rhit/{Smoke,NativeTest,Interruption}*.class
+javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java tests/Smoke.java tests/NativeTest.java tests/Interruption.java tests/DesktopInput.java
+"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp"/classes/p/rhit/{Smoke,NativeTest,Interruption,DesktopInput}*.class
 (cd "$tmp/dex" && zip -q ../test.apk classes.dex)
 "$bt/apksigner" sign --ks "$HOME/.android/rhit-debug.jks" --ks-pass pass:android "$tmp/test.apk"
 # Reuse an existing test installation only after checking both packages. A
@@ -33,6 +33,15 @@ else
 fi
 if [[ "${RHIT_OFFLINE:-no}" == yes ]]; then
     adb shell pm grant p.rhit android.permission.RECORD_AUDIO
+fi
+if [[ "${RHIT_DESKTOP:-no}" == yes ]]; then
+    path=$(adb shell pm path p.rhit | tr -d '\r' | sed -n 's/^package://p')
+    adb pull -q "$path" "$tmp/installed.apk"
+    cmp dist/R.Hit.apk "$tmp/installed.apk"
+    echo "Installed application matches dist/R.Hit.apk"
+    adb shell am instrument -w p.rhit.test/p.rhit.DesktopInput | tee "$tmp/log"
+    grep -q 'RHIT DESKTOP INPUT PASS' "$tmp/log"
+    exit 0
 fi
 if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     [[ "${RHIT_OFFLINE:-no}" == yes && "${ANDROID_SERIAL:-}" == emulator-* && "$(adb shell getprop ro.kernel.qemu)" == 1 ]] || {

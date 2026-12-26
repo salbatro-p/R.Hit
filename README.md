@@ -137,6 +137,8 @@ RHIT_INTERRUPTION=yes tests/offline.sh  # force-stops the test app during captur
 tests/runtime.sh  # separate ART test without launching the Activity
 ```
 
+For a recording through the Linux audio graph, see [the Android JACK and PipeWire test](bridge/README.md#verify-an-android-recording-through-the-desktop-graph). This test uses a temporary local adb connection to the companion.
+
 ## Source and licenses
 
 R.Hit code is distributed under [GPL-3.0-or-later](LICENSE) with separately licensed portions identified in [CREDITS](app/src/main/assets/licenses/CREDITS.txt). This includes the MPL-2.0 gate and Tonus module, the LGPL equalizer, the AGPL automation and resampling modules combined under GPLv3 §13, Apache-2.0 model and runtime, and OFL fonts. See [all notices](app/src/main/assets/licenses). The project contains selected ports and new Android implementations. It does not incorporate entire desktop DAWs. No endorsement is implied.

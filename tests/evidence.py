@@ -77,3 +77,17 @@ for release, suffix in [(11, 'overdub'), (15, 'overdub'), (11, 'isolated')]:
         if length == 612000:
             skew = (int(result[1]) - int(result[2]))/48
             print(f'  Final output and input counts differ by {skew:+.1f} ms. These are separate counters, not hardware latency.')
+
+for server in ['jack', 'pipewire', 'pipewire-repeat']:
+    text = android(f'android-11-{server}', 11, 'DESKTOP INPUT ')
+    require('Installed application matches dist/R.Hit.apk' in text and
+            '250 ms position, undo and redo verified' in text, 'Missing desktop recording checks')
+    require('Separate receive and return clients connected' in text and
+            'Test relay discarded blocks: 0' in text, 'Incomplete test relay')
+    probe = re.search(r'Desktop input frames=(\d+) probe blocks offered=(\d+) complete markers=(\d+) '
+                      r'unexpected samples=(\d+) Android drops=(\d+)', text)
+    require(probe and int(probe[1]) >= 96000 and 64 <= int(probe[3]) <= 8*int(probe[2])
+            and int(probe[4]) == 0, f'Incorrect {server} return signal')
+    overflows = re.search(r'Disconnected. Overflow blocks: (\d+)', text)
+    require(overflows, f'Missing {server} overflow count')
+    print(probe[0], 'companion overflow blocks='+overflows[1])

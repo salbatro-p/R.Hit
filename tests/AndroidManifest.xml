@@ -3,4 +3,5 @@
     <application/>
     <instrumentation android:name="p.rhit.Smoke" android:targetPackage="p.rhit"/>
     <instrumentation android:name="p.rhit.Interruption" android:targetPackage="p.rhit"/>
+    <instrumentation android:name="p.rhit.DesktopInput" android:targetPackage="p.rhit"/>
 </manifest>

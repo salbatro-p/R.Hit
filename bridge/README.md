@@ -19,4 +19,20 @@ Packets are 512 frames of little-endian signed PCM16 at 48 kHz. Android sends in
 
 ## Tests
 
-With a running test server and `build/rhit-jack` compiled as in run.sh, run `python tests/bridge.py` or `pw-jack python tests/bridge.py`. It connects the helper's own L port to the record port and checks a known sample across the graph. It does not capture a physical microphone. For a test emulator, start the helper, patch that same connection in the graph and run `RHIT_LINK=yes tests/android.sh` to exercise the Android socket as well.
+With a running test server and `build/rhit-jack` compiled as in run.sh, run `python tests/bridge.py` or `pw-jack python tests/bridge.py`. It connects the helper's own L port to the record port and checks a known sample across the graph. It does not capture a physical microphone. A direct connection from the helper to itself can stay silent on PipeWire even if the graph shows a link. Use separate sources and destinations for real sessions. The emulator test below uses two separate clients to avoid a feedback cycle.
+
+### Verify an Android recording through the desktop graph
+
+Use a disposable Android emulator and a dedicated 48 kHz test graph. Leave the graph disconnected from microphones and speakers. The probe generates synthetic samples on both channels. The left output goes to a receive client. A second client feeds those samples back to the record port through a bounded queue. The right channel carries an inverted signal. The test creates an editable recording in the emulator.
+
+Build the application and test dependencies first as described in the [project README](../README.md). Use an APK signed by the same local test key as the instrumentation. Enable airplane mode on the emulator, disable Wi-Fi and mobile data, and make sure `adb reverse --list` is empty. The script verifies the selected emulator, installs the APKs and compares the installed application byte for byte with `dist/R.Hit.apk`. It starts and stops the helper and its temporary adb mapping automatically.
+
+```bash
+export ANDROID_SERIAL=emulator-5554  # choose the disposable emulator
+g++ -O2 -std=c++17 -pthread bridge/jack.cpp -ljack -o build/rhit-jack
+g++ -O2 -std=c++17 -pthread tests/patch.cpp -ljack -o build/rhit-patch
+python3 tests/android_bridge.py         # with a JACK test server
+pw-jack python3 tests/android_bridge.py # separately with PipeWire
+```
+
+The instrumentation offers 512-frame buffers through AudioLink at 16 ms intervals and inspects the mono PCM file saved by the recording engine. Each 64-sample marker must match the left signal within one PCM unit after the graph's float conversion. Silence between probes is expected. At least 64 whole markers must return, and the test checks the take's frame count, quarter-second placement, undo and redo. This is a routing and storage check. It does not measure timing, continuous full-rate throughput, or physical USB performance.

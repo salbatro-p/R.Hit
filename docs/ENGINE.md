@@ -13,7 +13,7 @@
 
 The WebView editor uses `https://rhit.invalid/` as an isolated origin. The Android request handler resolves an allowlisted local path inside the APK or returns an empty response. WebView network loads are blocked. File and content URL access are disabled in the renderer. The APK requests only microphone permission. The model, interpreter, native rack, typefaces and notices are inside the signed package. Android's picker receives `EXTRA_LOCAL_ONLY` on import, restore and export. Use files already available on the device. Whether another file manager later synchronizes a chosen folder depends on the user's device settings. The app has no account service, analytics or cloud sync.
 
-The local capture and mixing path never opens a desktop connection automatically. Optional JACK and PipeWire routing uses an explicitly selected Android local socket to a separate USB-connected host. This feature requires the companion and was excluded from the airplane-mode tests.
+The local capture and mixing path never opens a desktop connection automatically. Optional JACK and PipeWire routing uses an explicitly selected Android local socket to a separate USB-connected host. This feature requires the companion. The standalone suite disallows any adb reverse mapping. The [separate desktop input test](../bridge/README.md#verify-an-android-recording-through-the-desktop-graph) sets up one temporary mapping while the emulator stays in airplane mode, then removes it and rechecks connectivity.
 
 `tests/offline.sh` checks that a disposable emulator reports airplane mode on, Wi-Fi and mobile data off, no default network and no adb reverse mappings. It repeats these checks after instrumentation. The suite also checks that Android denies the Internet permission to the app and that the editor blocks network loads. Separately, `tests/ui.py` runs five fresh offline Chromium contexts. It reads resources directly from the signed archive, fails on requests outside the APK, checks that the browser reports offline and tests project reloads.
 
@@ -65,6 +65,22 @@ Version 0.6.0, version code 8, contains 12,226,963 bytes. The release uses the l
 | [Android 15 native editor](verification/0.6.0/android-15-native.txt) | API 35 with 4 KiB pages. This was an offline update over 0.5.0 with explicit native launch. It loaded the Arabic demo, edited notes and mute, checked undo, redo, navigation and the four bundled plug-in formats. Adaptive playback reached 48,000 frames. The subsequent preview reached 96,000 frames. Both reported zero underruns. AudioRecord supplied 50,688 frames. Denoising preserved the original, all seven exports were generated in memory and project ZIP restoration passed. Quick recorder saved another 19,456 frames and played 120,000. |
 | [Android 15 ART, 16 KiB](verification/0.6.0/android-15-runtime16.txt) | The separate Android runtime test with 16,384-byte pages passed with the packaged libraries and model. The plug-in rack, ARA2 rendering and local pitch detection ran from the distributed APK. Two measured tones were 440.016 and 659.245 Hz after correction. This test excludes Activity startup, the microphone and document pickers. |
 | [Linux desktop audio](verification/0.6.0/bridge.txt) | JACK dummy and PipeWire JACK compatibility returned the expected signal in both short graph loopbacks. Both reported zero overflow blocks. JACK ran without real-time scheduling and reported a memory lock warning. This check did not connect Android over USB. |
+
+### Android recording from JACK and PipeWire
+
+The [desktop input test](../bridge/README.md#verify-an-android-recording-through-the-desktop-graph) used the installed Android 11 APK. Wi-Fi and mobile data remained off. A temporary local adb reverse mapping carried the audio through the emulator transport. The test removed the mapping and checked connectivity again after capture. The production companion, app socket, recording engine and SQLite library were exercised. The probe originates at AudioLink, bypassing the instrument renderer and the microphone. No physical USB device was attached.
+
+A direct connection between the companion's own output and input failed on [PipeWire](verification/0.6.0/android-11-pipewire-direct.txt). It saved 97,280 silent frames and reported one Android drop. Another desktop-only check reproduced silence when the feedback connection was established before the handshake. A successful connection and a nonempty recording alone cannot verify audio. The direct feedback arrangement remains unreliable.
+
+The following tests used two independent desktop clients connected by a bounded queue. One received the left channel. The other returned it to the companion. The right channel carried an inverted probe. The tests checked the recorded samples, frame count, placement at 250 ms, undo and redo. Neither the APK nor the production companion was modified for this test.
+
+| Android 11 test | Recorded frames | 512-frame blocks offered | Complete 64-sample markers found | Unexpected samples | Android drops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [JACK dummy](verification/0.6.0/android-11-jack.txt) | 99,328 | 114 | 840 | 0 | 0 |
+| [PipeWire JACK](verification/0.6.0/android-11-pipewire.txt) | 96,768 | 119 | 824 | 0 | 0 |
+| [PipeWire JACK repeat](verification/0.6.0/android-11-pipewire-repeat.txt) | 96,768 | 119 | 688 | 0 | 1 |
+
+The probes were spaced by 16 ms. Silence between probes was expected. Capture ended as soon as the input count passed 96,000, without waiting for all outbound probes to return. The relay and companion reported zero discarded blocks in these runs. The Android queue reported one dropped block on the PipeWire repeat. The Android counter combines outgoing and incoming drops, so the direction is unknown. These are signal integrity and storage checks. They cannot establish sustained throughput, end-to-end latency or long-session clock stability.
 
 ### Overdub measurements
 
