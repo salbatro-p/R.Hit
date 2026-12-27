@@ -26,13 +26,15 @@ def log(name):
     return (folder/(name+'.txt')).read_text()
 
 
+offline = 'Airplane / Wi-Fi / mobile data / default route\n1\n0\n0\nActive default network: none'
+
+
 def android(name, release, marker, pages='4096'):
     text = log(name)
     require(text.startswith(f'dist/R.Hit.apk: OK\n{sha}  dist/R.Hit.apk\n{release}\nx86_64\n{pages}\n'),
             f'{name} has a different APK, Android version or page size')
     require(f'RHIT {marker}PASS' in text and 'FAIL' not in text, f'{name} did not pass')
-    if pages == '4096':
-        offline = 'Airplane / Wi-Fi / mobile data / default route\n1\n0\n0\nActive default network: none'
+    if marker != 'ANDROID RUNTIME ':
         require(text.count(offline) == 2 and text.rstrip().endswith(offline),
                 f'{name} lacks before and after offline checks')
     print(name, 'verified')
@@ -41,6 +43,17 @@ def android(name, release, marker, pages='4096'):
 
 require((root/'dist/SHA256SUMS').read_text().strip() == f'{sha}  dist/R.Hit.apk', 'Wrong package digest')
 require(sha in (root/'docs/ENGINE.md').read_text(), 'Update the engineering report')
+installs = log('installed').splitlines()
+expected = [(11, 4096), (11, 4096), (15, 4096), (15, 4096), (15, 16384)]
+records = []
+for line in installs:
+    item = re.fullmatch(r'(emulator-[0-9]+) Android (\d+) PAGE_SIZE=(\d+) bytes=(\d+) SHA256=([a-f0-9]{64})', line)
+    require(item and int(item[4]) == apk.stat().st_size and item[5] == sha, 'Installed APK mismatch')
+    records.append((item[1], int(item[2]), int(item[3])))
+require(len(set(serial for serial, _, _ in records)) == len(records) and
+        sorted((release, pages) for _, release, pages in records) == expected,
+        'Missing or duplicated emulator installation')
+print(len(records), 'installed APK hashes match')
 package = log('package')
 require('Backup and cleartext disabled' in package and 'Comparison APK signing certificate matches' in package,
         'Missing manifest and signing checks')
@@ -88,23 +101,37 @@ if (folder/'android-15-switch.txt').is_file():
     if 'FAIL' in handoff:
         require('Using Android editor after renderer failure' in handoff, 'Missing fallback log')
         print('Known failure on Android 15: WebView switch, native editor opened')
-for release, version_number in [(11, '83.0.4103.120'), (15, '124.0.6367.219')]:
-    provider = log(f'provider-{release}')
-    require(f'WebView provider com.android.webview {version_number}' in provider and
+for name, release, pages, package_id, provider_version in [
+        ('provider-11', 11, 4096, 'com.android.webview', '83.0.4103.120'),
+        ('provider-15', 15, 4096, 'com.android.webview', '124.0.6367.219'),
+        ('provider-15-16k', 15, 16384, 'com.google.android.webview', '124.0.6367.219')]:
+    provider = log(name)
+    require(provider.startswith(f'{release}\nx86_64\n{pages}\n{offline}\n') and
+            f'WebView provider {package_id} {provider_version}' in provider and
             'Static data URL, JavaScript off, no bridge or app assets' in provider and
-            provider.count('Active default network: none') == 2, 'Incomplete control record')
-    observed = 'PAGE VISIBLE' if release==11 else 'RENDERER LOST, didCrash=true'
-    require(observed in provider, f'Update the Android {release} provider report')
-    print('Android', release, 'control page', observed)
-events = log('provider-15-events')
-locations = re.findall(r'#00 pc (\w+) .*?libwebviewchromium\.so', events)
-require(len(locations)==2 and locations[0]==locations[1] and
-        events.count('signal 5 (SIGTRAP)')==2 and 'Using Android editor after renderer failure' in events,
-        'Control and editor renderer exits differ from the report')
+            provider.count(offline) == 2 and provider.rstrip().endswith(offline+'\nSuccess'),
+            f'Incomplete control record in {name}')
+    observed = 'PAGE VISIBLE' if release == 11 else 'RENDERER LOST, didCrash=true'
+    require(observed in provider, f'Update the {name} report')
+    print(name, 'control page', observed)
+for name, library in [('provider-15-events', 'libwebviewchromium.so'),
+                      ('provider-15-16k-events', 'libmonochrome_64.so')]:
+    events = log(name)
+    locations = re.findall(r'#00 pc (\w+) .*?' + re.escape(library), events)
+    require(len(locations) == 2 and locations[0] == locations[1] and
+            events.count('signal 5 (SIGTRAP)') == 2 and
+            events.rfind('Using Android editor after renderer failure') >
+            events.rfind('Renderer lost. Opening Android editor') > events.rfind('signal 5 (SIGTRAP)'),
+            f'{name} renderer exits or recovery differ from the report')
 require(sha in log('android-15-switch-repeat'), 'Repeat editor switch digest does not match')
-for name, release, label in [('android-11-reopen', 11, 'REOPEN '), ('android-11-loss', 11, 'LOSS '),
-                             ('android-15-reopen', 15, 'REOPEN ')]:
-    recording = android(name, release, label)
+for name, release, label, pages, frames in [
+        ('android-11-reopen', 11, 'REOPEN ', '4096', 42496),
+        ('android-11-loss', 11, 'LOSS ', '4096', 39936),
+        ('android-15-reopen', 15, 'REOPEN ', '4096', 48640),
+        ('android-15-reopen16', 15, 'REOPEN ', '16384', 47104)]:
+    recording = android(name, release, label, pages)
+    require(f'Before opening WebView, saved {frames} frames in revision 2' in recording,
+            f'Unexpected recording length in {name}')
     if release == 15:
         require('Recording reopened in native editor after WebView failure' in recording,
                 'Missing recording after system renderer failure')

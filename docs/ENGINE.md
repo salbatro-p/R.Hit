@@ -65,7 +65,7 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 [Signed test APK](../dist/R.Hit.apk) · [Clean rebuild and host tests](verification/0.8.0/host.txt) · [Earlier 0.7.0 report](https://github.com/salbatro-p/R.Hit/blob/f76bc6f/docs/ENGINE.md)
 
-Version 0.8.0, version code 10, contains 12,263,827 bytes. The release uses the local test certificate. APKs pulled from both the API 30 and API 35 (4 KiB) installations matched the distribution file byte for byte.
+Version 0.8.0, version code 10, contains 12,263,827 bytes. The release uses the local test certificate. The APK pulled from each of [five emulator installations](verification/0.8.0/installed.txt) matched the distribution file byte for byte. The installations covered Android 11 and Android 15 with 4 KiB pages and Android 15 with 16 KiB pages.
 
 * APK SHA-256 `87f0296e0425a998ddf64fcec963de756c7900e2b4b850fd413cb3265911a35c`
 * Test certificate SHA-256 `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`
@@ -169,15 +169,21 @@ On another read-only boot of the Android 15 API 35 default x86_64 system image (
 | --- | --- | --- | --- |
 | Android 11, 4 KiB | 83.0.4103.120 | [Visible](verification/0.8.0/provider-11.txt) | [Both directions passed](verification/0.8.0/android-11-switch.txt) |
 | Android 15, 4 KiB | 124.0.6367.219 | [Renderer crashed](verification/0.8.0/provider-15.txt) | [Renderer crashed, native editor opened](verification/0.8.0/android-15-switch.txt) |
+| Android 15, 16 KiB | Google 124.0.6367.219 | [Renderer crashed](verification/0.8.0/provider-15-16k.txt) | [Renderer crashed, native editor restored the take](verification/0.8.0/android-15-reopen16.txt) |
 
-The [Android 15 event excerpt](verification/0.8.0/provider-15-events.txt) reports SIGTRAP in the same WebView library at the same location in the two processes. This reproduces the failure without the recording application. The result is specific to this image and emulator combination. It does not establish the cause inside Chromium or the behavior of other Android 15 devices.
+On the default Android 15 image, the [4 KiB event excerpt](verification/0.8.0/provider-15-events.txt) shows SIGTRAP at the same location in the WebView library for the control and R.Hit. This reproduces the failure without the recording application.
+
+The 16 KiB test used the Google APIs x86_64 image (revision 5) with Google WebView. On the [first attempt](verification/0.8.0/provider-15-16k-startup.txt), Android lost its instrumentation and package services before the control could run. The offline preflight then stopped before installing R.Hit. After the system services restarted, we removed the temporary control APK, checked airplane mode and repeated both tests. Several Android services timed out on this software emulator, including the phone and input method. The [16 KiB event excerpt](verification/0.8.0/provider-15-16k-events.txt) shows both renderers stopped at the same location in Google's Trichrome library. The excerpt omits generated installation directory names.
+
+On both Android 15 follow-up runs the emulator host process exited with signal 11 during requested shutdown, after instrumentation ended and we retrieved the APK. These results do not establish the cause of the WebView failures or the behavior on a physical Android 15 phone.
 
 **Restart after a real renderer failure.** The [Android 15 recovery run](verification/0.8.0/android-15-recovery.txt) used ordinary app launch and checked the persisted renderer-failure flag. It then created an Arabic test project, reloaded it in the native editor, edited notes and mixer settings, checked undo and redo, and recorded 45,056 frames. All seven export writers, project restoration, denoising, the four plug-in formats and a second recording in Quick recorder passed. Both adaptive playback and prepared preview reported zero underruns in this one-second project.
 
 The recording checks use a fresh session, Arabic lyrics and actual AudioRecord reads from a virtual microphone. They compare the stored file byte for byte and verify session identity, history and absence of an unfinished take.
 
 * [Android 11 reopening](verification/0.8.0/android-11-reopen.txt) preserved 42,496 recorded frames through the switch to WebView, undo and redo.
-* [Android 15 reopening](verification/0.8.0/android-15-reopen.txt) saved 48,640 frames. The system renderer failed during the switch. The native editor loaded the same project and the complete recording matched after undo and redo. A subsequent [cold launch](images/native-cold-android15.png) showed the saved test project with one take. The emulator showed timeout dialogs for Quickstep and System UI during this check. We selected Wait and verified the project in the Android view hierarchy.
+* [Android 15 reopening, 4 KiB](verification/0.8.0/android-15-reopen.txt) saved 48,640 frames. The system renderer failed during the switch. The native editor loaded the same project and the complete recording matched after undo and redo. A subsequent [cold launch](images/native-cold-android15.png) showed the saved test project with one take. The emulator showed timeout dialogs for Quickstep and System UI during this check. We selected Wait and verified the project in the Android view hierarchy.
+* [Android 15 reopening, 16 KiB](verification/0.8.0/android-15-reopen16.txt) preserved all 47,104 frames, the project ID and Arabic lyrics after the renderer exited, including an undo and redo. The APK updated an existing test installation that had already recorded a renderer failure. Instrumentation explicitly opened the native editor, recorded a new take and tried WebView again. The log shows the second transition back to the native editor after that new crash.
 * [Android 11 renderer loss](verification/0.8.0/android-11-loss.txt) recorded 39,936 frames, reopened them in WebView and saved a mute edit. The test then used Android's renderer termination API. The native editor opened revision 3 and undo and redo of the mute both worked. This was a deliberate interruption after saving. It does not cover in-progress edits or a physical microphone.
 
 ## Pitch correction

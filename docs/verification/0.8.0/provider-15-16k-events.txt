@@ -1,0 +1,13 @@
+12-27 07:05:32.423  1848  1886 I ActivityManager: Start proc 2705:p.rhit.viewcheck/u0a210 for added application p.rhit.viewcheck
+12-27 07:05:45.582  2705  2705 I WebViewFactory: Loading com.google.android.webview version 124.0.6367.219 (code 636771938)
+12-27 07:07:20.545  2941  3027 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 07:07:20.580  2941  3027 F DEBUG   :       #00 pc 00000000028a7dba  TrichromeLibrary.apk!libmonochrome_64.so (offset 0x8cc000) (BuildId: 2fdf3a989203643cc036b36c2d7975dfe53e8ca3)
+12-27 07:07:21.826  2705  2705 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (2941) crash detected (code 5).
+12-27 07:10:22.941  1848  1886 I ActivityManager: Start proc 4169:p.rhit/u0a207 for added application p.rhit
+12-27 07:10:33.772  4169  4169 W RHit    : Using Android editor after renderer failure
+12-27 07:10:46.400  4169  4169 I WebViewFactory: Loading com.google.android.webview version 124.0.6367.219 (code 636771938)
+12-27 07:11:49.432  4335  4412 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 07:11:49.443  4335  4412 F DEBUG   :       #00 pc 00000000028a7dba  TrichromeLibrary.apk!libmonochrome_64.so (offset 0x8cc000) (BuildId: 2fdf3a989203643cc036b36c2d7975dfe53e8ca3)
+12-27 07:11:50.102  4169  4169 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (4335) crash detected (code 5).
+12-27 07:11:50.142  4169  4169 W RHit    : Renderer lost. Opening Android editor
+12-27 07:11:50.530  4169  4169 W RHit    : Using Android editor after renderer failure

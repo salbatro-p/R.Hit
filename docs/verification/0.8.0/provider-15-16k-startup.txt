@@ -1,0 +1,34 @@
+First attempt, independent WebView control
+15
+x86_64
+16384
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Performing Streamed Install
+Success
+android.os.DeadObjectException
+	at android.os.BinderProxy.transactNative(Native Method)
+	at android.os.BinderProxy.transact(BinderProxy.java:586)
+	at android.app.IActivityManager$Stub$Proxy.startInstrumentation(IActivityManager.java:6590)
+	at com.android.commands.am.Instrument.run(Instrument.java:541)
+	at com.android.commands.am.Am.runInstrument(Am.java:213)
+	at com.android.commands.am.Am.onRun(Am.java:85)
+	at com.android.internal.os.BaseCommand.run(BaseCommand.java:62)
+	at com.android.commands.am.Am.main(Am.java:54)
+	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:369)
+cmd: Can't find service: package
+
+First attempt, offline check before installing R.Hit
+dist/R.Hit.apk: OK
+87f0296e0425a998ddf64fcec963de756c7900e2b4b850fd413cb3265911a35c  dist/R.Hit.apk
+15
+x86_64
+16384
+cmd: Can't find service: settings
+cmd: Can't find service: settings
+cmd: Can't find service: settings
+Can't find service: connectivity

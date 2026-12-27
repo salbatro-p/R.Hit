@@ -19,7 +19,7 @@
 
 تستعمل الآلات المدمجة محرّك مزج جديداً بلغة ++C. تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
 
-إذا تكررت الانقطاعات، أوقف «المزج الحي دائماً» أو جهّز المزيج من قسم التصدير قبل الاستماع. في اختبارات المحاكي بقيت انقطاعات عند فرض المزج الحي. تعطّل WebView في محاكي أندرويد 15 ففتح التطبيق محرّر أندرويد تلقائياً. لم نتحقق بعد من الأداء على هاتف فعلي.
+إذا تكررت الانقطاعات، أوقف «المزج الحي دائماً» أو جهّز المزيج من قسم التصدير قبل الاستماع. في اختبارات المحاكي بقيت انقطاعات عند فرض المزج الحي. تعطّل WebView في اختبارين على محاكي أندرويد 15، ففتح التطبيق محرّر أندرويد تلقائياً. [تأكّدنا من سلامة التسجيل المحفوظ](docs/ENGINE.md#webview-and-project-recovery) بمقارنة الملف بايتاً ببايت بعد التراجع والإعادة. لم نتحقق بعد من الأداء على هاتف فعلي.
 
 ## ضبط توقيت التسجيل
 
@@ -102,7 +102,7 @@
 
 The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
 
-**Live playback in 0.8.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. The offline Android 15 emulator lost its system WebView renderer. R.Hit opened the native editor automatically. See the [test record](docs/verification/0.8.0/android-15-switch.txt).
+**Live playback in 0.8.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. On two Android 15 emulator images, WebView crashed and R.Hit reopened the saved recording in the native editor. [Offline recovery tests](docs/ENGINE.md#webview-and-project-recovery) verified every byte of the recording after undo and redo.
 
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
