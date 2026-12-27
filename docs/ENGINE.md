@@ -1,4 +1,4 @@
-# Engineering and verification · 0.10.0
+# Engineering and verification · 0.11.0 preview
 
 ## Data flow
 
@@ -55,7 +55,7 @@ The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized 
 
 [Host cases](../tests/TimingTest.java) cover exact sample positions, reversed polarity, gain changes, noise, secondary reflections and small timing variation. The rejection cases include silent input, clipping, a missing burst, excessive variation, ambiguous reflections, offsets outside the supported range and a short capture. The same test verifies the 24-band display and the warning logic.
 
-A separate [channel simulation](verification/0.10.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
+A separate [channel simulation](verification/0.11.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
 
 During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
@@ -63,7 +63,44 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 ## Evidence
 
-[Download the 0.10.0 test APK](../dist/R.Hit.apk) · [Package verification](verification/0.10.0/package.txt) · [Installed copies](verification/0.10.0/installed.txt) · [Host results](verification/0.10.0/host.txt)
+[Download R.Hit Preview 0.11.0](../dist/R.Hit.apk) · [Package checks](verification/0.11.0/package.txt) · [Clean rebuild and host checks](verification/0.11.0/host.txt) · [Feature coverage](FEATURES.md)
+
+Version code 13 contains 12,276,115 bytes. All 55 uncompressed entries matched a clean rebuild with a fresh dependency cache. The APK declares only microphone permission. The library checks cover 24 native binaries across four architectures. This is a test build with v2 and v3 signatures.
+
+* APK SHA-256 `dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302`
+* Preview certificate SHA-256 `e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa`
+
+The previous local test key was lost when the cloud workspace was replaced. R.Hit Preview uses a different package, `p.rhit.preview`, to avoid replacing `p.rhit`. The two apps have separate private libraries. Keep the previous app installed. A project archive transfers the current revision and its recordings. The original undo history stays in the previous library.
+
+### Changes in the live mixer
+
+The [C++ mixer](../app/src/main/cpp/live.cpp) groups melodic voices between note starts and ends. Each boundary keeps the original note order, including overlapping releases. Sustained pad voices advance along straight segments of the combined waveform. Both oscillators recalculate phase from the absolute frame at each corner and block boundary. Envelopes, very short intervals, high pitches and unusually long holds retain direct evaluation.
+
+The first drum kit initializes 640 KiB of shared transient data for the first 16,384 frames of a hit. Each voice advances the original noise sequence and computes longer tails directly. Filters, processing order, plug-ins, buses, automation, the master limiter and live edit behavior remain in the signal path. The Android output buffer policy and adaptive playback thresholds are unchanged.
+
+### Linux measurements
+
+[Repeat the comparison](../tests/live-benchmark.sh) after running `tests/engine.sh`. It uses the preview APK's ten-second demo with the current mixer and the [0.10.0 source](https://github.com/salbatro-p/R.Hit/blob/617c1c8b67807af1ea656d7d4f6525945f533cc5/app/src/main/cpp/live.cpp). The same compiler options and Java harness are used for both. Each JVM runs three warm-ups followed by 15 timed passes per mix with a fresh engine per pass. Only rendering and copying output are timed. Each output is checked against Java.
+
+| Median milliseconds per 480,000 stereo frames | 0.10.0 first | Preview second | Preview first | 0.10.0 second |
+| --- | ---: | ---: | ---: | ---: |
+| Mix | 76.960 | 37.122 | 43.504 | 73.879 |
+| Pad | 19.550 | 12.347 | 8.772 | 20.992 |
+| Kit | 13.123 | 12.620 | 8.244 | 14.053 |
+| Keys | 15.784 | 15.691 | 15.834 | 12.928 |
+| Bass | 6.290 | 5.829 | 7.392 | 6.878 |
+
+All 20 series in the [benchmark log](verification/0.11.0/benchmark.txt) had zero differing samples. Background load can affect timings. The nominal 512-frame block duration is 10.67 ms. The 24-track live stress run missed 23 of 938 deadlines. The 64-track run missed seven. These Linux measurements cannot determine the latency of a phone.
+
+[Sanitizer checks](verification/0.11.0/live-memory.txt) covered 36 randomized native sessions, two Java fallback sessions, 1,024 simultaneous voices and 64-bit seeks. Across 5,336,064 pad samples and 128 MIDI pitches the largest deviation from direct evaluation was below 0.00001 of a 16-bit PCM step. All 67,584 drum samples, including the boundary between cached and computed audio, matched the direct path. The scheduler also matched the order of live notes over 93,456 samples.
+
+The [host suite](verification/0.11.0/host.txt) compares 1,860,521 stereo frames over six mixes, checks all channels of a 168,175-frame export against their corresponding stems and tests five offline Arabic and English layouts. Additional tests cover [184 delay scenarios](verification/0.11.0/probe.txt), [local pitch inference](verification/0.11.0/poly.txt) and [Linux audio routing](verification/0.11.0/bridge.txt). JACK reported a memory locking warning. Both isolated loopbacks completed without an overflow.
+
+Android verification of the preview is in progress. The archived runs below refer to earlier APKs.
+
+## Archived measurements for 0.10.0
+
+[Download the 0.10.0 test APK](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk) · [Package verification](verification/0.10.0/package.txt) · [Installed copies](verification/0.10.0/installed.txt) · [Host results](verification/0.10.0/host.txt)
 
 Version 0.10.0 has version code 12 and contains 12,267,923 bytes. Its test signing certificate matches 0.9.0. All 55 uncompressed APK entries matched a clean rebuild from an empty dependency cache. The APK requests only microphone permission. Static checks cover 24 native libraries across four ABIs. The emulator checks below cover x86 and x86_64. All three installed applications matched the signed distribution byte for byte.
 

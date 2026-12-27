@@ -17,7 +17,7 @@
 
 **Preview 0.11.0** uses the separate package `p.rhit.preview`. The temporary environment that held the previous local test key is no longer available. Keep 0.10.0 installed. To try an existing project, export its editable project archive from 0.10.0, then restore a copy in Preview. The archive includes the current revision and its recordings. Undo history stays in the original app.
 
-This branch speeds up sustained pad chords, groups note processing between changes in the score and reuses the fixed part of each drum attack. The signed preview is under verification. The engineering report on this branch currently describes 0.10.0. [Preview package checks](docs/verification/0.11.0/package.txt).
+This branch speeds up sustained pad chords, groups note processing between changes in the score and reuses the fixed part of each drum attack. The signed preview is under verification. The engineering report separates the new measurements from the archived 0.10.0 results. [Preview package checks](docs/verification/0.11.0/package.txt).
 
 ## العمل بلا إنترنت
 
@@ -33,9 +33,9 @@ This branch speeds up sustained pad chords, groups note processing between chang
 
 عند الإيقاف يحفظ التطبيق كل كتل الصوت الكاملة التي استلمها حتى تلك اللحظة. إذا امتلأت ذاكرة الإدخال، يضع التطبيق صمتاً بطول الصوت المفقود ليبقى التوقيت صحيحاً. افتح المقطع لمراجعة موضع أول فجوة في التسجيل الأصلي والمدة الإجمالية للصمت المُضاف. إذا انقطع الاتصال أثناء التسجيل، ابحث في المشاريع عن **تسجيل مستعاد**.
 
-## المزج الحي في 0.8.0
+## المزج الحي في 0.11.0
 
-تستعمل الآلات المدمجة محرّك مزج جديداً بلغة ++C. تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
+يخفّف هذا الإصدار العبء على المعالج عند تشغيل نوتات متزامنة. يجمع المحرّك حسابات النوتات بين تغيّرات العزف، ويُسرّع توليد صوت آلة Pad، ويعيد استخدام الجزء الثابت من بداية أصوات الطبول. راجع [مقارنة زمن المزج ودقّة الصوت](docs/ENGINE.md#evidence). تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
 
 إذا تكررت الانقطاعات، أوقف «المزج الحي دائماً» أو جهّز المزيج من قسم التصدير قبل الاستماع. في اختبارات المحاكي بقيت انقطاعات عند فرض المزج الحي. تعطّل WebView في اختبارين على محاكي أندرويد 15، ففتح التطبيق محرّر أندرويد تلقائياً. [تأكّدنا من سلامة التسجيل المحفوظ](docs/ENGINE.md#webview-and-project-recovery) بمقارنة الملف بايتاً ببايت بعد التراجع والإعادة. لم نتحقق بعد من الأداء على هاتف فعلي.
 
@@ -124,7 +124,7 @@ The **installed APK works offline**. It includes the instruments, native effects
 
 The input uses a bounded queue for complete USB packets. Stop drains received packets to the file. If the queue overflows, the clip shows the first gap in the source recording and the total duration replaced by silence. A disconnected capture with saved audio appears as a separate recovery project. The [USB guide](bridge/README.md) covers setup and what the counters measure. Recording on the phone works without the companion.
 
-**Live playback in 0.8.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. On two Android 15 emulator images, WebView crashed and R.Hit reopened the saved recording in the native editor. [Offline recovery tests](docs/ENGINE.md#webview-and-project-recovery) verified every byte of the recording after undo and redo.
+**Live playback in 0.11.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. On two Android 15 emulator images, WebView crashed and R.Hit reopened the saved recording in the native editor. [Offline recovery tests](docs/ENGINE.md#webview-and-project-recovery) verified every byte of the recording after undo and redo.
 
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
@@ -152,14 +152,16 @@ adb shell am start -n p.rhit.preview/p.rhit.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects 11 altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
+Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects 17 altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
 
-To compare the signing certificate with a previous build, run `RHIT_COMPARE_APK=/path/to/previous.apk tests/package.sh`. For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/probe.sh` to test delay estimation against 184 simulated microphone responses. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
+After running the host suite, use `tests/live-benchmark.sh` with Git history available to compare both mixer revisions on Linux. With the current preview built and an offline disposable emulator selected in `ANDROID_SERIAL`, set `RHIT_BASELINE_APK` to the published 0.10.0 APK and run `tests/mixer-compare.sh`. This comparison pins the previous package by its SHA-256, verifies both signatures and checks the demo files before executing their renderers in alternating order. The two packages have different signing certificates.
+
+To compare the signing certificate with a previous build of the same application ID, run `RHIT_COMPARE_APK=/path/to/previous.apk tests/package.sh`. For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/probe.sh` to test delay estimation against 184 simulated microphone responses. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
 ```bash
 ./build.sh
 adb install -r dist/R.Hit.apk
-adb shell pm grant p.rhit android.permission.RECORD_AUDIO
+adb shell pm grant p.rhit.preview android.permission.RECORD_AUDIO
 tests/android.sh
 python tests/ui.py
 ```
