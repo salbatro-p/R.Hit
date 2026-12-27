@@ -68,6 +68,27 @@ double wave(int type,double phase){
         default:return tables.oscillator(p,type==5);
     }
 }
+// Reuse deterministic percussion transients. Noise still advances once per
+// voice in the same order, including kicks. Build once at kit setup, never
+// allocate or initialize a table from the sample loop.
+struct Drums {
+    static constexpr int frames=16384;
+    double kick[frames],snare[frames],snareDecay[frames],openHat[frames],hat[frames];
+    Drums(){
+        for(int age=0;age<frames;age++){
+            double t=age/48000.;
+            kick[age]=.87*tables.oscillator(cycle(52*t+1.45*(1-tables.decay(36*t))))*tables.decay(13*t);
+            snare[age]=.28*tables.oscillator(cycle(184*t));
+            snareDecay[age]=tables.decay(19*t);
+            openHat[age]=tables.decay(14*t);
+            hat[age]=tables.decay(70*t);
+        }
+    }
+    static const Drums& shared(){
+        static const Drums drums;
+        return drums;
+    }
+};
 struct Note { Frame start,length;int pitch;double freq,level; };
 struct Lane {
     bool enabled,external,kit;
@@ -78,10 +99,12 @@ struct Lane {
     std::vector<size_t> active;
     size_t cursor=0;
     uint32_t seed=17835;
+    const Drums* drums;
     Buffer input{};
     int received=0;
     explicit Lane(const double* s):enabled(s[0]!=0),external(s[1]!=0),kit(s[2]!=0),type(int(s[3])),
-        gain(s[4]),bus(s[5]),balance(s[6]),send(s[7]),space(s[8]),cut(s[9]){}
+        gain(s[4]),bus(s[5]),balance(s[6]),send(s[7]),space(s[8]),cut(s[9]),
+        drums(enabled&&kit&&!external?&Drums::shared():nullptr){}
     double param(int key,double def,Frame frame,Frame duration) const {
         const auto& pts=curves[key];
         if(pts.size()<2)return def;
@@ -94,6 +117,12 @@ struct Lane {
         if(kit){
             seed=seed*1664525u+1013904223u;
             double noise=static_cast<int32_t>(seed)/2147483648.;
+            if(age<Drums::frames){
+                if(note.pitch==36)return drums->kick[age];
+                if(note.pitch==38)return (.54*noise+drums->snare[age])*drums->snareDecay[age];
+                if(note.pitch==46)return noise*.25*drums->openHat[age];
+                return noise*.33*drums->hat[age];
+            }
             if(note.pitch==36)return .87*tables.oscillator(cycle(52*t+1.45*(1-tables.decay(36*t))))*tables.decay(13*t);
             if(note.pitch==38)return (.54*noise+.28*tables.oscillator(cycle(184*t)))*tables.decay(19*t);
             if(note.pitch==46)return noise*.25*tables.decay(14*t);
@@ -108,7 +137,7 @@ struct Lane {
         if(type==5)x*=tables.decay(2.3*t);
         return .36*x*env;
     }
-    double synth(Frame frame,Frame duration){
+    double voices(Frame frame){
         while(cursor<notes.size()&&notes[cursor].start<=frame)active.push_back(cursor++);
         double x=0;
         for(size_t n=active.size();n>0;){
@@ -118,6 +147,65 @@ struct Lane {
             if(age>=note.length){active[k]=active.back();active.pop_back();}
             else x+=tone(note,age)*note.level;
         }
+        return x;
+    }
+    // A sustained pad is the weighted sum of two piecewise linear ramps.
+    // Advance the sum only to the first corner of either oscillator, then
+    // anchor both phases to the absolute sample again. No accumulated phase
+    // state survives a corner, block boundary, note change or seek.
+    static void pad(const Note& note,Frame age,double* dst,int count){
+        const double period=48000./note.freq;
+        while(count>0){
+            double phase=(age/48000.)*note.freq;
+            double a=cycle(phase),b=cycle(phase*1.006);
+            double first=(a<.88?.88:1.)-a,second=(b<.88?.88:1.)-b;
+            double steps=period*std::min(first,second/1.006);
+            // Landing exactly on a corner is safe because both ramps are continuous.
+            int n=steps>=count?count:1+int(steps);
+            double x=.36*(.55*wave(4,phase)+.45*wave(4,phase*1.006))*note.level;
+            double slope=.55*(a<.88?2/.88:-2/.12)+.45*1.006*(b<.88?2/.88:-2/.12);
+            double delta=(.36*note.level/period)*slope;
+            for(int i=0;i<n;i++){dst[i]+=x;x+=delta;}
+            dst+=n;age+=n;count-=n;
+        }
+    }
+    void accumulate(const Note& note,Frame age,double* dst,int count) {
+        // Use direct evaluation for envelopes, short spans, high pitches and
+        // unusually long sustained notes where phase rounding grows larger.
+        if(type==4 && count>=32 && age>=2600 && age+count<=(Frame(1)<<24) &&
+                note.length-age>=count+899 && note.freq>=8 && note.freq<=1200){
+            pad(note,age,dst,count);
+            return;
+        }
+        for(int i=0;i<count;i++)dst[i]+=tone(note,age+i)*note.level;
+    }
+    void melody(Frame frame,int n){
+        // Between note boundaries the active order is fixed. At a boundary
+        // use the reference swap-and-pop order for the entire first sample.
+        // This also handles a seek past any number of expired notes.
+        std::fill_n(input.begin(),n,0);
+        int offset=0;
+        while(offset<n){
+            input[offset]=voices(frame+offset);
+            if(++offset==n)break;
+            Frame end=frame+n;
+            if(cursor<notes.size())end=std::min(end,notes[cursor].start);
+            for(auto index:active){
+                const auto& note=notes[index];
+                end=std::min(end,note.start+note.length);
+            }
+            int count=int(end-(frame+offset));
+            if(count<=0)continue;
+            for(size_t i=active.size();i>0;){
+                const auto& note=notes[active[--i]];
+                accumulate(note,frame+offset-note.start,input.data()+offset,count);
+            }
+            offset+=count;
+        }
+    }
+    double sample(int j,Frame frame,Frame duration){
+        if(external)return input[j];
+        double x=kit?voices(frame):input[j];
         if(cut<1){low+=cut*(x-low);x+=low-x;}
         return x*(param(0,gain,frame,duration)*bus);
     }
@@ -142,10 +230,11 @@ struct Mix {
             if(!lane.enabled)continue;
             if(lane.external){require(lane.received==n);lane.received=0;}
             else if(frame!=next){lane.cursor=0;lane.active.clear();lane.seed=17835;}
+            if(!lane.external&&!lane.kit)lane.melody(frame,n);
             if(lane.curves[1].empty()&&lane.curves[2].empty()&&lane.curves[3].empty()){
                 double p=.5+.5*lane.balance,l=pan(1-p),r=pan(p);
                 for(int j=0;j<n;j++){
-                    double x=lane.external?lane.input[j]:lane.synth(frame+j,duration);
+                    double x=lane.sample(j,frame+j,duration);
                     left[j]+=x*l;right[j]+=x*r;
                     if(lane.send!=0)delayIn[j]+=x*lane.send;
                     if(lane.space!=0)roomIn[j]+=x*lane.space;
@@ -154,7 +243,7 @@ struct Mix {
             }
             for(int j=0;j<n;j++){
                 Frame stamp=frame+j;
-                double x=lane.external?lane.input[j]:lane.synth(stamp,duration);
+                double x=lane.sample(j,stamp,duration);
                 double p=.5+.5*lane.param(1,lane.balance,stamp,duration);
                 left[j]+=x*pan(1-p);right[j]+=x*pan(p);
                 delayIn[j]+=x*lane.param(2,lane.send,stamp,duration);
