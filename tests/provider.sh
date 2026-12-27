@@ -22,7 +22,7 @@ verify_offline() {
     printf 'Airplane / Wi-Fi / mobile data / default route\n%s\n' "$report"
     [[ "$report" == $'1\n0\n0\nActive default network: none' && -z "$(adb reverse --list | tr -d '[:space:]')" ]]
 }
-adb shell 'getprop ro.build.version.release;getprop ro.product.cpu.abi;getconf PAGE_SIZE'
+tests/device.sh
 verify_offline
 [[ -z "$(adb shell pm list packages "$pkg")" ]] || { echo "Use a clean test emulator"; exit 1; }
 adb install --no-incremental "$tmp/check.apk"

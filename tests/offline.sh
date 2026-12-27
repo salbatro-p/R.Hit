@@ -14,7 +14,7 @@ verify_offline() {
 }
 sha256sum -c dist/SHA256SUMS
 cat dist/SHA256SUMS
-adb shell 'getprop ro.build.version.release; getprop ro.product.cpu.abi; getconf PAGE_SIZE'
+tests/device.sh
 verify_offline
 RHIT_OFFLINE=yes RHIT_LINK=no tests/android.sh
 verify_offline

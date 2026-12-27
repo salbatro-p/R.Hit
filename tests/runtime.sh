@@ -10,7 +10,7 @@ abi=$(adb shell getprop ro.product.cpu.abi)
 case "$abi" in arm64-v8a|x86_64|x86|armeabi-v7a) ;; *) exit 1;; esac
 sha256sum -c dist/SHA256SUMS
 cat dist/SHA256SUMS
-adb shell 'getprop ro.build.version.release; getprop ro.product.cpu.abi; getconf PAGE_SIZE'
+tests/device.sh
 tmp=$(mktemp -d "$PWD/build/rt.XXXXXX")
 dir=$(adb shell mktemp -d /data/local/tmp/rhit.XXXXXX)
 [[ "$dir" =~ ^/data/local/tmp/rhit\.[0-9a-zA-Z]{6}$ ]]

@@ -644,14 +644,14 @@ public class Smoke extends Instrumentation {
             check("typeof act==='function' && !!document.querySelector('.hero')");
             if(testLink){
                 try(AudioLink link=new AudioLink(()->{})){
-                    link.start();link.capture(true);
+                    link.start();link.input.begin();
                     short[] pcm=new short[1024];
                     for(int i=0;i<1024;i+=2)pcm[i]=9235;
                     boolean looped=false;
                     short[] input=new short[512];
                     for(int i=0;i<550 && !looped;i++) {
                         link.output(pcm,512);
-                        int samples=link.read(input);
+                        int samples=link.input.read(input);
                         if(samples<0)break;
                         for(int k=0;k<samples;k++)if(Math.abs(input[k]-9235)<4)looped=true;
                     }

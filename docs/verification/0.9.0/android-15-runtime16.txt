@@ -1,0 +1,24 @@
+dist/R.Hit.apk: OK
+e29d681afda8652ae0b2cd133af88ff29457ce9b99002f0ff1e23d15e1f4c0ef  dist/R.Hit.apk
+15
+x86_64
+16384
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+low difference 2730.1342668906864
+force difference 165.39553590096224
+verb difference 782.9211632063203
+chain difference 1079.371558184152
+ARA2 slice render pass
+low difference 2730.1342668906864
+force difference 165.39553590096224
+verb difference 782.9211632063203
+chain difference 1079.371558184152
+ARA2 slice render pass
+96 Android blocks with click and seek, max PCM error=0 referenceNs=2742253820 nativeNs=1371667410
+INFO: Initialized TensorFlow Lite runtime.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+VERBOSE: Replacing 163 out of 222 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 36 partitions for subgraph 0.
+Android LiteRT notes [[0.13653333333333334,69,6.007466666666667,0.75],[0,76,6.4,0.75]]
+Correction spectrum (Hz) [440.01594565389547, 659.2451856583575]
+RHIT ANDROID RUNTIME PASS

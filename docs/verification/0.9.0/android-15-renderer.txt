@@ -1,0 +1,4 @@
+12-27 12:08:40.464  4100  4128 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 12:08:41.881  4026  4026 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (4100) crash detected (code 5).
+12-27 12:08:41.945  4026  4026 W RHit    : Renderer lost. Opening Android editor
+12-27 12:08:43.237  4026  4026 W RHit    : Using Android editor after renderer failure

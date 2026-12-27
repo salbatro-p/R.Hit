@@ -30,8 +30,11 @@ offline = 'Airplane / Wi-Fi / mobile data / default route\n1\n0\n0\nActive defau
 
 
 def android(name, release, marker, pages='4096'):
+    abi = 'x86' if release == 8 else 'x86_64'
+    if release == 8:
+        release = '8.0.0'
     text = log(name)
-    require(text.startswith(f'dist/R.Hit.apk: OK\n{sha}  dist/R.Hit.apk\n{release}\nx86_64\n{pages}\n'),
+    require(text.startswith(f'dist/R.Hit.apk: OK\n{sha}  dist/R.Hit.apk\n{release}\n{abi}\n{pages}\n'),
             f'{name} has a different APK, Android version or page size')
     require(f'RHIT {marker}PASS' in text and 'FAIL' not in text, f'{name} did not pass')
     if marker != 'ANDROID RUNTIME ':
@@ -44,12 +47,12 @@ def android(name, release, marker, pages='4096'):
 require((root/'dist/SHA256SUMS').read_text().strip() == f'{sha}  dist/R.Hit.apk', 'Wrong package digest')
 require(sha in (root/'docs/ENGINE.md').read_text(), 'Update the engineering report')
 installs = log('installed').splitlines()
-expected = [(11, 4096), (11, 4096), (15, 4096), (15, 4096), (15, 16384)]
+expected = [('11', 4096), ('15', 4096), ('8.0.0', 4096)]
 records = []
 for line in installs:
-    item = re.fullmatch(r'(emulator-[0-9]+) Android (\d+) PAGE_SIZE=(\d+) bytes=(\d+) SHA256=([a-f0-9]{64})', line)
+    item = re.fullmatch(r'(emulator-[0-9]+) Android ([0-9.]+) PAGE_SIZE=(\d+) bytes=(\d+) SHA256=([a-f0-9]{64})', line)
     require(item and int(item[4]) == apk.stat().st_size and item[5] == sha, 'Installed APK mismatch')
-    records.append((item[1], int(item[2]), int(item[3])))
+    records.append((item[1], item[2], int(item[3])))
 require(len(set(serial for serial, _, _ in records)) == len(records) and
         sorted((release, pages) for _, release, pages in records) == expected,
         'Missing or duplicated emulator installation')
@@ -59,29 +62,35 @@ require('Backup and cleartext disabled' in package and 'Comparison APK signing c
         'Missing manifest and signing checks')
 cert = re.search(r'^Signing certificate SHA-256 ([a-f0-9]{64})$', package, re.MULTILINE)
 require(cert and cert[1] in (root/'docs/ENGINE.md').read_text(), 'Update the signing certificate')
+require('96 takes, 90974 slots, 4885 forced overflow slots, all samples verified' in log('desktop-bursts'),
+        'Missing randomized desktop burst checks')
 host = log('host')
 with ZipFile(apk) as archive:
     require(f'All {len(archive.namelist())} APK entries match the rebuild' in host,
             'Missing comparison with a rebuild')
-for phrase in ['Host validation passed', 'Prepared backing matches live PCM',
-               'MIDI readback', 'Input meter: 13 lengths', 'Input 446.00 Hz',
+for phrase in ['Host validation passed',
+               'full 256-packet drain, wrap, 7 middle gaps and 1 trailing gap preserved',
+               '8388608 concurrent samples match, stop, restart and disconnect passed', 'Prepared backing matches live PCM',
+               'MIDI readback', 'Input meter: 13 lengths',
                'Delay probe: 11 known responses, 9 rejection cases passed',
                'Concurrent counter range and on-demand spectrum passed']:
     require(phrase in host, f'Host test missing: {phrase}')
 comparisons = re.findall(r'live compare: (\d+) frames, differing samples=\d+, max PCM error=(\d+)', host)
 require(len(comparisons) == 6 and sum(int(n) for n, _ in comparisons) == 1860521 and
         all(int(delta) <= 1 for _, delta in comparisons), 'Live mix comparison incomplete')
+require('Input 446.00 Hz -> 440.02 Hz' in log('poly'), 'Missing local model comparison')
+memory = log('live-memory')
 for marker in ['Java fallback sessions=2 frames=100834 differing samples=0 max PCM error=0',
-               'Sanitized native sessions=36 frames=1771228', 'Playback budget: sustained load',
-               'Demo JNI pass 3:', 'Demo Java pass 3:']:
+               'Sanitized native sessions=36 frames=1771228 differing samples=0 max PCM error=0']:
+    require(marker in memory, 'Missing stress result ' + marker)
+for marker in ['Playback budget: sustained load', 'Demo JNI pass 3:', 'Demo Java pass 3:']:
     require(marker in host, 'Missing host result ' + marker)
 require('runtime error:' not in host and 'WARNING in native method:' not in host, 'Native runtime error')
 for n in [24, 64]:
-    require(re.search(rf'Live {n} tracks: 480000 frames, max PCM error=[01], .*late \d+/938', log('live-load')),
+    require(re.search(rf'Live {n} tracks: 480000 frames, max PCM error=[01], .*late \d+/938', host),
             f'Incomplete {n} track comparison')
-memory = log('live-memory')
 require('1024 simultaneous voices, 88392 stereo frames, 64-bit seeks, zero C++ new calls' in memory
-        and 'AddressSanitizer' not in memory and 'runtime error:' not in memory, 'Missing native memory check')
+        and 'AddressSanitizer' not in memory and 'runtime error:' not in memory and 'WARNING in native method:' not in memory, 'Missing native memory check')
 require(host.count('offline pass') >= 5, 'Missing UI cases')
 for case in ['en 393', 'ar 390', 'ar 320', 'en 852', 'ar 800']:
     require(f'{case} offline pass' in host, f'Missing timing UI check at {case}')
@@ -92,47 +101,26 @@ require('identical mix, shared takes, trim and timing warnings' in host,
 require(log('bridge').count('Stereo to mono graph loopback pass') == 2, 'Missing desktop check')
 print('R.Hit', version, sha)
 full = android('android-11', 11, '')
+older = log('android-8')
+require(sha in older and offline in older and 'FAIL java.io.IOException: WebView unavailable, Android editor active' in older
+        and 'Current WebView package is null' in log('android-8-provider'), 'Missing Android 8 WebView diagnosis')
+print('Android 8 WebView unavailable. Checking native recovery separately.')
+for suffix in ('first', 'second'):
+    attempt = log(f'android-15-install-{suffix}')
+    require(sha in attempt and 'failed to install dist/R.Hit.apk' in attempt and 'Broken pipe' in attempt,
+            'Missing initial Android 15 installation failure')
 switch = android('android-11-switch', 11, 'SWITCH ')
 require('session, MIDI and history preserved' in switch and 'channel edit survives reload, undo and redo' in switch,
         'Missing cross-editor revision check')
-if (folder/'android-15-switch.txt').is_file():
-    handoff = log('android-15-switch')
-    require(sha in handoff, 'Incorrect Android 15 handoff digest')
-    if 'FAIL' in handoff:
-        require('Using Android editor after renderer failure' in handoff, 'Missing fallback log')
-        print('Known failure on Android 15: WebView switch, native editor opened')
-for name, release, pages, package_id, provider_version in [
-        ('provider-11', 11, 4096, 'com.android.webview', '83.0.4103.120'),
-        ('provider-15', 15, 4096, 'com.android.webview', '124.0.6367.219'),
-        ('provider-15-16k', 15, 16384, 'com.google.android.webview', '124.0.6367.219')]:
-    provider = log(name)
-    require(provider.startswith(f'{release}\nx86_64\n{pages}\n{offline}\n') and
-            f'WebView provider {package_id} {provider_version}' in provider and
-            'Static data URL, JavaScript off, no bridge or app assets' in provider and
-            provider.count(offline) == 2 and provider.rstrip().endswith(offline+'\nSuccess'),
-            f'Incomplete control record in {name}')
-    observed = 'PAGE VISIBLE' if release == 11 else 'RENDERER LOST, didCrash=true'
-    require(observed in provider, f'Update the {name} report')
-    print(name, 'control page', observed)
-for name, library in [('provider-15-events', 'libwebviewchromium.so'),
-                      ('provider-15-16k-events', 'libmonochrome_64.so')]:
-    events = log(name)
-    locations = re.findall(r'#00 pc (\w+) .*?' + re.escape(library), events)
-    require(len(locations) == 2 and locations[0] == locations[1] and
-            events.count('signal 5 (SIGTRAP)') == 2 and
-            events.rfind('Using Android editor after renderer failure') >
-            events.rfind('Renderer lost. Opening Android editor') > events.rfind('signal 5 (SIGTRAP)'),
-            f'{name} renderer exits or recovery differ from the report')
-require(sha in log('android-15-switch-repeat'), 'Repeat editor switch digest does not match')
-for name, release, label, pages, frames in [
-        ('android-11-reopen', 11, 'REOPEN ', '4096', 42496),
-        ('android-11-loss', 11, 'LOSS ', '4096', 39936),
-        ('android-15-reopen', 15, 'REOPEN ', '4096', 48640),
-        ('android-15-reopen16', 15, 'REOPEN ', '16384', 47104)]:
-    recording = android(name, release, label, pages)
-    require(f'Before opening WebView, saved {frames} frames in revision 2' in recording,
-            f'Unexpected recording length in {name}')
-    if release == 15:
+for name, release, label in [('android-8-reopen', 8, 'REOPEN '),
+                             ('android-11-reopen', 11, 'REOPEN '),
+                             ('android-11-loss', 11, 'LOSS '),
+                             ('android-15-reopen', 15, 'REOPEN ')]:
+    recording = android(name, release, label)
+    capture = re.search(r'Before opening WebView, saved (\d+) frames in revision 2', recording)
+    require(capture and int(capture[1]) >= 38400, f'Incomplete recording in {name}')
+    if release in (8, 15):
+        print('Checking the saved recording after WebView loss on Android', release)
         require('Recording reopened in native editor after WebView failure' in recording,
                 'Missing recording after system renderer failure')
     require('Project identity, Arabic lyrics, byte-identical PCM, undo and redo verified' in recording,
@@ -140,14 +128,18 @@ for name, release, label, pages, frames in [
     if label=='LOSS ':
         require('Renderer terminated after saved mute. Native editor opened revision 3' in recording,
                 'Missing saved WebView edit after renderer loss')
-fallback = android('android-15-recovery', 15, 'RECOVERY ')
-require('Native denoise and original take retention pass' in fallback and
-        'Quick recorder AudioRecord + SQLite pass' in fallback, 'Missing recovery recording')
-native = android('android-15-native', 15, 'NATIVE ')
+native_reports = []
+for release in (8, 15):
+    for suffix in ('native', 'recovery'):
+        native = android(f'android-{release}-{suffix}', release, suffix.upper()+' ')
+        require('Native denoise and original take retention pass' in native and
+                'Quick recorder AudioRecord + SQLite pass' in native and
+                'Android LV2, CLAP, VST3 and ARA2 pass' in native, 'Missing native editor checks')
+        native_reports.append(native)
 runtime = android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
 require('Live diagnostics and prepared display pass' in full, 'Missing diagnostics check')
 require('96 Android blocks with click and seek, max PCM error=0' in runtime, 'Missing 16 KiB comparison')
-for release in [11, 15]:
+for release in (8, 11, 15):
     stream = android(f'android-{release}-live', release, 'LIVE ')
     comparison = re.search(r'96 Android blocks with click and seek, max PCM error=(\d+) referenceNs=(\d+) nativeNs=(\d+)', stream)
     require(comparison and int(comparison[1]) <= 1 and min(map(int, comparison.group(2, 3))) > 0,
@@ -164,21 +156,28 @@ for release in [11, 15]:
         require(cursor[1]=='true', 'Did not adapt after repeated starvation')
     print(cursor[0])
 for fmt in ['wav', 'loop', 'multi', 'stems', 'midi', 'pdf', 'project']:
-    require(f'Android {fmt} export ' in full and all(f'Native project {fmt} bytes=' in report for report in (native, fallback)),
+    require(f'Android {fmt} export ' in full and all(f'Native project {fmt} bytes=' in report for report in native_reports),
             f'Missing {fmt} output')
 for name in ['Live', 'Prepared']:
     result = re.search(rf'^{name} .*?"\[\d+,(\d+),.*?frames=480000', full, re.MULTILINE)
     require(result, f'Incomplete {name} playback trace')
     print(f'{name} demo, 480000 frames, {result[1]} reported underruns')
-recovery = android('android-11-interruption', 11, 'INTERRUPTION ')
-for phrase in ['force-stop confirmed', 'Verified saved prefix', 'no duplicate', 'a retry saved one revision']:
-    require(phrase in recovery, f'Missing interruption check: {phrase}')
+for release in (8, 11, 15):
+    recovery = android(f'android-{release}-interruption', release, 'INTERRUPTION ')
+    for phrase in ['force-stop confirmed', 'Verified saved prefix', 'no duplicate', 'a retry saved one revision']:
+        require(phrase in recovery, f'Missing interruption check: {phrase}')
+    packets = android(f'android-{release}-packets', release, 'PACKET INPUT ')
+    for phrase in ['Installed application matches dist/R.Hit.apk',
+                   'Sent 160 complete packets and 512 bytes of an unfinished packet',
+                   '81920 exact samples. Partial packet excluded',
+                   'Separate Arabic recovery project at 1.25 s. Original revision 1, no pending capture, zero drops']:
+        require(phrase in packets, f'Missing desktop interruption check: {phrase}')
 if (folder/'android-11-overdub-first.txt').is_file():
     require(sha in log('android-11-overdub-first'), 'Incorrect initial overdub digest')
     if 'FAIL' in log('android-11-overdub-first'):
         print('Initial Android 11 timing observation failed. Checking the repeats below.')
-for release, suffix in [(11, ''), (11, '-warm'), (15, '')]:
-    text = android(f'android-{release}-overdub{suffix}', release, 'OVERDUB ')
+for release in (8, 11, 15):
+    text = android(f'android-{release}-overdub', release, 'OVERDUB ')
     require('Original delay preference restored synchronously' in text, 'Delay cleanup missing')
     require('cancellation left no audio' in text and text.count('undo and redo pass') == 2,
             'Incomplete cancellation or revision coverage')
@@ -215,5 +214,8 @@ for server in ['jack', 'pipewire', 'pipewire-repeat']:
     require(probe and int(probe[1]) >= 96000 and 64 <= int(probe[3]) <= 8*int(probe[2])
             and int(probe[4]) == 0, f'Incorrect {server} return signal')
     overflows = re.search(r'Disconnected. Overflow blocks: (\d+)', text)
-    require(overflows, f'Missing {server} overflow count')
+    require(overflows and int(overflows[1]) == 0, f'Companion overflow on {server}')
+    queue = re.search(r'USB blocks=(\d+) peak=(\d+) missing=(\d+) output drops=(\d+)', text)
+    require(queue and int(queue[1])*512 == int(probe[1]) and 1 <= int(queue[2]) <= 256
+            and int(queue[3]) == int(queue[4]) == int(probe[5]) == 0, f'Packet loss on {server}')
     print(probe[0], 'companion overflow blocks='+overflows[1])

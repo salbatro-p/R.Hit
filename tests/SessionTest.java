@@ -21,6 +21,7 @@ public final class SessionTest {
         clock.observe(24576,30000,48000);
         clock.annotate(mic,0);
         assert clock.warning();
+        mic.put("desktopBlocks",800).put("desktopMissing",3).put("desktopPeak",256).put("desktopFirstGap",131072);
         JSONArray points=new JSONArray();
         for(int i=0;i<17;i++)points.put(i/16.);
         mic.getJSONObject("auto").put("room",points);
@@ -49,6 +50,7 @@ public final class SessionTest {
         assert !name.equals(mic.getString("file"));
         for(int i:new int[]{4,5}){
             JSONObject clip=restored.getJSONObject(i);
+            assert clip.getLong("desktopMissing")==3&&clip.getLong("desktopFirstGap")==131072;
             assert clip.getBoolean("checkTiming")&&clip.getInt("timingChecks")==3;
             assert clip.getLong("timingRange")==clock.spread()&&clip.getInt("backingUnderruns")==0;
             assert clip.getDouble("trim")==.2&&clip.getDouble("at")==1.25+i-4;

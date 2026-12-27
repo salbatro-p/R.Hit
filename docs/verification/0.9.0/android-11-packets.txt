@@ -1,0 +1,27 @@
+dist/R.Hit.apk: OK
+e29d681afda8652ae0b2cd133af88ff29457ce9b99002f0ff1e23d15e1f4c0ef  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Installed application matches dist/R.Hit.apk
+Sent 160 complete packets and 512 bytes of an unfinished packet
+Received 1024 silent frames then 81920 exact samples. Partial packet excluded
+Separate Arabic recovery project at 1.25 s. Original revision 1, no pending capture, zero drops
+RHIT PACKET INPUT PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

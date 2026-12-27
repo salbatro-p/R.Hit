@@ -250,6 +250,7 @@ function compose(){
 const range=(key,name,value,min=0,max=1,step=.01)=>`<label class="range"><span>${name}</span><output dir="ltr">${+Number(value).toFixed(3)}</output><input aria-label="${name}" type="range" dir="ltr" min="${min}" max="${max}" step="${step}" value="${value}" data-key="${key}"></label>`;
 function clip(t){
  return `<div class="card clip">${preview({...t,at:0,end:t.frames/48000,trim:0}).replace('0 0 160 38','0 0 '+(160*t.frames/48000/duration())+' 38')}
+ ${t.desktopMissing>0?'<p class="usbGap">'+T('USB input gap at ','فجوة في إدخال USB عند ')+(Number(t.desktopFirstGap)/48000).toFixed(3)+' s · '+T('Total silence inserted ','إجمالي الصمت المُضاف ')+(Number(t.desktopMissing)*512/48).toFixed(1)+' ms</p>':''}
  ${t.checkTiming?'<p>'+T('Timing varied during capture. Check this take against the backing.','تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة.')+'</p>':''}
  ${t.samplePeak==null?'':'<small>'+T('Source peak','ذروة المصدر')+' · '+dbfs(t.samplePeak)+(t.fullScale>0?' · '+Number(t.fullScale)+T(' full-scale samples',' عينة عند الحد الأقصى'):'')+'</small>'}
  ${range('at',T('Place at · s','البداية · ث'),t.at,0,duration(),.01)}
@@ -352,7 +353,8 @@ function receive(key,data){
  case 'committed':
    state='';inputHistory=null;captureOffset=0;load(data);selected=p.tracks.length-1;
    sec=track().at;tab=0;
-   if(track().checkTiming)toast(T('Check take timing before mixing.','راجع توقيت التسجيل قبل المزج.'));
+   if(track().desktopMissing>0)toast(T('USB audio was lost. Check the gaps in this take.','فُقد جزء من صوت USB. راجع الفجوات في التسجيل.'));
+   else if(track().checkTiming)toast(T('Check take timing before mixing.','راجع توقيت التسجيل قبل المزج.'));
    else if(track().fullScale>0)toast(T('Input reached full scale. Check the take.','بلغ الإدخال الحد الأقصى. راجع التسجيل.'));
    break;
  case 'preparingBacking':state='guide';draw();return;
@@ -414,8 +416,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.8.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.8.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.9.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.9.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;

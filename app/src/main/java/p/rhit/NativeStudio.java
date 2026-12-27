@@ -475,6 +475,12 @@ final class NativeStudio {
         label(clip,fmt("%.3f – %.3f s     ·     +%.3f s",t.getDouble("trim"),t.getDouble("end"),t.getDouble("at")),14,GRAY,8);
         if(t.optBoolean("checkTiming"))label(clip,tr("Timing varied during capture. Check this take against the backing.",
             "تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة."),14,RED,8);
+        if(t.optLong("desktopMissing")>0){
+            double gap=t.optLong("desktopFirstGap")/48000.;
+            double ms=t.optLong("desktopMissing")*512/48.;
+            label(clip,tr("USB input gap at ","فجوة في إدخال USB عند ")+fmt("%.3f s",gap)+
+                tr(" · total silence inserted "," · إجمالي الصمت المُضاف ")+fmt("%.1f ms",ms),14,RED,8);
+        }
         if(t.has("samplePeak")){
             long rails=t.optLong("fullScale");
             label(clip,tr("Source peak","ذروة المصدر")+"  ·  "+InputMeter.db(t.optInt("samplePeak"))+

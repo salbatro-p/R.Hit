@@ -76,6 +76,11 @@ public final class DesktopInput extends Smoke {
             }
             progress("Desktop input frames="+studio.inputMeter.frames+" probe blocks offered="+offered+
                 " complete markers="+matches+" unexpected samples="+invalid+" Android drops="+link.drops.get());
+            long blocks=take.getLong("desktopBlocks"), gaps=take.getLong("desktopMissing");
+            progress("USB blocks="+blocks+" peak="+take.getInt("desktopPeak")+" missing="+gaps+
+                " output drops="+link.outputDrops.get());
+            if(blocks*512!=studio.inputMeter.frames||gaps!=0||link.outputDrops.get()!=0||link.drops.get()!=0)
+                throw new IOException("Desktop packet loss");
             // JACK periods may split packets. Check sustained signal, not just one matching sample.
             if(matches<64||invalid!=0)throw new IOException("Incorrect desktop signal");
             if(studio.library.load(id,-1)==null||studio.library.head(id)!=1||

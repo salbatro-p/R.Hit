@@ -1,4 +1,4 @@
-# Engineering and verification · 0.8.0
+# Engineering and verification · 0.9.0
 
 ## Data flow
 
@@ -55,7 +55,7 @@ The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized 
 
 [Host cases](../tests/TimingTest.java) cover exact sample positions, reversed polarity, gain changes, noise, secondary reflections and small timing variation. The rejection cases include silent input, clipping, a missing burst, excessive variation, ambiguous reflections, offsets outside the supported range and a short capture. The same test verifies the 24-band display and the warning logic.
 
-A separate [channel simulation](verification/0.8.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
+A separate [channel simulation](verification/0.9.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
 
 During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
@@ -63,7 +63,70 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 ## Evidence
 
-[Signed test APK](../dist/R.Hit.apk) · [Clean rebuild and host tests](verification/0.8.0/host.txt) · [Earlier 0.7.0 report](https://github.com/salbatro-p/R.Hit/blob/f76bc6f/docs/ENGINE.md)
+[Signed 0.9.0 test APK](../dist/R.Hit.apk) · [Build and package checks](verification/0.9.0/package.txt) · [Host verification](verification/0.9.0/host.txt) · [Earlier 0.8.0 report](https://github.com/salbatro-p/R.Hit/blob/b079c18/docs/ENGINE.md)
+
+Version 0.9.0, version code 11, contains 12,267,923 bytes. The v2 and v3 signatures verify with the same local test certificate as 0.8.0. The package requests microphone permission only. A clean build with an empty dependency cache reproduced all 55 uncompressed entries. That comparison excludes ZIP timestamps and signature blocks. Checks of the 24 native libraries covered four architectures, symbol names against API 26 and 16 KiB alignment for 64-bit libraries.
+
+* APK SHA-256 `e29d681afda8652ae0b2cd133af88ff29457ce9b99002f0ff1e23d15e1f4c0ef`
+* Test certificate SHA-256 `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`
+
+### Desktop recording in 0.9.0
+
+The old receiver held 16 packets and cleared the queue on stop. [DesktopCapture](../app/src/main/java/p/rhit/DesktopCapture.java) now numbers complete 512-frame packets inside each take. It has 256 preallocated slots for mono PCM16, or 256 KiB of sample data. The writer can start with a single packet. A normal stop freezes the packet count and drains through the last accepted packet before committing. A disconnected link drains the same way and saves the take in a separate recovery project. Input and output have independent counters. The outbound pool grew from 8 to 32 packets.
+
+On overflow the receiver keeps counting packets. The writer inserts silence at each missing sequence number, even at the end of a take. Both editors show the first gap and total substituted duration for the source file. Force-stopping the process can still lose queued audio that has yet to reach the file. The journal recovers complete samples already written. This queue does not detect losses upstream of Android or correct drift between devices.
+
+[Host testing](../tests/DesktopCaptureTest.java) compared 8,388,608 samples across two threads with a 16 MiB heap. A separate forced overflow filled the queue, wrapped it, lost seven packets in the middle and one at the end, then verified each output sample and the first gap. A [randomized burst test](verification/0.9.0/desktop-bursts.txt) verified the contents of all 90,974 packet positions across 96 takes, including 4,885 deliberately lost packets. The offline UI checks use synthetic gap metadata to exercise Arabic and English warnings at five viewport sizes, including a 320-pixel width. The [archive test](../tests/SessionTest.java) checks that two clips sharing a take retain the warning after restoration.
+
+### JACK and PipeWire measurements
+
+The [two-client desktop test](../bridge/README.md#verify-an-android-recording-through-the-desktop-graph) sends probes every 16 ms through the signed APK. The recorded PCM must match the left-channel markers within one PCM unit or contain silence. The checker also verifies placement at 250 ms, the complete source length, undo and redo. All three 0.9.0 runs returned zero unexpected samples, zero discarded relay blocks and zero companion overflows. The separate [Linux loopbacks](verification/0.9.0/bridge.txt) also passed. JACK reported a host memory locking warning.
+
+| Android 11 graph | Saved frames | Complete markers | Peak queued packets | Android drops in 0.9.0 | Android drops in 0.8.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [JACK](verification/0.9.0/android-11-jack.txt) | 96,256 | 744 | 50 | 0 | [51](verification/0.8.0/android-11-jack.txt) |
+| [PipeWire](verification/0.9.0/android-11-pipewire.txt) | 97,280 | 768 | 37 | 0 | [4](verification/0.8.0/android-11-pipewire.txt) |
+| [PipeWire repeat](verification/0.9.0/android-11-pipewire-repeat.txt) | 130,048 | 960 | 89 | 0 | [23](verification/0.8.0/android-11-pipewire-repeat.txt) |
+
+The previous version reported a combined drop count. We cannot infer which direction lost packets in those earlier runs. Scheduling and duration varied. The figures above describe short emulator probes with expected silent intervals. They cannot establish continuous full-rate throughput, real USB latency or reliable monitoring on a phone.
+
+### What happens if the USB cable is removed
+
+The [interruption test](../tests/usb_packets.py) opens a local socket through a temporary adb reverse mapping on an offline emulator. A silence prefix ends when the app signals that it has written the first packet. The fixture then sends 160 numbered full packets and 512 bytes of one more packet. The [instrumentation](../tests/PacketInput.java) checks the file against the expected value of every sample. It also requires the recording to appear at 1.25 seconds in a separate Arabic recovery project, the original project to stay at revision 1, and the capture journal to be empty.
+
+* [Android 8, x86](verification/0.9.0/android-8-packets.txt) preserved the 512 silent frames followed by all 81,920 test samples.
+* [Android 11, x86_64](verification/0.9.0/android-11-packets.txt) preserved 1,024 silent frames followed by all 81,920 test samples.
+* [Android 15, x86_64](verification/0.9.0/android-15-packets.txt) preserved 2,048 silent frames followed by all 81,920 test samples.
+
+The test drives the recording commands directly. It checks the capture engine, file, project revision and recovery independently of the UI. Starting desktop routing from the app currently requires the WebView menu. A phone restricted to the native editor can open existing USB takes and view gap warnings.
+
+### Minimum Android version
+
+A fresh Android 8.0.0 API 26 x86 emulator [ran the native editor](verification/0.9.0/android-8-native.txt). It saved 44,032 microphone frames, checked the original file after denoising, exercised LV2, CLAP, VST3 and ARA2, and wrote all seven outputs to test streams. The [live mixer](verification/0.9.0/android-8-live.txt) produced identical samples for the 96-block comparison and applied a live change. Forced playback reported 62 underruns and the edited run reported 32. The prepared passage with click reported zero. [Force-stop recovery](verification/0.9.0/android-8-interruption.txt) retained 128,000 frames.
+
+The [WebView run](verification/0.9.0/android-8.txt) failed. Android listed a WebView APK at version 58.0.3029.125, but its [WebView service](verification/0.9.0/android-8-provider.txt) reported a null current package and returned MissingWebViewPackageException. R.Hit opened its Android editor. The first setup attempt found Wi-Fi still active after airplane mode was enabled. We turned Wi-Fi off in Android Settings and verified the offline state before installing. The image lacks getconf, so the test reads the kernel page size from the shell's own memory map.
+
+### Offline Android regression checks
+
+[Android 11](verification/0.9.0/android-11.txt) loaded WebView offline, verified the language switch, licenses, permission denial and picker cancellation, recorded 348,160 frames and completed the seven document outputs. Coverage includes WAV reimport, spectral cleaning, ARA2, clip splitting, archive restoration, mastering, Quick recorder and local pitch inference. The ten-second forced live demo reported 351 underruns. The prepared version reported zero. A separate [live edit](verification/0.9.0/android-11-live.txt) applied one mix change and reported 206 underruns. After preparation the last 120,000 frames with a click played with zero reported underruns.
+
+The [Android 11 interruption test](verification/0.9.0/android-11-interruption.txt) recovered 162,816 frames after force-stop. A second start found no duplicate take. Tests also covered incomplete samples, empty captures and a failed SQLite commit followed by a successful retry. The [editor switch](verification/0.9.0/android-11-switch.txt), [saved recording](verification/0.9.0/android-11-reopen.txt) and [deliberate WebView interruption](verification/0.9.0/android-11-loss.txt) checks preserved the project and edit history. The recording checks compared 43,008 and 40,448 frames respectively, including undo and redo. The longer [overdub](verification/0.9.0/android-11-overdub.txt) raised a timing warning. The virtual device did not maintain reliable alignment between capture and playback.
+
+On the [Android 8 handoff](verification/0.9.0/android-8-reopen.txt), the native editor restored 42,496 frames and the Arabic lyrics after WebView failed. The [next launch](verification/0.9.0/android-8-recovery.txt) opened the native editor and passed the native recording and export suite. The [overdub test](verification/0.9.0/android-8-overdub.txt) observed a range of 4,096 frames during the longer take, below the 4,800-frame warning threshold.
+
+The [first](verification/0.9.0/android-15-install-first.txt) and [second](verification/0.9.0/android-15-install-second.txt) streamed Android 15 installs ended with broken pipes when the package service stopped. We started another disposable emulator and used `RHIT_PUSH_INSTALL=yes` to stage the application before invoking the installer. The [initial native test](verification/0.9.0/android-15-native-initial.txt) exercised the microphone and all seven exports, but its log lacks the final connectivity check. We retained it separately. The [live test](verification/0.9.0/android-15-live.txt) reported 313 underruns with the unedited mix, 210 with a live edit and zero during the prepared passage. The [overdub](verification/0.9.0/android-15-overdub.txt) warned about inconsistent timing on both the short and long recordings.
+
+The [repeat on Android 15](verification/0.9.0/android-15-native.txt) saved 51,200 microphone frames, exercised all seven exports and verified offline conditions before and after the run. During the [editor handoff](verification/0.9.0/android-15-reopen.txt), the [WebView renderer crashed with SIGTRAP](verification/0.9.0/android-15-renderer.txt). The Android editor restored 41,984 frames byte for byte, Arabic lyrics and undo history. The [next launch](verification/0.9.0/android-15-recovery.txt) used the saved preference for the native editor. The [force-stop test](verification/0.9.0/android-15-interruption.txt) recovered 198,144 frames exactly once. All [three installed packages](verification/0.9.0/installed.txt) matched the signed APK.
+
+The [Android 15 runtime on 16 KiB pages](verification/0.9.0/android-15-runtime16.txt) ran the packaged DEX, plug-ins and model in a separate ART process. All 96 mixer blocks matched the reference. Pitch correction produced 440.016 and 659.245 Hz. This check excludes Activity startup, recording and the picker.
+
+### Host audio regression checks
+
+All six sample comparisons in the [host suite](verification/0.9.0/host.txt) matched across 1,860,521 stereo frames. The 24-track test missed 0 of 938 deadlines and the 64-track test missed 1 of 938. The [native stress test](verification/0.9.0/live-memory.txt) checked 36 randomized sessions and two Java fallback sessions. A separate sanitizer run used 1,024 simultaneous voices on 64 lanes and observed zero C++ new calls during rendering. The [local pitch model](verification/0.9.0/poly.txt) and [184 delay detector cases](verification/0.9.0/probe.txt) were also run separately.
+
+## Archived measurements for 0.8.0
+
+[0.8.0 test APK](https://github.com/salbatro-p/R.Hit/raw/b079c18/dist/R.Hit.apk) · [Clean rebuild and host tests](verification/0.8.0/host.txt) · [Earlier 0.7.0 report](https://github.com/salbatro-p/R.Hit/blob/f76bc6f/docs/ENGINE.md)
 
 Version 0.8.0, version code 10, contains 12,263,827 bytes. The release uses the local test certificate. The APK pulled from each of [five emulator installations](verification/0.8.0/installed.txt) matched the distribution file byte for byte. The installations covered Android 11 and Android 15 with 4 KiB pages and Android 15 with 16 KiB pages.
 
@@ -192,7 +255,7 @@ The original two-tone test verified MIDI note identities and sample count. A fre
 
 Version 0.3.1 uses the detected notes to find local peaks, estimates sub-bin frequency from the main lobe of the Hann window and rotates groups of harmonic bins using a smoothed frequency correction. The separate mono tuner now spaces its crossfading delay taps by whole periods of the tracked fundamental to reduce cancellation.
 
-Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.8.0/host.txt).
+Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.9.0/poly.txt).
 
 | Simultaneous input (Hz) | Measured output (Hz) | Intended equal-tempered notes (Hz) |
 | --- | --- | --- |

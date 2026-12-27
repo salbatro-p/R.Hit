@@ -1,0 +1,27 @@
+Current WebView Update Service state
+  Fallback logic enabled: true
+  Current WebView package is null
+  Minimum WebView version code: -1
+  Number of relros started: 0
+  Number of relros finished: 0
+  WebView package dirty: false
+  Any WebView package installed: false
+  Preferred WebView package: none
+  WebView packages:
+    versionName=58.0.3029.125
+
+12-27 11:56:55.138  3258  3258 E RHit    : android.util.AndroidRuntimeException: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 11:56:55.138  3258  3258 E RHit    : Caused by: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 11:56:55.355  3258  3258 W RHit    : Using Android editor after renderer failure
+12-27 11:57:18.029  3361  3361 W RHit    : Using Android editor after renderer failure
+12-27 11:58:11.368  3505  3505 W RHit    : Using Android editor after renderer failure
+12-27 11:58:35.865  3616  3616 W RHit    : Using Android editor after renderer failure
+12-27 11:58:46.759  3666  3666 W RHit    : Using Android editor after renderer failure
+12-27 11:58:51.991  3704  3704 W RHit    : Using Android editor after renderer failure
+12-27 11:59:19.459  3810  3810 W RHit    : Using Android editor after renderer failure
+12-27 11:59:24.562  3810  3810 E RHit    : android.util.AndroidRuntimeException: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 11:59:24.562  3810  3810 E RHit    : Caused by: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 11:59:24.633  3810  3810 W RHit    : Using Android editor after renderer failure
+12-27 11:59:44.143  3921  3921 W RHit    : Using Android editor after renderer failure
+12-27 11:59:45.461  3921  3921 W RHit    : Using Android editor after renderer failure
+12-27 12:00:33.473  4047  4047 W RHit    : Using Android editor after renderer failure

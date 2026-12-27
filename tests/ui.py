@@ -187,6 +187,13 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.locator('[data-key=trim]').is_visible()
             assert page.locator('[data-a=cutClip]').is_visible()
             click('tab:0')
+            page.evaluate("track().desktopMissing=3; track().desktopFirstGap=48000; receive('committed',p.id)")
+            assert ('فُقد جزء' if locale=='ar' else 'USB audio was lost') in page.locator('#toast').inner_text()
+            click('lane:1')
+            assert '1.000 s' in page.locator('.usbGap').inner_text()
+            assert '32.0 ms' in page.locator('.usbGap').inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            click('tab:0')
             page.evaluate("linked=usb=true; act('backing')")
             assert page.locator('[data-a=delay]').count()==0
             page.evaluate("act('record')")

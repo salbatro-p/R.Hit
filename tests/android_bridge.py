@@ -61,8 +61,8 @@ if __name__ == '__main__':
     if not os.environ.get('ANDROID_SERIAL', '').startswith('emulator-') or adb('shell', 'getprop ro.kernel.qemu') != '1':
         raise SystemExit('Set ANDROID_SERIAL to a disposable emulator')
     sp.run(['sha256sum', '-c', 'dist/SHA256SUMS'], check=True)
-    print(Path('dist/SHA256SUMS').read_text().strip())
-    print(adb('shell', 'getprop ro.build.version.release; getprop ro.product.cpu.abi; getconf PAGE_SIZE'))
+    print(Path('dist/SHA256SUMS').read_text().strip(), flush=True)
+    sp.run(['tests/device.sh'], check=True)
     route()
     capture()
     route()

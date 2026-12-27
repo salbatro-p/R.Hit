@@ -38,8 +38,12 @@ public final class Studio extends Activity {
             try {
                 AudioLink current=new AudioLink(()->runOnUiThread(this::unlink));
                 runOnUiThread(()->{
-                    if(!visible){current.close();send("disconnected",0);return;}
-                    link=current;current.start();send("linked",null);
+                    if(!visible || link!=null){
+                        current.close();
+                        if(link==null)send("disconnected",0);
+                        return;
+                    }
+                    current.start();link=current;send("linked",null);
                 });
             } catch(IOException e) {send("linkFailed",null);}
         });
@@ -242,6 +246,8 @@ public final class Studio extends Activity {
     @Override protected void onPause() {
         playing=recording=false;
         if(delayDialog!=null)delayDialog.cancelTest();
+        AudioLink source=link;
+        if(source!=null)source.input.stop();
         visible=false;unlink();
         super.onPause();
     }
@@ -302,7 +308,12 @@ public final class Studio extends Activity {
         }
         @JavascriptInterface public void run(String what,String params) {
             try {
-                if(what.equals("stop")) { playing=recording=false; return; }
+                if(what.equals("stop")) {
+                    playing=recording=false;
+                    AudioLink source=link;
+                    if(source!=null)source.input.stop();
+                    return;
+                }
                 JSONObject p=new JSONObject(params);
                 if(what.equals("edit")) { if(playing && !recording) prepare(p); return; }
                 if(busy || recording || playing) return;
@@ -479,7 +490,7 @@ public final class Studio extends Activity {
                 try(FileOutputStream out=new FileOutputStream(file)) {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
                     if(!recording)throw new InterruptedIOException();
-                    if(source!=null)source.capture(true);
+                    if(source!=null)source.input.begin();
                     else {
                         mic.startRecording();
                         if(mic.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IOException("Microphone busy");
@@ -491,10 +502,14 @@ public final class Studio extends Activity {
                     send("recording",null);
                     int untilCheck=SR;
                     long nextSample=8192;
-                    while(recording) {
-                        int n=source!=null?source.read(samples):mic.read(samples,0,samples.length);
-                        if(source!=null && n==0)continue;
-                        if(n<=0)throw new IOException(source==null?"Microphone disconnected":"USB disconnected");
+                    while(recording || source!=null) {
+                        if(source!=null&&!recording)source.input.stop();
+                        int n=source!=null?source.input.read(samples):mic.read(samples,0,samples.length);
+                        if(source!=null && n<=0){
+                            if(n<0)failure=new IOException("USB disconnected");
+                            break;
+                        }
+                        if(n<=0)throw new IOException("Microphone disconnected");
                         for(int i=0;i<n;i++){bytes[2*i]=(byte)samples[i];bytes[2*i+1]=(byte)(samples[i]>>8);}
                         // Write each block to the OS before advertising its position.
                         out.write(bytes,0,n*2);
@@ -504,7 +519,7 @@ public final class Studio extends Activity {
                             guide.observe(clock,capture.frames);
                             nextSample+=8192;
                         }
-                        if(monitor!=null)monitor.write(samples,n);
+                        if(monitor!=null&&recording)monitor.write(samples,n);
                         meter(samples,n,1);
                         untilCheck-=n;
                         if(untilCheck<=0){journal.checkSpace();untilCheck=SR;}
@@ -518,7 +533,8 @@ public final class Studio extends Activity {
                 }
                 JSONObject take=capture.describe(file);
                 if(clock!=null)clock.annotate(take,underruns);
-                result=journal.finish(take,false);
+                if(source!=null)source.input.annotate(take);
+                result=journal.finish(take,failure!=null);
             } catch(Exception e) {
                 failure=e;
                 cancelled=!recording&&capture.frames==0;
@@ -526,7 +542,7 @@ public final class Studio extends Activity {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                 playing=recording=preparingBacking=false;
                 if(guide!=null)guide.close();
-                if(source!=null)source.capture(false);
+                if(source!=null)source.input.stop();
                 if(mic!=null)mic.release();
                 if(monitor!=null)monitor.close();
                 if(started){

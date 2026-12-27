@@ -65,6 +65,15 @@ final class SessionFile {
         }
         if(t.has("file")){
             number(t.get("frames"),1,41472000000L,true);
+            if(t.has("desktopBlocks")||t.has("desktopMissing")||t.has("desktopFirstGap")){
+                number(t.get("desktopBlocks"),1,81000000,true);
+                long blocks=t.getLong("desktopBlocks");
+                number(t.get("desktopMissing"),0,blocks,true);
+                number(t.get("desktopPeak"),1,blocks,true);
+                if(t.getLong("desktopMissing")>0)
+                    number(t.get("desktopFirstGap"),0,(blocks-1)*512,true);
+                else check(!t.has("desktopFirstGap"));
+            }
             double seconds=t.getLong("frames")/48000.;
             field(t,"trim",0,seconds);field(t,"end",0,seconds+.00000001);
             check(Math.round(t.getDouble("end")*48000)>Math.round(t.getDouble("trim")*48000));

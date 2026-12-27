@@ -20,7 +20,8 @@ for(let i=0;i<100;i++){
 console.log(JSON.stringify(demo));
 JS
 ) | node >build/tests/demo.json
-javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{PlaybackBudget,DelayProbe,OverdubClock,DisplaySpectrum,Arrangement,InputMeter,Dsp,Tonus,Engine,LiveMix,Gate,FilesOut,Take,Rack,Spectrum,Clean,PitchInput,SessionFile,Loudness,Review}.java tests/TimingTest.java tests/EngineTest.java tests/BackingTest.java tests/InputMeterTest.java tests/ExportContentTest.java tests/ArrangementTest.java tests/SessionTest.java tests/LongSessionTest.java
+javac -cp .cache/json.jar -d build/tests app/src/main/java/p/rhit/{DesktopCapture,PlaybackBudget,DelayProbe,OverdubClock,DisplaySpectrum,Arrangement,InputMeter,Dsp,Tonus,Engine,LiveMix,Gate,FilesOut,Take,Rack,Spectrum,Clean,PitchInput,SessionFile,Loudness,Review}.java tests/DesktopCaptureTest.java tests/TimingTest.java tests/EngineTest.java tests/BackingTest.java tests/InputMeterTest.java tests/ExportContentTest.java tests/ArrangementTest.java tests/SessionTest.java tests/LongSessionTest.java
+java -ea -Xmx16m -cp .cache/json.jar:build/tests p.rhit.DesktopCaptureTest
 java -ea -cp .cache/json.jar:build/tests p.rhit.EngineTest
 java -ea -cp .cache/json.jar:build/tests p.rhit.BackingTest
 java -ea -Xmx24m -cp .cache/json.jar:build/tests p.rhit.TimingTest

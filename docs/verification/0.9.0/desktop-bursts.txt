@@ -1,0 +1,3 @@
+Desktop jitter: 96 takes, 90974 slots, 4885 forced overflow slots, all samples verified
+Desktop capture: full 256-packet drain, wrap, 7 middle gaps and 1 trailing gap preserved
+Desktop capture: 8388608 concurrent samples match, stop, restart and disconnect passed

@@ -15,11 +15,17 @@ The optional companion exposes two playback channels and one recording channel o
 
 Android opens the abstract socket `rhit.audio` via adb reverse, requires the peer to be shell or root, then exchanges an eight-byte protocol/version marker. The desktop helper accepts one loopback TCP connection on port 39841. The marker checks compatibility and does not authenticate local desktop processes. Use a private machine and USB connection. Review the USB debugging prompt before authorizing a computer.
 
-Packets are 512 frames of little-endian signed PCM16 at 48 kHz. Android sends interleaved L/R. Linux sends mono. The JACK callback only touches preallocated ring buffers. Backpressure drops complete blocks. Independent audio clocks can drift over long sessions. This setup does not provide sample-locked sync. Keep PipeWire at 48 kHz and its graph active. The app intentionally disconnects when it loses the foreground, including when the document picker opens.
+Packets are 512 frames of little-endian signed PCM16 at 48 kHz. Android sends interleaved L/R. Linux sends mono. The JACK callback only touches preallocated ring buffers. The companion reports the number of blocks lost when its buffers fill. Independent audio clocks can drift over long sessions. This setup does not provide sample-locked sync. Keep PipeWire at 48 kHz and its graph active. The app intentionally disconnects when it loses the foreground, including when the document picker opens.
 
 ## Tests
 
 With a running test server and `build/rhit-jack` compiled as in run.sh, run `python tests/bridge.py` or `pw-jack python tests/bridge.py`. It connects the helper's own L port to the record port and checks a known sample across the graph. It does not capture a physical microphone. A direct connection from the helper to itself can stay silent on PipeWire even if the graph shows a link. Use separate sources and destinations for real sessions. The emulator test below uses two separate clients to avoid a feedback cycle.
+
+### Saving a desktop take
+
+R.Hit starts listening for the take when the recording file opens. A 256-packet queue holds up to 131,072 mono frames (2.73 s at 48 kHz). The writer reads each packet as soon as it is available. It does not wait for the queue to fill. Stop closes the queue to new input, then saves the accepted packets before committing the project revision. A lost connection ends the take in a separate recovery project. An incomplete packet cannot supply a full 512-frame block and is excluded.
+
+The input queue counts overflows independently of the 32-packet stereo output pool. If the input queue fills, the recording keeps the missing block's position as 512 frames of silence. Check the clip details in either editor for the first gap measured from the start of the source file and the total inserted silence. These figures describe the original take, including portions hidden by trims or splits. The file cannot reconstruct audio that never reached the queue. Losses inside JACK, PipeWire, the host driver or the companion are outside this counter. Check the companion's overflow report as well.
 
 ### Verify an Android recording through the desktop graph
 
@@ -35,4 +41,9 @@ python3 tests/android_bridge.py         # with a JACK test server
 pw-jack python3 tests/android_bridge.py # separately with PipeWire
 ```
 
-The instrumentation offers 512-frame buffers through AudioLink at 16 ms intervals and inspects the mono PCM file saved by the recording engine. Each 64-sample marker must match the left signal within one PCM unit after the graph's float conversion. Silence between probes is expected. At least 64 whole markers must return, and the test checks the take's frame count, quarter-second placement, undo and redo. This is a routing and storage check. It does not measure timing, continuous full-rate throughput, or physical USB performance.
+The instrumentation offers 512-frame buffers through AudioLink at 16 ms intervals and inspects the mono PCM file saved by the recording engine. Each 64-sample marker must match the left signal within one PCM unit after the graph's float conversion. Silence between probes is expected. At least 64 whole markers must return with zero Android input and output drops, and the test checks the take's frame count, quarter-second placement, undo and redo. This is a routing and storage check. It does not measure timing, continuous full-rate throughput, or physical USB performance.
+
+
+### Test an interrupted USB take
+
+Run `python3 tests/usb_packets.py` with the same disposable emulator, without a running companion or an existing adb reverse route. The local fixture sends silence until R.Hit has written the first block, then sends 160 deterministic packets followed by half a packet and closes the stream. The test checks every complete PCM sample, the length, placement, separate Arabic recovery project, original revision and pending journal. It removes its temporary mapping and repeats the offline checks.

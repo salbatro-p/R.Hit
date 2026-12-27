@@ -11,13 +11,15 @@ import java.util.concurrent.atomic.*;
  * The mobile playback thread only enqueues pooled buffers. No mic is sent. */
 final class AudioLink implements Closeable {
     private final LocalSocket socket=new LocalSocket();
-    private final AtomicBoolean connected=new AtomicBoolean();
-    private final ArrayBlockingQueue<byte[]> outgoing=new ArrayBlockingQueue<>(8),freeOut=new ArrayBlockingQueue<>(8);
-    private final ArrayBlockingQueue<byte[]> incoming=new ArrayBlockingQueue<>(16),freeIn=new ArrayBlockingQueue<>(18);
+    private final AtomicBoolean connected=new AtomicBoolean(),closed=new AtomicBoolean();
+    private static final int OUTPUT_PACKETS=32;
+    private final ArrayBlockingQueue<byte[]> outgoing=new ArrayBlockingQueue<>(OUTPUT_PACKETS);
+    private final ArrayBlockingQueue<byte[]> freeOut=new ArrayBlockingQueue<>(OUTPUT_PACKETS);
+    final DesktopCapture input=new DesktopCapture();
+    final AtomicInteger outputDrops=new AtomicInteger();
     private final Runnable onLoss;
     final AtomicInteger drops=new AtomicInteger();
     private final Thread tx,rx;
-    private volatile boolean capture;
 
     AudioLink(Runnable loss) throws IOException {
         onLoss=loss;
@@ -31,8 +33,8 @@ final class AudioLink implements Closeable {
             byte[] hello={'R','H','I','T','4','8','0','1'};
             out.write(hello);
             for(byte expected:hello)if(in.readByte()!=expected)throw new IOException("Wrong link protocol");
-            for(int i=0;i<8;i++)freeOut.add(new byte[2048]);
-            for(int i=0;i<18;i++)freeIn.add(new byte[1024]);
+            for(int i=0;i<OUTPUT_PACKETS;i++)freeOut.add(new byte[2048]);
+
             tx=new Thread(()->{
                 try {
                     while(connected.get()) {
@@ -43,13 +45,12 @@ final class AudioLink implements Closeable {
             },"RHit-USB-out");
             rx=new Thread(()->{
                 try {
+                    byte[] packet=new byte[2*DesktopCapture.FRAMES];
                     while(connected.get()) {
-                        byte[] data=freeIn.take();
-                        in.readFully(data);
-                        if(!capture)freeIn.offer(data);
-                        else if(!incoming.offer(data)){drops.incrementAndGet();freeIn.offer(data);}
+                        in.readFully(packet);
+                        if(!input.offer(packet))drops.incrementAndGet();
                     }
-                } catch(IOException|InterruptedException ignored) { lost(); }
+                } catch(IOException ignored) { lost(); }
             },"RHit-USB-in");
         } catch(IOException e) {socket.close();throw e;}
     }
@@ -57,29 +58,17 @@ final class AudioLink implements Closeable {
     void output(short[] stereo,int frames) {
         if(!connected.get())return;
         byte[] data=freeOut.poll();
-        if(data==null){drops.incrementAndGet();return;}
+        if(data==null){outputDrops.incrementAndGet();drops.incrementAndGet();return;}
         for(int i=0;i<1024;i++) {
             int sample=i<frames*2?stereo[i]:0;
             data[i*2]=(byte)sample;data[i*2+1]=(byte)(sample>>8);
         }
         outgoing.offer(data);
     }
-    void capture(boolean value) {
-        capture=false;
-        byte[] data;
-        while((data=incoming.poll())!=null)freeIn.offer(data);
-        capture=value;
-    }
-    int read(short[] pcm)throws InterruptedException {
-        byte[] bytes=incoming.poll(500,TimeUnit.MILLISECONDS);
-        if(bytes==null)return connected.get()?0:-1;
-        for(int i=0;i<512;i++)pcm[i]=(short)((bytes[2*i]&255)|(bytes[2*i+1]<<8));
-        freeIn.offer(bytes);
-        return 512;
-    }
     private void lost() {if(closeOnce())onLoss.run();}
     private boolean closeOnce() {
-        if(!connected.getAndSet(false))return false;
+        if(closed.getAndSet(true))return false;
+        connected.set(false);input.disconnect();
         try{socket.shutdownInput();}catch(IOException ignored){}
         try{socket.shutdownOutput();}catch(IOException ignored){}
         try{socket.close();}catch(IOException ignored){}
