@@ -7,8 +7,8 @@ The optional companion exposes two playback channels and one recording channel o
 1. Use a computer you trust. Enable Android USB debugging, authorize this computer and check that only the intended device is selected by `adb devices`. For multiple devices set `ANDROID_SERIAL` explicitly.
 2. Install a C++17 compiler, the JACK development package, adb and a running 48 kHz JACK server or PipeWire with JACK compatibility. On Debian the JACK headers come from `libjack-jackd2-dev` and `pw-jack` from `pipewire-jack`.
 3. Run `bridge/run.sh` for JACK or `bridge/run.sh pipewire` for PipeWire. Wait for the ready message.
-4. In the R.Hit menu select **JACK / PipeWire** and connect. The current mix, including backing tracks, goes to `RHit:mix_L` and `RHit:mix_R`. Use your desktop patchbay to connect them. Do not route speakers into a live microphone.
-5. To record from the desktop, route a single source to `RHit:record` and activate the desktop input switch in R.Hit. Otherwise recording still uses the phone microphone. The bridge does not send the live microphone to the computer.
+4. Choose **More → USB · JACK / PipeWire** in the native editor or **JACK / PipeWire** in the WebView menu. Review the sharing notice and connect. The current mix, including backing tracks, goes to `RHit:mix_L` and `RHit:mix_R`. Use your desktop patchbay to connect them. Do not route speakers into a live microphone.
+5. To record from the desktop, route a single source to `RHit:record` and choose **Desktop** in the native recording source panel or enable the desktop input switch in WebView. Otherwise recording still uses the phone microphone. The bridge does not send the live microphone to the computer.
 6. Disconnect in R.Hit or leave the foreground. The helper handles one connection and exits. Run it again to reconnect. If the terminal was killed abruptly, remove its mapping with `adb reverse --remove localabstract:rhit.audio`. Revoke USB debugging access when done.
 
 ## Transport and limitations
@@ -46,4 +46,8 @@ The instrumentation offers 512-frame buffers through AudioLink at 16 ms interval
 
 ### Test an interrupted USB take
 
-Run `python3 tests/usb_packets.py` with the same disposable emulator, without a running companion or an existing adb reverse route. The local fixture sends silence until R.Hit has written the first block, then sends 160 deterministic packets followed by half a packet and closes the stream. The test checks every complete PCM sample, the length, placement, separate Arabic recovery project, original revision and pending journal. It removes its temporary mapping and repeats the offline checks.
+Run `python3 tests/usb_packets.py` with the same disposable emulator, without a running companion or an existing adb reverse route. The test opens the native connection panel, cancels and reopens it, connects, checks the default microphone source, switches inputs and presses **Record USB**. The local fixture sends silence until R.Hit has written the first block, then sends 160 deterministic packets followed by half a packet and closes the stream. The test checks every complete PCM sample, the length, placement, separate Arabic recovery project, original revision and pending journal. It also presses Record again after the disconnect to verify that the native editor keeps the microphone off until the user chooses it. It removes its temporary mapping and repeats the offline checks.
+
+### Check what happens when the app leaves the foreground
+
+On an unlocked disposable emulator with the current APK installed and no existing reverse mappings, run `python3 tests/usb_lifecycle.py`. The test restarts R.Hit, uses Android UI Automator to locate the on-screen controls, and taps Connect and Desktop. A local test source sends silence to keep the idle connection open. The test presses Home and checks for a closed socket and no outgoing mix data. It returns to the same activity, chooses the microphone explicitly, waits two seconds for unexpected connections and removes its mapping. This check covers an idle link. The packet test above covers interruption during a take.

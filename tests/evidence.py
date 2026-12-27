@@ -62,7 +62,7 @@ require('Backup and cleartext disabled' in package and 'Comparison APK signing c
         'Missing manifest and signing checks')
 cert = re.search(r'^Signing certificate SHA-256 ([a-f0-9]{64})$', package, re.MULTILINE)
 require(cert and cert[1] in (root/'docs/ENGINE.md').read_text(), 'Update the signing certificate')
-require('96 takes, 90974 slots, 4885 forced overflow slots, all samples verified' in log('desktop-bursts'),
+require('96 takes, 90974 slots, 4885 forced overflow slots, all samples verified' in log('host'),
         'Missing randomized desktop burst checks')
 host = log('host')
 with ZipFile(apk) as archive:
@@ -101,14 +101,15 @@ require('identical mix, shared takes, trim and timing warnings' in host,
 require(log('bridge').count('Stereo to mono graph loopback pass') == 2, 'Missing desktop check')
 print('R.Hit', version, sha)
 full = android('android-11', 11, '')
-older = log('android-8')
-require(sha in older and offline in older and 'FAIL java.io.IOException: WebView unavailable, Android editor active' in older
-        and 'Current WebView package is null' in log('android-8-provider'), 'Missing Android 8 WebView diagnosis')
-print('Android 8 WebView unavailable. Checking native recovery separately.')
-for suffix in ('first', 'second'):
-    attempt = log(f'android-15-install-{suffix}')
-    require(sha in attempt and 'failed to install dist/R.Hit.apk' in attempt and 'Broken pipe' in attempt,
-            'Missing initial Android 15 installation failure')
+lifecycle = android('android-11-lifecycle', 11, 'USB LIFECYCLE ')
+for phrase in ['Installed application matches dist/R.Hit.apk',
+               'Visible controls selected Desktop from the microphone default',
+               'Home closed the idle connection. No outgoing audio observed',
+               'Explicit switch to microphone after resume. No automatic reconnection']:
+    require(phrase in lifecycle, 'Incomplete Android connection lifecycle test')
+require('MissingWebViewPackageException' in log('android-8-renderer') and
+        'SIGTRAP' in log('android-15-renderer') and 'Renderer lost' in log('android-15-renderer'),
+        'Missing provider diagnostic evidence')
 switch = android('android-11-switch', 11, 'SWITCH ')
 require('session, MIDI and history preserved' in switch and 'channel edit survives reload, undo and redo' in switch,
         'Missing cross-editor revision check')
@@ -170,7 +171,9 @@ for release in (8, 11, 15):
     for phrase in ['Installed application matches dist/R.Hit.apk',
                    'Sent 160 complete packets and 512 bytes of an unfinished packet',
                    '81920 exact samples. Partial packet excluded',
-                   'Separate Arabic recovery project at 1.25 s. Original revision 1, no pending capture, zero drops']:
+                   'Native USB buttons: cancel, connect, microphone default and source selection passed',
+                   'USB loss blocked recording until explicit microphone selection',
+                   'Separate Arabic recovery project at 0 s. Original revision 1, no pending capture, zero drops']:
         require(phrase in packets, f'Missing desktop interruption check: {phrase}')
 if (folder/'android-11-overdub-first.txt').is_file():
     require(sha in log('android-11-overdub-first'), 'Incorrect initial overdub digest')

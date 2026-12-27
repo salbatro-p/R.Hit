@@ -1,0 +1,14 @@
+12-27 12:16:58.595  5603  5603 W RHit    : Using Android editor after renderer failure
+12-27 12:17:41.186  5731  5731 W RHit    : Using Android editor after renderer failure
+12-27 12:19:06.233  5890  5890 W RHit    : Using Android editor after renderer failure
+12-27 12:20:18.734  6001  6001 W RHit    : Using Android editor after renderer failure
+12-27 12:21:21.726  6138  6138 W RHit    : Using Android editor after renderer failure
+12-27 12:21:47.653  6197  6197 W RHit    : Using Android editor after renderer failure
+12-27 12:22:01.115  6239  6239 W RHit    : Using Android editor after renderer failure
+12-27 12:22:28.524  6339  6339 W RHit    : Using Android editor after renderer failure
+12-27 12:23:01.904  6378  6406 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 12:23:02.289  6339  6339 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (6378) crash detected (code 5).
+12-27 12:23:02.321  6339  6339 W RHit    : Renderer lost. Opening Android editor
+12-27 12:23:02.474  6339  6339 W RHit    : Using Android editor after renderer failure
+12-27 12:23:26.225  6511  6511 W RHit    : Using Android editor after renderer failure
+12-27 12:23:29.098  6511  6511 W RHit    : Using Android editor after renderer failure

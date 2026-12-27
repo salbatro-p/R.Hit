@@ -1,0 +1,3 @@
+Java fallback sessions=2 frames=100834 differing samples=0 max PCM error=0
+Sanitized native sessions=36 frames=1771228 differing samples=0 max PCM error=0
+64 lanes, 1024 simultaneous voices, 88392 stereo frames, 64-bit seeks, zero C++ new calls during rendering

@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.9.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.10.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -15,9 +15,13 @@
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
 
-## تسجيل صوت الحاسوب في 0.9.0
+## تسجيل صوت الحاسوب في 0.10.0
 
-من قائمة محرّر WebView افتح **JACK / PipeWire** لتوصيل [أداة لينكس](bridge/README.md) عبر USB، ثم فعّل التسجيل من الحاسوب. يعمل هذا المسار في وضع الطيران. للتسجيل من ميكروفون الهاتف اترك الاتصال بالحاسوب مغلقاً.
+يعمل التسجيل من الحاسوب عبر USB في محرّر أندرويد ومحرّر WebView، حتى في وضع الطيران. [شاشة الاتصال](docs/images/native-usb.png) · [عندما يتعذر الاتصال](docs/images/native-usb-unavailable.png)
+
+1. شغّل [أداة لينكس](bridge/README.md) على حاسوب موثوق. في محرّر أندرويد افتح **المزيد ← USB · JACK / PipeWire** أو اضغط زر USB أسفل المسارات. في محرّر WebView افتح **JACK / PipeWire** من القائمة.
+2. راجع تنبيه مشاركة المزيج ثم اضغط **اتصال**. يُرسل التطبيق المزيج الستيريو أثناء التشغيل. يظل الميكروفون على الهاتف.
+3. في محرّر أندرويد اختر **الحاسوب** في بطاقة مصدر التسجيل. وصّل الصوت المطلوب بمنفذ `RHit:record` الأحادي ثم اضغط **تسجيل USB**. إن انقطع الاتصال، أعد التوصيل أو اختر **استعمل الميكروفون** قبل تسجيل مقطع جديد.
 
 عند الإيقاف يحفظ التطبيق كل كتل الصوت الكاملة التي استلمها حتى تلك اللحظة. إذا امتلأت ذاكرة الإدخال، يضع التطبيق صمتاً بطول الصوت المفقود ليبقى التوقيت صحيحاً. افتح المقطع لمراجعة موضع أول فجوة في التسجيل الأصلي والمدة الإجمالية للصمت المُضاف. إذا انقطع الاتصال أثناء التسجيل، ابحث في المشاريع عن **تسجيل مستعاد**.
 
@@ -64,7 +68,7 @@
 
 في المحرّرين، إذا كان المزج أبطأ من المطلوب قبل بدء التشغيل، يمكن للتطبيق تجهيز الصوت أولاً. يعمل التجهيز التلقائي عندما يتبقى حتى 30 ثانية من موضع التشغيل إلى النهاية، مع إيقاف الحلقة والمرافقة والاتصال بالحاسوب. يحتفظ التطبيق بالنقر إن كان مفعّلاً. قد تنتظر قليلاً قبل سماع الصوت. أوقف الاستماع لتعديل المزيج. لا يزيل هذا الخيار تأخير التسجيل الحي. راجع [القياسات وحدود الاختبار](docs/ENGINE.md#evidence).
 
-يتيح محرر WebView أيضاً عرض المدرّج الموسيقي والطيف الحي وترتيب الشرائح يدوياً والربط مع لينكس وخيار **المزج الحي دائماً**. في اختبار أندرويد 15 تعطل WebView عند فتحه مجدداً، وعمل محرر أندرويد دون اتصال.
+يتيح محرر WebView أيضاً عرض المدرّج الموسيقي والطيف الحي وترتيب الشرائح يدوياً وخيار **المزج الحي دائماً**. في اختبار أندرويد 15 تعطل WebView عند فتحه مجدداً، وعمل محرر أندرويد دون اتصال.
 
 ## تصحيح النغمات في 0.3.1
 
@@ -106,9 +110,11 @@
 
 ## Build and test
 
-The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
+The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView, including its USB controls. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order and forced live mode.
 
-**Desktop input in 0.9.0** starts from the WebView menu and uses a bounded queue for complete USB packets. Stop drains received packets to the file. If the queue overflows, the clip shows the first gap in the source recording and the total duration replaced by silence. A disconnected capture with saved audio appears as a separate recovery project. The [USB guide](bridge/README.md) covers setup and what the counters measure. Recording on the phone works without the companion.
+**Desktop input in 0.10.0** works in both editors. [View the Android connection panel](docs/images/native-usb.png) or [the message when the bridge is unavailable](docs/images/native-usb-unavailable.png). In the native editor open **More → USB · JACK / PipeWire**, review what the connection shares and choose **Connect**. The microphone remains selected. Patch a mono source into `RHit:record` on Linux, select **Desktop**, then tap **Record USB**. During an interrupted desktop session the native editor blocks recording until you reconnect or explicitly choose **Use microphone**. You can also start routing from the WebView menu.
+
+The input uses a bounded queue for complete USB packets. Stop drains received packets to the file. If the queue overflows, the clip shows the first gap in the source recording and the total duration replaced by silence. A disconnected capture with saved audio appears as a separate recovery project. The [USB guide](bridge/README.md) covers setup and what the counters measure. Recording on the phone works without the companion.
 
 **Live playback in 0.8.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. On two Android 15 emulator images, WebView crashed and R.Hit reopened the saved recording in the native editor. [Offline recovery tests](docs/ENGINE.md#webview-and-project-recovery) verified every byte of the recording after undo and redo.
 
@@ -138,7 +144,7 @@ adb shell am start -n p.rhit/.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. The script reads existing evidence. To generate fresh results, use the suites below.
+Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects 11 altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
 
 To compare the signing certificate with a previous build, run `RHIT_COMPARE_APK=/path/to/previous.apk tests/package.sh`. For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/probe.sh` to test delay estimation against 184 simulated microphone responses. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
@@ -168,7 +174,7 @@ tests/runtime.sh  # separate ART test without launching the Activity
 
 Run `tests/provider.sh` on a disposable offline emulator to check the system WebView independently. It installs and removes a separate test APK that has no permissions and displays one static page. The test fails if the page cannot render. [Provider comparison and project recovery](docs/ENGINE.md#webview-and-project-recovery).
 
-Run `python3 tests/usb_packets.py` on an isolated offline emulator to verify the saved samples after a partial USB packet and connection loss. For a recording through the Linux audio graph, see [the Android JACK and PipeWire test](bridge/README.md#verify-an-android-recording-through-the-desktop-graph). This test uses a temporary local adb connection to the companion.
+Run `python3 tests/usb_packets.py` on an isolated offline emulator to verify the saved samples after a partial USB packet and connection loss. Use [the Home-button test](bridge/README.md#check-what-happens-when-the-app-leaves-the-foreground) to check disconnection on leaving the app. For a recording through the Linux audio graph, see [the Android JACK and PipeWire test](bridge/README.md#verify-an-android-recording-through-the-desktop-graph). This test uses a temporary local adb connection to the companion.
 
 ## Source and licenses
 

@@ -1,0 +1,24 @@
+dist/R.Hit.apk: OK
+263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61  dist/R.Hit.apk
+8.0.0
+x86
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+96 Android blocks with click and seek, max PCM error=0 referenceNs=1975508260 nativeNs=657184170
+Unedited demo native=true blocks=938 late=268 totalRenderNs=8892585190 worstNs=63265360 queue=12288 underruns=16 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=96 totalRenderNs=6039065960 worstNs=34137450 queue=7789 underruns=4 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+RHIT LIVE PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

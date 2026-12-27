@@ -1,0 +1,31 @@
+dist/R.Hit.apk: OK
+263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 17.7 MB/s (12267923 bytes in 0.660s)
+Performing Push Install
+Success
+test.apk: 1 file pushed, 0 skipped. 108.8 MB/s (41387 bytes in 0.000s)
+Performing Push Install
+Success
+Installed application matches dist/R.Hit.apk
+Native USB buttons: cancel, connect, microphone default and source selection passed
+Sent 160 complete packets and 512 bytes of an unfinished packet
+USB loss blocked recording until explicit microphone selection
+Received 1024 silent frames then 81920 exact samples. Partial packet excluded
+Separate Arabic recovery project at 0 s. Original revision 1, no pending capture, zero drops
+RHIT PACKET INPUT PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

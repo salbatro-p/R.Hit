@@ -1,0 +1,50 @@
+dist/R.Hit.apk: OK
+263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 6.1 MB/s (12267923 bytes in 1.929s)
+Performing Push Install
+Success
+test.apk: 1 file pushed, 0 skipped. 102.8 MB/s (41387 bytes in 0.000s)
+Performing Push Install
+Success
+Loaded WebView after 14306 ms from Activity start
+Network loads blocked, packaged editor, language switch and licenses pass
+Native plugin rack and ARA2 pass
+Permission denial and picker cancellation callbacks pass
+Editing, history and PDF ok
+Live (tracks, underruns, buffer, slowest ns, prepared) "[4,206,12288,162629140,false]" frames=480000 static=false
+WebView demo native=true blocks=938 late=661 totalRenderNs=16933506300 worstNs=162629140 queue=12288 underruns=206 swaps=0 position=480000
+Prepared (tracks, underruns, buffer, slowest ns, prepared) "[4,0,480000,189961460,true]" frames=480000 static=true
+Live diagnostics and prepared display pass
+AudioRecord captured frames=373248
+AI notes [[0.13653333333333334,69,6.007466666666667,0.75],[0,76,6.4,0.75]] corrected bytes=96000
+Correction spectrum (446, 659 Hz input) [440.01594565389547, 659.2451856583575]
+Android wav export 192044
+Import, spectral cleaning, ARA2 UI, clip split and saved project reload pass
+Android loop export 192044
+Android multi export 384068
+Android stems export 273263
+Android midi export 383
+Android pdf export 190439
+Android project export 88471
+Project archive, reused takes and fresh SQLite identity pass
+Android mastering {"lufs":-14.697212927005172,"peak":-3.2107029780208935}
+Quick recorder AudioRecord + SQLite pass, frames=18432
+Quick recorder playback pass, frames=120000
+Quick recorder session WAV bytes=480044 and ZIP bytes=1344
+RHIT PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

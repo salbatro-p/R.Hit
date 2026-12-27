@@ -34,6 +34,7 @@ final class NativeStudio {
     private JSONArray clipboard;
     private double position,length=1.8,velocity=.8;
     private String pending="";
+    private boolean usbPanel,desktopInput;
     private long last;
     volatile JSONObject p;
     private int dp(int n){return Math.round(n*app.getResources().getDisplayMetrics().density);}
@@ -207,6 +208,7 @@ final class NativeStudio {
         transport=button(buttons,"play","",WHITE,BLUE,this::play);
         record=button(buttons,"record","",RED,WHITE,this::record);
         button(buttons,"tempo",p.optInt("bpm")+" BPM",0x33ffffff,WHITE,()->idle(this::tempo));
+        if(usbPanel||app.link!=null)usbControls(body);
         String[] tabs={tr("Tracks","المسارات"),tr("Edit","تحرير"),tr("Mix","مزج"),tr("Export","تصدير")};
         for(int i=0;i<tabs.length;i++){
             final int page=i;
@@ -222,6 +224,38 @@ final class NativeStudio {
             case 3:master(body);break;
         }
         update();scroll.post(()->scroll.scrollTo(0,y));
+    }
+    private void usbControls(LinearLayout body){
+        LinearLayout box=card(body);
+        label(box,"USB  ·  JACK / PipeWire",16,INK,0);
+        if(app.link==null){
+            if(desktopInput)label(box,tr("USB disconnected. Choose an input before recording again.",
+                "انقطع USB. اختر مصدر الصوت قبل بدء تسجيل جديد."),14,RED,5);
+            label(box,tr("Start bridge/run.sh on a trusted Linux computer with USB debugging. Playback sends the stereo mix until you disconnect or leave R.Hit. The microphone stays on this device.",
+                "شغّل bridge/run.sh على حاسوب لينكس موثوق مع تصحيح USB. ينتقل المزيج الستيريو عند التشغيل حتى تفصل الاتصال أو تغادر التطبيق. يبقى صوت الميكروفون على الهاتف."),14,GRAY,6);
+            LinearLayout actions=row(box,10);
+            btn(actions,"usbCancel",desktopInput?tr("Use microphone","استعمل الميكروفون"):tr("Cancel","إلغاء"),()->{
+                usbPanel=false;desktopInput=false;draw(false);
+            });
+            button(actions,"usbConnect",tr("Connect","اتصال"),BLUE,WHITE,()->idle(()->run("connect",new JSONObject())));
+            return;
+        }
+        label(box,tr("Recording source","مصدر التسجيل"),14,GRAY,5);
+        LinearLayout sources=row(box,8);
+        for(int i=0;i<2;i++){
+            boolean desktop=i==1,selected=desktopInput==desktop;
+            String text=desktop?tr("Desktop","الحاسوب"):tr("Microphone","الميكروفون");
+            button(sources,desktop?"usbDesktop":"usbMic",(selected?"✓  ":"")+text,
+                selected?BLUE:PALE,selected?WHITE:BLUE,()->idle(()->{
+                    if(app.link==null)return;
+                    desktopInput=desktop;draw(false);
+                })).setSelected(selected);
+        }
+        label(box,desktopInput?tr("Record the mono RHit:record port. Mix output stays live.",
+            "التسجيل من منفذ RHit:record الأحادي. يستمر إرسال المزيج مباشرة."):
+            tr("Mix output connected. Recording uses the device microphone.",
+            "إرسال المزيج متصل. التسجيل من ميكروفون الهاتف."),13,GRAY,7);
+        btn(row(box,7),"usbDisconnect",tr("Disconnect USB","فصل USB"),()->{desktopInput=false;app.unlink();});
     }
     private void tick(){
         if(app.nativeStudio!=this||app.isDestroyed())return;
@@ -243,7 +277,7 @@ final class NativeStudio {
         long cs=running()?last/480:(long)(position*100);
         timer.setText(fmt("%02d:%02d.%02d",cs/6000,cs/100%60,cs%100));
         transport.setText(running()?tr("Stop","إيقاف"):tr("Play","تشغيل"));
-        record.setText(app.preparingBacking?tr("Cancel","إلغاء"):app.recording?tr("Save","حفظ"):tr("Record","تسجيل"));
+        record.setText(app.preparingBacking?tr("Cancel","إلغاء"):app.recording?tr("Save","حفظ"):desktopInput?tr("Record USB","تسجيل USB"):tr("Record","تسجيل"));
         level.setProgress(running()?(int)(100*app.level):0);
         for(TrackView s:strips){s.cursor=running()?last/48000.:position;s.invalidate();}
     }
@@ -264,7 +298,11 @@ final class NativeStudio {
         if(locked())return;
         if(position>=duration())position=0;
         JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("prepareBacking",prepareBacking).put("monitor",monitor).put("ar",ar);
-        request.put("captureOffset",backing?bridge.advance(0)/1000.:0);
+        if(desktopInput&&app.link==null){
+            message(tr("Reconnect USB before recording","أعد توصيل USB قبل التسجيل"));return;
+        }
+        request.put("usb",desktopInput);
+        request.put("captureOffset",backing&&!desktopInput?bridge.advance(0)/1000.:0);
         last=(long)(position*48000);run("record",request);
     }
     private void run(String what,JSONObject data){
@@ -275,6 +313,16 @@ final class NativeStudio {
     }
     void receive(String event,Object data){
         attempt(()->{
+            if(event.equals("linked")||event.equals("disconnected")||event.equals("linkFailed")){
+                // Losing the link during a take must not clear its pending save.
+                if(pending.equals("connect")){waiting=false;pending="";}
+                // Keep an interrupted desktop input armed until the user reconnects
+                // or explicitly switches back. Record must not open the microphone.
+                usbPanel=app.link==null&&(desktopInput||event.equals("linkFailed"));
+                if(event.equals("linkFailed"))message(tr("USB unavailable. Check the desktop bridge.","USB غير متاح. تحقق من اتصال الحاسوب."));
+                if(event.equals("disconnected"))message(tr("USB disconnected · dropped blocks ","فُصل USB · الكتل المفقودة ")+data);
+                draw(false);return;
+            }
             String kind=pending;
             waiting=starting=stopping=false;pending="";
             switch(event){
@@ -285,7 +333,8 @@ final class NativeStudio {
                 case "committed":
                     load((String)data,0);index=tracks().length()-1;
                     position=track().optDouble("at");tab=0;
-                    if(track().optBoolean("checkTiming"))message(tr("Check take timing before mixing.","راجع توقيت التسجيل قبل المزج."));
+                    if(track().optLong("desktopMissing")>0)message(tr("USB audio was lost. Check the gaps in this take.","فُقد جزء من صوت USB. راجع الفجوات في التسجيل."));
+                    else if(track().optBoolean("checkTiming"))message(tr("Check take timing before mixing.","راجع توقيت التسجيل قبل المزج."));
                     else if(track().optLong("fullScale")>0)message(tr("Input reached full scale. Check the take.","بلغ الإدخال الحد الأقصى. راجع التسجيل."));
                     break;
                 case "stopped":
@@ -343,7 +392,7 @@ final class NativeStudio {
     }
     private void options(){
         menu("R.Hit",new String[]{tr("Audio settings","إعدادات الصوت"),tr("Quick recorder","التسجيل السريع"),
-            tr("WebView editor","محرر WebView"),tr("العربية","English"),tr("Open-source notices","المصادر والتراخيص")},i->{
+            tr("WebView editor","محرر WebView"),tr("العربية","English"),tr("Open-source notices","المصادر والتراخيص"),"USB · JACK / PipeWire"},i->{
             switch(i){
                 case 0:
                     String stats=app.lastMixTracks==0?"":fmt("%d  ·  %s  %d",app.lastMixTracks,
@@ -352,8 +401,9 @@ final class NativeStudio {
                         tr("Off","إيقاف"),tr("Dry · wired only","أصلي · سماعات سلكية"),tr("Live mono tune · wired only","ضبط نغمة مباشر · سماعات سلكية")},m->monitor=m);
                     break;
                 case 1:app.openRecorder(false);break;
-                case 2:app.openEditor();break;
+                case 2:app.unlink();app.openEditor();break;
                 case 3:ar=!ar;app.getPreferences(0).edit().putBoolean("nativeArabic",ar).apply();draw(true);break;
+                case 5:usbPanel=true;draw(true);break;
                 case 4:
                     String[] files=app.getAssets().list("licenses");
                     menu(tr("Licenses","التراخيص"),files,j->{
@@ -417,7 +467,12 @@ final class NativeStudio {
         button(config,"backing",(backing?"✓  ":"")+tr("Play backing while recording","تشغيل المرافقة عند التسجيل"),WHITE,BLUE,()->idle(()->{
             backing=!backing;draw(false);
         }));
-        if(backing){
+        if(app.link==null&&!usbPanel)
+            btn(row(body,8),"usbOpen","USB · JACK / PipeWire",()->{usbPanel=true;draw(true);});
+        if(backing&&app.link!=null){
+            label(body,tr("USB uses live backing. Disconnect to prepare a backing track.",
+                "المرافقة مباشرة مع USB. افصل الاتصال لتجهيزها مسبقاً."),13,GRAY,6);
+        }else if(backing){
             button(row(body,8),"prepareBacking",(prepareBacking?"✓  ":"")+tr("Prepare backing first","تجهيز المرافقة أولاً"),
                 WHITE,BLUE,()->idle(()->{prepareBacking=!prepareBacking;draw(false);}));
             btn(row(body,8),"delay",tr("Overdub timing","توقيت المرافقة")+"  ·  "+bridge.advance(0)+" ms",

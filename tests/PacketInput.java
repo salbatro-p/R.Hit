@@ -31,14 +31,35 @@ public final class PacketInput extends Smoke {
         String id=p.getString("id");
         studio.library.save(p.toString());
         Studio.Bridge bridge=studio.new Bridge();
-        mainThread(()->bridge.run("connect","{}"));
+        mainThread(()->{
+            studio.openNative(false);
+            studio.nativeStudio.ar=true;
+            studio.nativeStudio.draw(true);
+        });
+        press("usbOpen");
+        press("usbCancel");
+        if(studio.link!=null)throw new IOException("Cancel unexpectedly connected");
+        press("usbOpen");
+        press("usbConnect");
+        settled();
         try{
             long deadline=SystemClock.elapsedRealtime()+45000;
             while(studio.link==null && SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(30);
             AudioLink link=studio.link;
             if(link==null)throw new IOException("Missing USB link");
-            String request=p.put("usb",true).put("sec",1.25).put("ar",true).toString();
-            mainThread(()->bridge.run("record",request));
+            mainThread(()->{
+                if(!studio.nativeStudio.root.findViewWithTag("usbMic").isSelected())
+                    throw new IOException("Unexpected USB input on connect");
+            });
+            press("usbDesktop");
+            press("usbMic");
+            press("usbDesktop");
+            mainThread(()->{
+                if(!studio.nativeStudio.root.findViewWithTag("usbDesktop").isSelected())
+                    throw new IOException("Desktop input unavailable");
+            });
+            progress("Native USB buttons: cancel, connect, microphone default and source selection passed");
+            press("record");
             while(studio.recording && studio.inputMeter.frames<512 && SystemClock.elapsedRealtime()<deadline)
                 SystemClock.sleep(20);
             if(!studio.recording || studio.inputMeter.frames<512)throw new IOException("No initial silent packet");
@@ -47,6 +68,24 @@ public final class PacketInput extends Smoke {
             trigger[0]=1937;
             link.output(trigger,512);
             awaitJob();
+            long until=SystemClock.elapsedRealtime()+30000;
+            while(SystemClock.elapsedRealtime()<until){
+                boolean[] restored={false};
+                mainThread(()->restored[0]=studio.link==null&&!id.equals(studio.nativeStudio.p.getString("id"))
+                    &&studio.nativeStudio.root.findViewWithTag("usbCancel")!=null);
+                if(restored[0])break;
+                SystemClock.sleep(80);
+            }
+            InputMeter completed=studio.inputMeter;
+            press("record");
+            if(studio.recording||studio.busy||studio.inputMeter!=completed)
+                throw new IOException("Microphone activated after USB loss");
+            press("usbCancel");
+            mainThread(()->{
+                if(studio.link!=null||studio.nativeStudio.root.findViewWithTag("usbOpen")==null)
+                    throw new IOException("USB source still armed after choosing microphone");
+            });
+            progress("USB loss blocked recording until explicit microphone selection");
             if(studio.recording||studio.library.head(id)!=1||!studio.journal.pending().isEmpty())
                 throw new IOException("Original project changed or recovery incomplete");
             String recovered=new JSONArray(studio.library.list()).getJSONArray(0).getString(0);
@@ -57,7 +96,7 @@ public final class PacketInput extends Smoke {
             File file=Engine.audio(studio.getFilesDir(),clip.getString("file"));
             int payload=160*512;
             long size=clip.getLong("frames"), prefix=size-payload;
-            if(prefix<512 || prefix%512!=0 || file.length()!=2*size || clip.getDouble("at")!=1.25 ||
+            if(prefix<512 || prefix%512!=0 || file.length()!=2*size || clip.getDouble("at")!=0 ||
                clip.getLong("desktopBlocks")*512!=size || clip.getLong("desktopMissing")!=0 ||
                link.drops.get()!=0 || size!=studio.inputMeter.frames)
                 throw new IOException("Packet count, drop or timing mismatch, frames="+size);
@@ -68,7 +107,7 @@ public final class PacketInput extends Smoke {
                 if(expected!=sample)throw new IOException("Wrong PCM sample at "+i);
             }
             progress("Received "+prefix+" silent frames then "+payload+" exact samples. Partial packet excluded");
-            progress("Separate Arabic recovery project at 1.25 s. Original revision 1, no pending capture, zero drops");
+            progress("Separate Arabic recovery project at 0 s. Original revision 1, no pending capture, zero drops");
         }finally{
             bridge.run("stop","{}");
             mainThread(studio::unlink);

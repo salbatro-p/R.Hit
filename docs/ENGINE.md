@@ -1,4 +1,4 @@
-# Engineering and verification · 0.9.0
+# Engineering and verification · 0.10.0
 
 ## Data flow
 
@@ -21,7 +21,7 @@ The local capture and mixing path never opens a desktop connection automatically
 
 Choose **Android editor** in the WebView menu or **More → WebView editor** on Android. Both load the most recently opened version from the same SQLite library. They share the audio engine, PCM sources and export code. A successful WebView launch clears the recovery preference. If Android reports a renderer loss, the activity stops transport, disconnects the optional bridge, discards the WebView and starts the native editor. If that editor also fails to initialize, Quick recorder is available as a last resort. Unsaved controls and transient playback state are not restored.
 
-The [native editor](images/native-android15.png) uses Android views. It supports recording, waveform navigation, clip editing, denoising, rhythm and pitch entry, local pitch analysis, lyrics, mixer controls, automation, bundled effects, level matching and all seven outputs. It locks edits during transport. The interactive staff, live spectrum, desktop link, live mix override and custom slice ordering still use WebView. The native editor offers preset slice sequences. Both localized demo projects are generated from the same original patterns during the build.
+The [native editor](images/native-android15.png) uses Android views. It supports recording, waveform navigation, clip editing, denoising, rhythm and pitch entry, local pitch analysis, lyrics, mixer controls, automation, bundled effects, level matching and all seven outputs. It locks edits during transport. The interactive staff, live spectrum, live mix override and custom slice ordering still use WebView. The native editor offers preset slice sequences. Both localized demo projects are generated from the same original patterns during the build.
 
 ## Recording recovery
 
@@ -55,7 +55,7 @@ The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized 
 
 [Host cases](../tests/TimingTest.java) cover exact sample positions, reversed polarity, gain changes, noise, secondary reflections and small timing variation. The rejection cases include silent input, clipping, a missing burst, excessive variation, ambiguous reflections, offsets outside the supported range and a short capture. The same test verifies the 24-band display and the warning logic.
 
-A separate [channel simulation](verification/0.9.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
+A separate [channel simulation](verification/0.10.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
 
 During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
@@ -63,7 +63,72 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 ## Evidence
 
-[Signed 0.9.0 test APK](../dist/R.Hit.apk) · [Build and package checks](verification/0.9.0/package.txt) · [Host verification](verification/0.9.0/host.txt) · [Earlier 0.8.0 report](https://github.com/salbatro-p/R.Hit/blob/b079c18/docs/ENGINE.md)
+[Download the 0.10.0 test APK](../dist/R.Hit.apk) · [Package verification](verification/0.10.0/package.txt) · [Installed copies](verification/0.10.0/installed.txt) · [Host results](verification/0.10.0/host.txt)
+
+Version 0.10.0 has version code 12 and contains 12,267,923 bytes. Its test signing certificate matches 0.9.0. All 55 uncompressed APK entries matched a clean rebuild from an empty dependency cache. The APK requests only microphone permission. Static checks cover 24 native libraries across four ABIs. The emulator checks below cover x86 and x86_64. All three installed applications matched the signed distribution byte for byte.
+
+* APK SHA-256 `263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61`
+* Test certificate SHA-256 `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`
+
+### Desktop recording from the native editor
+
+Desktop recording now works through native controls even if Android cannot start WebView. Connect from **More → USB · JACK / PipeWire**. The app explains which audio leaves the phone. Connecting keeps the microphone selected until the user chooses **Desktop**. Leaving the foreground stops routing. A connection that finishes opening after the user has left the app is discarded. After unexpected link loss with desktop input selected, recording stays blocked until the user chooses a source.
+
+[PacketInput](../tests/PacketInput.java) opens and cancels the panel, connects, checks the default input, selects Desktop, switches back to Microphone, selects Desktop again and presses Record. The [fixture](../tests/usb_packets.py) sends silence until the first audio write, then 160 identifiable full packets and half a packet. It closes the connection. The test compares every stored sample and verifies that a second press of Record cannot start a microphone take before the user selects the microphone.
+
+| Android | Silent prefix in frames | Verified test samples | Unfinished packet | Recovery |
+| --- | ---: | ---: | --- | --- |
+| [8](verification/0.10.0/android-8-packets.txt) | 1,024 | 81,920 | Excluded | Separate project, original revision unchanged |
+| [11](verification/0.10.0/android-11-packets.txt) | 512 | 81,920 | Excluded | Separate project, original revision unchanged |
+| [15](verification/0.10.0/android-15-packets.txt) | 1,024 | 81,920 | Excluded | Separate project, original revision unchanged |
+
+The prefix length varies with scheduling. In each run the app saved the take in an Arabic recovery project at the start of the timeline. The journal was empty and the app reported zero lost blocks. The test uses Android view clicks and a loopback fixture through adb reverse. It does not exercise a physical USB cable.
+
+A separate [Android 11 test](verification/0.10.0/android-11-lifecycle.txt) tapped the visible controls through [UI Automator](../tests/usb_lifecycle.py). The [first attempt](verification/0.10.0/android-11-lifecycle-first.txt) could not find More. [System UI was unresponsive](images/system-ui-dialog.png) and the XML dump to the terminal contained no hierarchy. We chose Wait in the system dialog and changed the test to use a temporary XML file. On the same installed APK, pressing Home closed the idle connection without sending audio. Returning to R.Hit required an explicit microphone choice. No reconnection occurred during the two-second observation.
+
+### Routing through the Linux audio graph
+
+[Standalone Linux loopbacks](verification/0.10.0/bridge.txt) and the [Android graph probes](../bridge/README.md#verify-an-android-recording-through-the-desktop-graph) run separately. The graph probes set the start position to 250 ms through the recording command. They check returned left-channel markers, silence between probes, duration, undo and redo. JACK issued a host memory locking warning.
+
+| Graph on Android 11 | Saved frames | Markers | Peak queued packets | Android drops | Companion overflows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [JACK](verification/0.10.0/android-11-jack.txt) | 97,280 | 712 | 32 | 0 | 0 |
+| [PipeWire](verification/0.10.0/android-11-pipewire.txt) | 98,304 | 768 | 34 | 0 | 0 |
+| [PipeWire repeat](verification/0.10.0/android-11-pipewire-repeat.txt) | 100,352 | 800 | 15 | 0 | 0 |
+
+These are short routing checks with spaced probes. The separate host queue test verified all 90,974 packet slots across 96 takes. It deliberately filled the queue to produce 4,885 lost slots and verified silence at each missing position. The offline layout tests check both languages at five screen sizes with synthetic warning metadata. There is no compensation for independent device clocks or lost data upstream of the phone.
+
+### Android recording and playback
+
+These were software emulators without KVM. They used a virtual microphone and ran in airplane mode with mobile data and Wi-Fi disabled and no default network. Only the separate USB tests added a temporary reverse mapping. All three live mixer checks had zero sample error over 96 blocks with a click and a seek.
+
+| Android | Demo underruns | Live edit underruns | Prepared passage underruns | Recovered microphone frames | Longer overdub warning |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [8](verification/0.10.0/android-8-live.txt) | 16 | 4 | 0 | [92,672](verification/0.10.0/android-8-interruption.txt) | [true](verification/0.10.0/android-8-overdub.txt) |
+| [11](verification/0.10.0/android-11-live.txt) | 207 | 60 | 0 | [275,456](verification/0.10.0/android-11-interruption.txt) | [true](verification/0.10.0/android-11-overdub.txt) |
+| [15](verification/0.10.0/android-15-live.txt) | 436 | 149 | 0 | [164,864](verification/0.10.0/android-15-interruption.txt) | [true](verification/0.10.0/android-15-overdub.txt) |
+
+Forced live playback missed deadlines. The prepared passage played the final 120,000 frames with the metronome. Each interruption test force-stopped the app during a microphone take, compared the recovered file prefix, checked the original project and tested a second launch for duplicate projects. The overdub checks cover delay settings, cancellation, prepared backing, streamed backing and alignment warnings. Each longer take showed unstable timing. The warning makes the variation visible. It does not align those recordings automatically.
+
+[Android 8 native editor](verification/0.10.0/android-8-native.txt) passed recording, denoising, the four plug-in formats, all seven export writers and Quick recorder. On the [WebView handoff](verification/0.10.0/android-8-reopen.txt), the system renderer was unavailable. R.Hit restored 45,568 frames in the native editor with the same project, Arabic lyrics, byte-identical PCM, undo and redo. The [subsequent launch](verification/0.10.0/android-8-recovery.txt) exercised the persisted fallback.
+
+[Android 15 native editor](verification/0.10.0/android-15-native.txt) passed recording, denoising, the four plug-in formats, all seven export writers and Quick recorder. On the [WebView handoff](verification/0.10.0/android-15-reopen.txt), the system renderer was unavailable. R.Hit restored 53,248 frames in the native editor with the same project, Arabic lyrics, byte-identical PCM, undo and redo. The [subsequent launch](verification/0.10.0/android-15-recovery.txt) exercised the persisted fallback.
+
+On [Android 8](verification/0.10.0/android-8-renderer.txt), the WebView service reported a missing provider. On [Android 15](verification/0.10.0/android-15-renderer.txt), the WebView process crashed with SIGTRAP. The recorded pass in each handoff test refers to recovering the saved work in the Android editor. The WebView editor remained unavailable on those two images.
+
+The [Android 11 WebView suite](verification/0.10.0/android-11.txt) captured 373,248 microphone frames. The forced live demo reported 206 underruns and the prepared demo reported zero. This was a separate run from the live editor measurements above. The suite exercised offline assets, recording, pitch correction, playback, diagnostics, editing, document callbacks for seven formats, WAV reimport, project restoration and mastering. [Editor changes](verification/0.10.0/android-11-switch.txt), [saved take reopening](verification/0.10.0/android-11-reopen.txt) and [deliberate renderer loss](verification/0.10.0/android-11-loss.txt) were checked separately.
+
+The [16 KiB Android 15 test](verification/0.10.0/android-15-runtime16.txt) ran the packaged DEX, plug-in rack, mixer and pitch model in a separate ART process. It excludes the Activity, microphone and document UI. The [native stress run](verification/0.10.0/live-memory.txt) covers 36 randomized sessions, two Java fallback sessions and a 1,024-voice sanitizer run. The [delay tests](verification/0.10.0/probe.txt) cover 184 simulations.
+
+The host compared six mixes covering 1,860,521 stereo frames and found zero differing samples. At 48 kHz the 24-track and 64-track tests each missed one of 938 block deadlines. These were measurements on the Linux host. See the [complete comparisons](verification/0.10.0/host.txt).
+
+On the Android 8 emulator, the [connection panel](images/native-usb.png) fit above the playback controls on a 540 × 960 screen. Without a bridge, pressing Connect displayed [a retry message](images/native-usb-unavailable.png) and kept the connection controls available. The [negative tests](../tests/evidence_negative.py) use temporary copies of the saved reports to check that the validator rejects corrupted results.
+
+These tests cannot measure acoustic quality, microphone latency, physical USB or Bluetooth behavior, sustained ARM performance or battery usage. The build is test-signed. The [feature comparison](FEATURES.md) lists remaining differences from the desktop applications.
+
+## Archived measurements for 0.9.0
+
+[Signed 0.9.0 test APK](https://github.com/salbatro-p/R.Hit/raw/5e95edf710825a3fbf2c680426d804b596e49a71/dist/R.Hit.apk) · [Build and package checks](verification/0.9.0/package.txt) · [Host verification](verification/0.9.0/host.txt) · [Earlier 0.8.0 report](https://github.com/salbatro-p/R.Hit/blob/b079c18/docs/ENGINE.md)
 
 Version 0.9.0, version code 11, contains 12,267,923 bytes. The v2 and v3 signatures verify with the same local test certificate as 0.8.0. The package requests microphone permission only. A clean build with an empty dependency cache reproduced all 55 uncompressed entries. That comparison excludes ZIP timestamps and signature blocks. Checks of the 24 native libraries covered four architectures, symbol names against API 26 and 16 KiB alignment for 64-bit libraries.
 
@@ -92,13 +157,13 @@ The previous version reported a combined drop count. We cannot infer which direc
 
 ### What happens if the USB cable is removed
 
-The [interruption test](../tests/usb_packets.py) opens a local socket through a temporary adb reverse mapping on an offline emulator. A silence prefix ends when the app signals that it has written the first packet. The fixture then sends 160 numbered full packets and 512 bytes of one more packet. The [instrumentation](../tests/PacketInput.java) checks the file against the expected value of every sample. It also requires the recording to appear at 1.25 seconds in a separate Arabic recovery project, the original project to stay at revision 1, and the capture journal to be empty.
+The [interruption test](../tests/usb_packets.py) opens a local socket through a temporary adb reverse mapping on an offline emulator. A silence prefix ends when the app signals that it has written the first packet. The fixture then sends 160 numbered full packets and 512 bytes of one more packet. The [instrumentation](https://github.com/salbatro-p/R.Hit/blob/5e95edf710825a3fbf2c680426d804b596e49a71/tests/PacketInput.java) checks the file against the expected value of every sample. It also requires the recording to appear at 1.25 seconds in a separate Arabic recovery project, the original project to stay at revision 1, and the capture journal to be empty.
 
 * [Android 8, x86](verification/0.9.0/android-8-packets.txt) preserved the 512 silent frames followed by all 81,920 test samples.
 * [Android 11, x86_64](verification/0.9.0/android-11-packets.txt) preserved 1,024 silent frames followed by all 81,920 test samples.
 * [Android 15, x86_64](verification/0.9.0/android-15-packets.txt) preserved 2,048 silent frames followed by all 81,920 test samples.
 
-The test drives the recording commands directly. It checks the capture engine, file, project revision and recovery independently of the UI. Starting desktop routing from the app currently requires the WebView menu. A phone restricted to the native editor can open existing USB takes and view gap warnings.
+The test drives the recording commands directly. It checks the capture engine, file, project revision and recovery independently of the UI. In 0.9.0, starting desktop routing from the app required the WebView menu. A phone restricted to the native editor can open existing USB takes and view gap warnings.
 
 ### Minimum Android version
 
@@ -255,7 +320,7 @@ The original two-tone test verified MIDI note identities and sample count. A fre
 
 Version 0.3.1 uses the detected notes to find local peaks, estimates sub-bin frequency from the main lobe of the Hann window and rotates groups of harmonic bins using a smoothed frequency correction. The separate mono tuner now spaces its crossfading delay taps by whole periods of the tracked fundamental to reduce cancellation.
 
-Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.9.0/poly.txt).
+Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.10.0/poly.txt).
 
 | Simultaneous input (Hz) | Measured output (Hz) | Intended equal-tempered notes (Hz) |
 | --- | --- | --- |

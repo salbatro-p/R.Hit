@@ -25,27 +25,38 @@ public final class Studio extends Activity {
     volatile AudioLink link;
     volatile boolean visible;
     @Override protected void onResume(){super.onResume();visible=true;}
+    // The UI thread owns link transitions. A late handshake or loss notification
+    // must never affect a newer session or enable routing after leaving the app.
+    private int linkGeneration;
+    private boolean linking;
     void unlink() {
+        linkGeneration++;
         AudioLink current=link;
-        link=null;
-        if(current!=null) {
-            current.close();
-            send("disconnected",current.drops.get());
-        }
+        boolean pendingConnect=linking;
+        linking=false;link=null;
+        if(current!=null)current.close();
+        if(current!=null||pendingConnect)send("disconnected",current==null?0:current.drops.get());
     }
     void connect() {
+        if(!visible||link!=null||linking){send("linkFailed",null);return;}
+        int generation=++linkGeneration;
+        linking=true;
         jobs.execute(()->{
             try {
-                AudioLink current=new AudioLink(()->runOnUiThread(this::unlink));
+                AudioLink current=new AudioLink(()->runOnUiThread(()->{
+                    if(generation==linkGeneration)unlink();
+                }));
                 runOnUiThread(()->{
-                    if(!visible || link!=null){
-                        current.close();
-                        if(link==null)send("disconnected",0);
-                        return;
-                    }
+                    if(generation!=linkGeneration){current.close();return;}
+                    linking=false;
+                    if(!visible||busy||playing||recording){current.close();send("linkFailed",null);return;}
                     current.start();link=current;send("linked",null);
                 });
-            } catch(IOException e) {send("linkFailed",null);}
+            } catch(IOException e) {
+                runOnUiThread(()->{
+                    if(generation==linkGeneration){linking=false;send("linkFailed",null);}
+                });
+            }
         });
     }
 
@@ -331,8 +342,8 @@ public final class Studio extends Activity {
                         openNative(false);
                     });break;
                     case "quick":runOnUiThread(()->openRecorder(false));break;
-                    case "connect":connect();break;
-                    case "disconnect":unlink();break;
+                    case "connect":runOnUiThread(Studio.this::connect);break;
+                    case "disconnect":runOnUiThread(Studio.this::unlink);break;
                     case "record":
                         if(p.optBoolean("usb")) {
                             if(link==null)throw new IOException("USB link disconnected");
