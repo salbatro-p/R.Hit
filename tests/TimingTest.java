@@ -22,6 +22,20 @@ public final class TimingTest {
         if(result!=frames)throw new AssertionError("Expected "+frames+", measured "+result);
     }
     public static void main(String[] args)throws Exception{
+        PlaybackBudget budget=new PlaybackBudget();
+        assert !budget.prepare("a",1,130_000_000)&&!budget.prepare("a",2,700_000);
+        assert !budget.prepare("a",1,9_000_000)&&budget.prepare("a",2,9_000_000);
+        assert !budget.prepare("a",1,1_000_000)&&!budget.prepare("a",2,1_000_000);
+        for(int[] counts:new int[][]{{15,15,4},{100,4,10},{100,10,2}}){
+            budget.observe("a",counts[0],counts[1],counts[2]);
+            assert !budget.prepare("a",1,1)&&!budget.prepare("a",2,1);
+        }
+        budget.observe("a",100,10,9);
+        assert !budget.prepare("b",1,1)&&!budget.prepare("b",2,1);
+        budget.observe("a",100,5,3);
+        assert !budget.prepare("a",1,1)&&budget.prepare("a",2,1);
+        assert !budget.prepare("a",1,1)&&!budget.prepare("a",2,1);
+        System.out.println("Playback budget: sustained load, isolated stall and project history passed");
         for(int i=0;i<output.length;i+=2){
             assert output[i]==output[i+1]&&Math.abs(output[i])<=3200;
         }

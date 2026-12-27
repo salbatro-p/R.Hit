@@ -22,6 +22,7 @@ final class Rack implements Closeable {
             } catch(LinkageError e) { throw new IOException("Native rack unavailable",e); }
         }
     }
+    boolean enabled(){return handle!=0;}
     void apply(double[] block,int count) throws IOException {
         if(handle!=0)process(handle,block,count);
     }

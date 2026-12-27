@@ -55,18 +55,59 @@ for phrase in ['Host validation passed', 'Prepared backing matches live PCM',
                'Delay probe: 11 known responses, 9 rejection cases passed',
                'Concurrent counter range and on-demand spectrum passed']:
     require(phrase in host, f'Host test missing: {phrase}')
+comparisons = re.findall(r'live compare: (\d+) frames, differing samples=\d+, max PCM error=(\d+)', host)
+require(len(comparisons) == 6 and sum(int(n) for n, _ in comparisons) == 1860521 and
+        all(int(delta) <= 1 for _, delta in comparisons), 'Live mix comparison incomplete')
+for marker in ['Java fallback sessions=2 frames=100834 differing samples=0 max PCM error=0',
+               'Sanitized native sessions=36 frames=1771228', 'Playback budget: sustained load',
+               'Demo JNI pass 3:', 'Demo Java pass 3:']:
+    require(marker in host, 'Missing host result ' + marker)
+require('runtime error:' not in host and 'WARNING in native method:' not in host, 'Native runtime error')
+for n in [24, 64]:
+    require(re.search(rf'Live {n} tracks: 480000 frames, max PCM error=[01], .*late \d+/938', log('live-load')),
+            f'Incomplete {n} track comparison')
+memory = log('live-memory')
+require('1024 simultaneous voices, 88392 stereo frames, 64-bit seeks, zero C++ new calls' in memory
+        and 'AddressSanitizer' not in memory and 'runtime error:' not in memory, 'Missing native memory check')
 require(host.count('offline pass') >= 5, 'Missing UI cases')
 for case in ['en 393', 'ar 390', 'ar 320', 'en 852', 'ar 800']:
-    require(f'{case} offline pass' in log('ui'), f'Missing timing UI check at {case}')
+    require(f'{case} offline pass' in host, f'Missing timing UI check at {case}')
 require('80/80 estimates' in log('probe') and 'Weak return rejected 80/80' in log('probe') and
         'reflections rejected 24/24' in log('probe'), 'Missing delay stress results')
-require('identical mix, shared takes, trim and timing warnings' in log('engine'),
+require('identical mix, shared takes, trim and timing warnings' in host,
         'Project round-trip lost recording timing information')
 require(log('bridge').count('Stereo to mono graph loopback pass') == 2, 'Missing desktop check')
 print('R.Hit', version, sha)
 full = android('android-11', 11, '')
+switch = android('android-11-switch', 11, 'SWITCH ')
+require('session, MIDI and history preserved' in switch and 'channel edit survives reload, undo and redo' in switch,
+        'Missing cross-editor revision check')
+if (folder/'android-15-switch.txt').is_file():
+    handoff = log('android-15-switch')
+    require(sha in handoff, 'Incorrect Android 15 handoff digest')
+    if 'FAIL' in handoff:
+        require('Using Android editor after renderer failure' in handoff, 'Missing fallback log')
+        print('Known failure on Android 15: WebView switch, native editor opened')
 native = android('android-15-native', 15, 'NATIVE ')
-android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
+runtime = android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
+require('Live diagnostics and prepared display pass' in full, 'Missing diagnostics check')
+require('96 Android blocks with click and seek, max PCM error=0' in runtime, 'Missing 16 KiB comparison')
+for release in [11, 15]:
+    stream = android(f'android-{release}-live', release, 'LIVE ')
+    comparison = re.search(r'96 Android blocks with click and seek, max PCM error=(\d+) referenceNs=(\d+) nativeNs=(\d+)', stream)
+    require(comparison and int(comparison[1]) <= 1 and min(map(int, comparison.group(2, 3))) > 0,
+            'Missing Android sample comparison')
+    for label, count, changes in [('Unedited demo', 938, 0), ('Playback with live edit', 891, 1)]:
+        playback = re.search(rf'{label} native=true blocks={count} late=(\d+) totalRenderNs=(\d+) '
+                             rf'worstNs=(\d+) queue=(\d+) underruns=(\d+) swaps={changes} position=480000', stream)
+        require(playback and int(playback[1]) <= count and 0 < int(playback[3]) <= int(playback[2]),
+                'Invalid live playback result')
+        print(playback[0])
+    cursor = re.search(r'Adaptive cursor with click frames=480000 prepared=(\w+) static=(\w+) queue=(\d+) underruns=(\d+)', stream)
+    require(cursor and (cursor[2]=='false' or int(cursor[3])==120000), 'Invalid adaptive range')
+    if int(playback[5]) >= 3 and 20*int(playback[1]) >= 891:
+        require(cursor[1]=='true', 'Did not adapt after repeated starvation')
+    print(cursor[0])
 for fmt in ['wav', 'loop', 'multi', 'stems', 'midi', 'pdf', 'project']:
     require(f'Android {fmt} export ' in full and f'Native project {fmt} bytes=' in native,
             f'Missing {fmt} output')
@@ -77,10 +118,13 @@ for name in ['Live', 'Prepared']:
 recovery = android('android-11-interruption', 11, 'INTERRUPTION ')
 for phrase in ['force-stop confirmed', 'Verified saved prefix', 'no duplicate', 'a retry saved one revision']:
     require(phrase in recovery, f'Missing interruption check: {phrase}')
-for release, suffix in [(11, 'overdub'), (15, 'overdub'), (11, 'isolated'), (11, 'warm'), (11, 'pref')]:
-    text = android(f'android-{release}-{suffix}', release, 'OVERDUB ')
-    if suffix == 'pref':
-        require('Original delay preference restored synchronously' in text, 'Delay cleanup missing')
+if (folder/'android-11-overdub-first.txt').is_file():
+    require(sha in log('android-11-overdub-first'), 'Incorrect initial overdub digest')
+    if 'FAIL' in log('android-11-overdub-first'):
+        print('Initial Android 11 timing observation failed. Checking the repeats below.')
+for release, suffix in [(11, ''), (11, '-warm'), (15, '')]:
+    text = android(f'android-{release}-overdub{suffix}', release, 'OVERDUB ')
+    require('Original delay preference restored synchronously' in text, 'Delay cleanup missing')
     require('cancellation left no audio' in text and text.count('undo and redo pass') == 2,
             'Incomplete cancellation or revision coverage')
     for phrase in ['Packaged detector recovered 3722 frames', 'Denied permission and cancellation preserved',

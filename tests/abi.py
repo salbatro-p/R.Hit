@@ -11,7 +11,8 @@ toolchain=ndk/"toolchains/llvm/prebuilt/linux-x86_64"
 abis={"arm64-v8a":"aarch64-linux-android", "armeabi-v7a":"arm-linux-androideabi",
       "x86_64":"x86_64-linux-android", "x86":"i686-linux-android"}
 entry_points={
-    "rhithost":{"Java_p_rhit_Rack_"+op for op in ("open","process","destroy")},
+    "rhithost":{"Java_p_rhit_Rack_"+op for op in ("open","process","destroy")} |
+               {"Java_p_rhit_LiveMix_"+op for op in ("create","lane","supply","render","destroy")},
     "rhiteq":{"lv2_descriptor"}, "rhitforce":{"clap_entry"},
     "rhitverb":{"GetPluginFactory"}, "rhitara":{"Java_p_rhit_Slices_render","clap_entry"},
     "tensorflowlite_jni":{"Java_org_tensorflow_lite_NativeInterpreterWrapper_allocateTensors"}

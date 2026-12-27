@@ -18,6 +18,10 @@ public final class AudioRuntime {
         }
         try(ZipFile apk=new ZipFile(new File(dir,"R.Hit.apk"));
             InputStream in=apk.getInputStream(apk.getEntry("assets/nmp.tflite"))){
+            try(BufferedReader demo=new BufferedReader(new InputStreamReader(
+                    apk.getInputStream(apk.getEntry("assets/demo-en.json")),"UTF-8"))){
+                System.out.println(Smoke.compareLive(new JSONObject(demo.readLine()),dir));
+            }
             JSONArray notes=new Poly().process(in,file,tuned,Take.describe(file),96);
             System.out.println("Android LiteRT notes "+notes);
             if(tuned.length()!=96000||notes.length()<2)throw new IOException("Inference output");

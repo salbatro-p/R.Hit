@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.7.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.8.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -15,7 +15,13 @@
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
 
-## ضبط توقيت التسجيل في 0.7.0
+## المزج الحي في 0.8.0
+
+تستعمل الآلات المدمجة محرّك مزج جديداً بلغة ++C. تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
+
+إذا تكررت الانقطاعات، أوقف «المزج الحي دائماً» أو جهّز المزيج من قسم التصدير قبل الاستماع. في اختبارات المحاكي بقيت انقطاعات عند فرض المزج الحي. تعطّل WebView في محاكي أندرويد 15 ففتح التطبيق محرّر أندرويد تلقائياً. لم نتحقق بعد من الأداء على هاتف فعلي.
+
+## ضبط توقيت التسجيل
 
 1. شغّل المرافقة وافتح **توقيت المرافقة**. اخفض صوت الوسائط وانزع السماعات من أذنيك. قرّب إحدى السماعتين من الميكروفون النشط في مكان هادئ.
 2. اضغط **قياس التأخير**. بعد منح الإذن اضغطه مجدداً. سيشغّل الهاتف أربع إشارات قصيرة ويبحث عنها في صوت الميكروفون. لا يحفظ التطبيق صوت الاختبار في ملفات المشروع.
@@ -50,7 +56,7 @@
 <img width="24%" alt="التحكم في المزيج النهائي" src="docs/images/native-export.png">
 </p>
 
-في المحرّرين، إذا كان المزج أبطأ من المطلوب قبل بدء التشغيل، يمكن للتطبيق تجهيز الصوت أولاً. يقتصر ذلك على مشروع محلي مدته حتى 30 ثانية يبدأ من الصفر مع إيقاف الحلقة والنقر والمرافقة. قد تنتظر قليلاً قبل سماع الصوت. أوقف الاستماع لتعديل المزيج. لا يزيل هذا الخيار تأخير التسجيل الحي. راجع [القياسات وحدود الاختبار](docs/ENGINE.md#evidence).
+في المحرّرين، إذا كان المزج أبطأ من المطلوب قبل بدء التشغيل، يمكن للتطبيق تجهيز الصوت أولاً. يعمل التجهيز التلقائي عندما يتبقى حتى 30 ثانية من موضع التشغيل إلى النهاية، مع إيقاف الحلقة والمرافقة والاتصال بالحاسوب. يحتفظ التطبيق بالنقر إن كان مفعّلاً. قد تنتظر قليلاً قبل سماع الصوت. أوقف الاستماع لتعديل المزيج. لا يزيل هذا الخيار تأخير التسجيل الحي. راجع [القياسات وحدود الاختبار](docs/ENGINE.md#evidence).
 
 يتيح محرر WebView أيضاً عرض المدرّج الموسيقي والطيف الحي وترتيب الشرائح يدوياً والربط مع لينكس وخيار **المزج الحي دائماً**. في اختبار أندرويد 15 تعطل WebView عند فتحه مجدداً، وعمل محرر أندرويد دون اتصال.
 
@@ -96,6 +102,8 @@
 
 The **installed APK works offline**. It includes the instruments, native effects, Basic Pitch model, LiteRT runtime, fonts and licenses. Recording, SQLite history, editing, inference and export use local storage. No account, activation or model download is required. The native Android editor works independently of WebView. Both editors share saved projects, history, the audio engine and all seven exports. Use WebView for the interactive staff, live spectrum, custom slice order, forced live mode and desktop routing.
 
+**Live playback in 0.8.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. The offline Android 15 emulator lost its system WebView renderer. R.Hit opened the native editor automatically. See the [test record](docs/verification/0.8.0/android-15-switch.txt).
+
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
 **Measure a fixed recording delay** in either editor. Enable backing and open **Overdub timing**. Turn media volume down, remove the headphones from your ears and hold one earpiece near the active microphone. Tap **Measure delay**, then tap again after granting microphone permission. Four short noise bursts play. The app discards the test audio. It offers an estimate only for a consistent return. Tap **Apply** to advance future local overdubs by that many milliseconds, or set a manual value from 0 to 500 ms. Both editors share the setting. Repeat after a route change. The recording stays intact.
@@ -114,6 +122,7 @@ Use Bash on Linux with JDK 21, Node, Python 3, unzip, zip, curl, sha256sum, Andr
 RHIT_OUT=build/validation ./build.sh
 tests/package.sh  # checks the committed dist APK against the current assets
 tests/load.sh     # includes tests/engine.sh and a 64-track load test
+tests/live-stress.sh  # JNI checks and native undefined-behavior sanitizer
 tests/native.sh  # also needs g++ with C++20 support and JDK headers
 adb install -r build/validation/R.Hit.apk
 adb shell am start -n p.rhit/.Studio
@@ -138,6 +147,7 @@ For [offline verification](docs/ENGINE.md#offline-operation), set `ANDROID_SERIA
 To select one test path per run on the same offline emulator, use the following commands. For repeat runs, set `RHIT_REUSE=yes` to skip reinstalling. This checks the entire installed application against the signed APK and compares the installed test manifest and DEX to a fresh test build. A mismatch stops the test. Omit the flag to install again. The recovery test uses ordinary launch after a recorded renderer failure. The switch test requires a working WebView.
 
 ```bash
+RHIT_LIVE=yes tests/offline.sh  # reference samples, live mix edit and adaptive playback
 RHIT_NATIVE=yes tests/offline.sh
 RHIT_OVERDUB=yes tests/offline.sh
 RHIT_RECOVERY=yes tests/offline.sh

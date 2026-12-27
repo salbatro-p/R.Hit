@@ -1,0 +1,36 @@
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+112.0 Hz input, target 110.00 Hz, strongest 110.00 Hz, amplitude 0.400
+216.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+224.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+266.0 Hz input, target 261.63 Hz, strongest 261.63 Hz, amplitude 0.400
+436.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+446.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+450.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+655.0 Hz input, target 659.26 Hz, strongest 659.16 Hz, amplitude 0.399
+873.0 Hz input, target 880.00 Hz, strongest 880.20 Hz, amplitude 0.399
+24 tracks: 10 s in 1.873 s, p99 19.34 ms, worst 38.25 ms, 18/938 over block duration
+24 tracks: 10 s in 1.475 s, p99 11.92 ms, worst 22.87 ms, 13/938 over block duration
+24 tracks: 10 s in 1.226 s, p99 11.12 ms, worst 19.33 ms, 11/938 over block duration
+Live 24 tracks: 480000 frames, max PCM error=0, total 1.355 s, p99 15.02 ms, worst 23.89 ms, late 17/938
+Demo live compare: 480000 frames, differing samples=0, max PCM error=0
+Demo Java pass 1: 160.01 ms for 10 s
+Demo JNI pass 1: 48.96 ms for 10 s
+Demo Java pass 2: 150.30 ms for 10 s
+Demo JNI pass 2: 55.65 ms for 10 s
+Demo Java pass 3: 164.41 ms for 10 s
+Demo JNI pass 3: 92.62 ms for 10 s
+Click and seeks live compare: 400000 frames, differing samples=0, max PCM error=0
+Live 64 tracks: 480000 frames, max PCM error=0, total 0.539 s, p99 6.72 ms, worst 27.58 ms, late 7/938
+Loop boundaries live compare: 520000 frames, differing samples=0, max PCM error=0
+Oscillators, automation and limiter live compare: 320000 frames, differing samples=0, max PCM error=0
+PCM, pitch, gate and plug-ins live compare: 93000 frames, differing samples=0, max PCM error=0
+Solo and fades live compare: 47521 frames, differing samples=0, max PCM error=0

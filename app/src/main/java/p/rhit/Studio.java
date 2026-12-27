@@ -54,6 +54,10 @@ public final class Studio extends Activity {
     volatile long position;
     volatile int underruns,bufferFrames,lastMixTracks;
     volatile long slowestBlockNs;
+    volatile boolean liveNative;
+    volatile int liveBlocks,lateBlocks,liveSwaps;
+    volatile long liveMixNs;
+    private final PlaybackBudget budget=new PlaybackBudget();
     volatile boolean lastPrepared,lastStatic,preparingBacking;
     volatile long backingHead,backingLength;
     volatile OverdubClock backingClock;
@@ -70,6 +74,7 @@ public final class Studio extends Activity {
             if(!playing || request!=edits)return;
             try {
                 Engine next=new Engine(request,getFilesDir(),request.optBoolean("click"),false);
+                next.enableLive();
                 if(!playing || request!=edits) {next.close();return;}
                 Engine old=replacement.getAndSet(next);
                 if(old!=null)old.close();
@@ -279,6 +284,9 @@ public final class Studio extends Activity {
         @JavascriptInterface public String list() {
             try {return library.list();} catch(Exception e){fail(e);return "[]";}
         }
+        @JavascriptInterface public String liveStats(){
+            return "["+liveNative+","+liveBlocks+","+lateBlocks+","+liveMixNs+","+liveSwaps+"]";
+        }
         @JavascriptInterface public String audioStats(){
             return "["+lastMixTracks+","+underruns+","+bufferFrames+","+slowestBlockNs+","+lastPrepared+"]";
         }
@@ -325,7 +333,7 @@ public final class Studio extends Activity {
                         else startRecord(p);
                         break;
                     case "review":
-                        playing=true; audio.execute(()->review(p)); break;
+                        playing=true; audio.execute(()->review(p,false)); break;
                     case "play":
                         playing=true; audio.execute(()->play(p,false)); break;
                     case "export":
@@ -595,12 +603,12 @@ public final class Studio extends Activity {
 
     // Prepared listening trades startup time for a deep, sequential output queue.
     // Live editing and USB streaming continue to use play().
-    void review(JSONObject project) {
+    void review(JSONObject project,boolean resume) {
         boolean loop=project.optBoolean("loop");
         AudioTrack output=null;
         boolean finished=false;
         awake(true);
-        try(Review mix=new Review(project,getFilesDir(),getCacheDir(),loop,()->playing)) {
+        try(Review mix=new Review(project,getFilesDir(),getCacheDir(),loop,resume,()->playing)) {
             if(!playing)return;
             lastPrepared=true;lastStatic=false;underruns=0;position=mix.first;
             lastMixTracks=project.getJSONArray("tracks").length();
@@ -669,25 +677,32 @@ public final class Studio extends Activity {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
             JSONObject p=project;
             engine=new Engine(p,getFilesDir(),p.optBoolean("click"),false);
+            engine.enableLive();
+            liveNative=engine.accelerated();
+            liveBlocks=lateBlocks=liveSwaps=0;liveMixNs=0;
             engine.frame=Math.round(p.optDouble("sec",0)*SR);
             int fmt=AudioFormat.ENCODING_PCM_16BIT, stereo=AudioFormat.CHANNEL_OUT_STEREO;
+            int minimum=Math.max(1024,AudioTrack.getMinBufferSize(SR,stereo,fmt)/4);
             output=new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(stereo).setEncoding(fmt).build())
-                .setBufferSizeInBytes(2*Math.max(4096,AudioTrack.getMinBufferSize(SR,stereo,fmt)))
+                .setBufferSizeInBytes(4*Math.max(12288,2*minimum))
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build();
-            output.setBufferSizeInFrames(Math.max(1024,output.getBufferCapacityInFrames()/2));
+            output.setBufferSizeInFrames(minimum);
+            if(Build.VERSION.SDK_INT>=31)output.setStartThresholdInFrames(Math.min(1024,output.getBufferSizeInFrames()));
             short[] data=new short[Engine.BLOCK*2];
             boolean primed=false;
             lastPrepared=lastStatic=false;underruns=0;slowestBlockNs=0;lastMixTracks=engine.lanes.length;
             bufferFrames=output.getBufferSizeInFrames();
-            int queued=0,slow=0;
+            int queued=0;
+            String projectId=p.optString("id","");
             long sent=0,startFrame=engine.frame;
             // Measure actual block cost before starting playback. Only a
-            // short local mix from the start can be transparently prepared.
-            boolean canPrepare=!backing&&p.optBoolean("adaptive")&&link==null&&!engine.click
-                    && !engine.loop&&startFrame==0&&engine.duration<=30L*SR
-                    &&getCacheDir().getUsableSpace()>4*engine.duration+40L*1024*1024;
+            // short local, non-looping passage can be transparently prepared.
+            long remaining=engine.duration-startFrame;
+            boolean canPrepare=!backing&&p.optBoolean("adaptive")&&link==null
+                    && !engine.loop&&startFrame>=0&&remaining>0&&remaining<=30L*SR
+                    &&getCacheDir().getUsableSpace()>4*remaining+40L*1024*1024;
             boolean blend=false;
             int lastLeft=0,lastRight=0;
             while(playing) {
@@ -696,6 +711,8 @@ public final class Studio extends Activity {
                     swap.frame=engine.frame;
                     Engine previous=engine;
                     engine=swap;
+                    liveNative=engine.accelerated();liveSwaps++;
+                    lastMixTracks=engine.lanes.length;
                     if(!jobs.isShutdown())jobs.execute(previous::close);
                     else previous.close();
                     blend=true;
@@ -708,16 +725,18 @@ public final class Studio extends Activity {
                 }
                 int n=(int)Math.min(Engine.BLOCK,end-engine.frame);
                 long before=System.nanoTime();
-                engine.render(data,n);
+                engine.renderLive(data,n);
                 long elapsed=System.nanoTime()-before;
                 slowestBlockNs=Math.max(slowestBlockNs,elapsed);
+                liveBlocks++;liveMixNs+=elapsed;
+                if(elapsed>1000000000L*n/SR)lateBlocks++;
                 if(canPrepare&&!primed&&playing&&edits==null&&n==Engine.BLOCK
-                        &&elapsed>1000000000L*n/SR&&++slow>=2) {
+                        &&budget.prepare(projectId,liveBlocks,elapsed)) {
                     // The queued samples haven't reached the speaker yet.
                     output.release();output=null;engine.close();engine=null;
                     switched=true;send("preparing",null);
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
-                    review(project);return;
+                    review(project,true);return;
                 }
                 if(blend) {
                     int ramp=Math.min(n,96);
@@ -747,8 +766,11 @@ public final class Studio extends Activity {
                 int missed=output.getUnderrunCount();
                 if(missed>underruns) {
                     underruns=missed;
-                    output.setBufferSizeInFrames(Math.min(output.getBufferCapacityInFrames(),bufferFrames+256));
-                    bufferFrames=output.getBufferSizeInFrames();
+                    int capacity=output.getBufferCapacityInFrames();
+                    if(bufferFrames<capacity){
+                        output.setBufferSizeInFrames(Math.min(capacity,bufferFrames+Math.max(512,bufferFrames/2)));
+                        bufferFrames=output.getBufferSizeInFrames();
+                    }
                 }
                 if(!backing) {
                     position=loop?engine.frame:startFrame+Integer.toUnsignedLong(output.getPlaybackHeadPosition());
@@ -766,6 +788,8 @@ public final class Studio extends Activity {
                 if(SystemClock.elapsedRealtime()-since>3500)throw new IOException("Output stalled");
                 SystemClock.sleep(12);
             }
+            underruns=output.getUnderrunCount();
+            if(!backing&&link==null)budget.observe(projectId,liveBlocks,lateBlocks,underruns);
             if(!playing&&primed){output.pause();output.flush();}
             else output.stop();
         } catch(Exception e) {if(!backing)fail(e); else android.util.Log.w("RHit","Backing unavailable",e);}

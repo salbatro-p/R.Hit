@@ -56,7 +56,21 @@ final class Engine implements Closeable {
             }
         } catch(Exception e) { close(); throw e; }
     }
+    private LiveMix live;
+    boolean accelerated(){return live!=null;}
+    void enableLive(){
+        if(live!=null)return;
+        try{live=new LiveMix(this);}
+        catch(IOException|LinkageError unavailable){
+            // Older or unsupported runtimes retain the reference path.
+            live=null;
+        }
+    }
+    void renderLive(short[] output,int n)throws IOException{
+        if(live==null)render(output,n);else live.block(output,n);
+    }
     @Override public void close() {
+        if(live!=null){live.close();live=null;}
         for(Lane l:lanes) if(l!=null) {
             if(l.rack!=null)l.rack.close();
             if(l.reader==null)continue;

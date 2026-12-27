@@ -10,8 +10,9 @@ import org.json.*;
 
 public class Smoke extends Instrumentation {
     Studio studio;
-    boolean testOverdub,testLink,testRecovery,offline,testNative,testSwitch;
+    boolean testLive,testOverdub,testLink,testRecovery,offline,testNative,testSwitch;
     @Override public void onCreate(Bundle params){super.onCreate(params);
+        testLive="yes".equals(params.getString("live"));
         testRecovery="yes".equals(params.getString("recovery"));
         testOverdub="yes".equals(params.getString("overdub"));
         testSwitch="yes".equals(params.getString("switch"));
@@ -371,6 +372,74 @@ public class Smoke extends Instrumentation {
             progress("Separate microphone track, cursor placement, trim, measured peaks, undo and redo pass");
         }
     }
+    void reportLive(String title)throws Exception{
+        progress(title+" native="+studio.liveNative+" blocks="+studio.liveBlocks+" late="+studio.lateBlocks+
+            " totalRenderNs="+studio.liveMixNs+" worstNs="+studio.slowestBlockNs+" queue="+studio.bufferFrames+
+            " underruns="+studio.underruns+" swaps="+studio.liveSwaps+" position="+studio.position);
+        if(!studio.liveNative||studio.lastPrepared||studio.liveMixNs<=0||studio.liveBlocks==0)
+            throw new IOException("Live path unavailable");
+    }
+    static String compareLive(JSONObject demo,File root)throws Exception{
+        // Check PCM in the installed APK before testing its AudioTrack.
+        short[] a=new short[1024],b=new short[1024];
+        int delta=0;long level=0,javaNs=0,nativeNs=0;
+        try(Engine ref=new Engine(demo,root,true,false);
+            Engine live=new Engine(demo,root,true,false)){
+            live.enableLive();
+            if(!live.accelerated())throw new IOException("Missing native mixer");
+            for(int k=0;k<96;k++){
+                if(k==48)ref.frame=live.frame=170111;
+                int count=k%10==0?83:512;
+                long before=System.nanoTime();
+                ref.render(a,count);
+                long after=System.nanoTime();
+                live.renderLive(b,count);
+                nativeNs+=System.nanoTime()-after;javaNs+=after-before;
+                for(int i=0;i<2*count;i++){delta=Math.max(delta,Math.abs(a[i]-b[i]));level+=Math.abs(b[i]);}
+            }
+            if(delta>1||level==0)throw new IOException("Live/reference mismatch");
+        }
+        return "96 Android blocks with click and seek, max PCM error="+delta+" referenceNs="+javaNs+" nativeNs="+nativeNs;
+    }
+    void livePlay()throws Exception{
+        JSONObject demo;
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(studio.getAssets().open("demo-en.json"),"UTF-8"))){
+            demo=new JSONObject(in.readLine());
+        }
+        demo.put("id","live-mix-test");
+        progress(compareLive(demo,studio.getFilesDir()));
+        Studio.Bridge bridge=studio.new Bridge();
+        for(int pass=0;pass<2;pass++){
+            boolean edit=pass==1;
+            JSONObject doc=new JSONObject(demo.toString()).put("sec",edit?.5:0).put("adaptive",false);
+            mainThread(()->bridge.run("play",doc.toString()));
+            long end=SystemClock.elapsedRealtime()+180000;
+            if(edit){
+                while(studio.playing&&studio.position<60000&&SystemClock.elapsedRealtime()<end)SystemClock.sleep(50);
+                if(!studio.playing)throw new IOException("No live edit window");
+                doc.getJSONArray("tracks").getJSONObject(0).put("mute",true);
+                doc.put("master",.56);
+                mainThread(()->bridge.run("edit",doc.toString()));
+            }
+            while(studio.playing&&SystemClock.elapsedRealtime()<end)SystemClock.sleep(100);
+            waitForIdleSync();
+            reportLive(edit?"Playback with live edit":"Unedited demo");
+            int blocks=edit?891:938;
+            if(studio.playing||studio.position!=480000||studio.liveBlocks!=blocks||studio.liveSwaps!=pass)
+                throw new IOException("Incomplete live rendering or edit");
+        }
+        boolean overloaded=studio.underruns>=3&&studio.lateBlocks*20L>=studio.liveBlocks;
+        JSONObject cursor=new JSONObject(demo.toString()).put("sec",7.5).put("click",true).put("adaptive",true);
+        mainThread(()->bridge.run("play",cursor.toString()));
+        long until=SystemClock.elapsedRealtime()+120000;
+        while(studio.playing&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(100);
+        waitForIdleSync();
+        progress("Adaptive cursor with click frames="+studio.position+" prepared="+studio.lastPrepared+
+            " static="+studio.lastStatic+" queue="+studio.bufferFrames+" underruns="+studio.underruns);
+        if(studio.playing||studio.position!=480000||(overloaded&&!studio.lastPrepared)||
+                (studio.lastStatic&&studio.bufferFrames!=120000)||
+                (!studio.lastPrepared&&studio.liveBlocks!=235))throw new IOException("Adaptive cursor range");
+    }
     void androidEditor()throws Exception {
         long until=SystemClock.elapsedRealtime()+180000;
         while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(200);
@@ -466,10 +535,14 @@ public class Smoke extends Instrumentation {
         Bundle result=new Bundle();
         try {
             Intent intent=new Intent(getTargetContext(),Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if(testNative||testOverdub)intent.setAction("p.rhit.NATIVE");
+            if(testNative||testOverdub||testLive)intent.setAction("p.rhit.NATIVE");
             studio=(Studio)startActivitySync(intent);
             if(studio.checkSelfPermission(android.Manifest.permission.INTERNET)==0)
                 throw new IOException("Unexpected INTERNET permission");
+            if(testLive){
+                livePlay();
+                result.putString("stream","RHIT LIVE PASS\n");finish(-1,result);return;
+            }
             if(testOverdub){
                 overdub();
                 result.putString("stream","RHIT OVERDUB PASS\n");finish(-1,result);return;
@@ -530,9 +603,15 @@ public class Smoke extends Instrumentation {
             progress("Editing, history and PDF ok");
             check("act('tab:0');localStorage.forceLive='1';play();state==='play'");
             awaitPlayback(false);
+            reportLive("WebView demo");
+            check("audioSettings();document.querySelector('#liveStats').textContent.includes(' / 938')");
+            execute("closeSheet()");
             execute("delete localStorage.forceLive");
             check("act('tab:3');act('review');state==='prepare'");
             awaitPlayback(true);
+            check("audioSettings();!document.querySelector('#liveStats')");
+            execute("closeSheet()");
+            progress("Live diagnostics and prepared display pass");
             check("act('tab:0');!state");
             if(studio.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 execute("act('record')");

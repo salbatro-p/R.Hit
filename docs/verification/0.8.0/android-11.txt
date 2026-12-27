@@ -1,0 +1,45 @@
+dist/R.Hit.apk: OK
+87f0296e0425a998ddf64fcec963de756c7900e2b4b850fd413cb3265911a35c  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+Loaded WebView after 15630 ms from Activity start
+Network loads blocked, packaged editor, language switch and licenses pass
+Native plugin rack and ARA2 pass
+Permission denial and picker cancellation callbacks pass
+Editing, history and PDF ok
+Live (tracks, underruns, buffer, slowest ns, prepared) "[4,455,12288,150731010,false]" frames=480000 static=false
+WebView demo native=true blocks=938 late=662 totalRenderNs=17279519900 worstNs=150731010 queue=12288 underruns=455 swaps=0 position=480000
+Prepared (tracks, underruns, buffer, slowest ns, prepared) "[4,0,480000,237703560,true]" frames=480000 static=true
+Live diagnostics and prepared display pass
+AudioRecord captured frames=303616
+AI notes [[0.13653333333333334,69,6.007466666666667,0.75],[0,76,6.4,0.75]] corrected bytes=96000
+Correction spectrum (446, 659 Hz input) [440.01594565389547, 659.2451856583575]
+Android wav export 192044
+Import, spectral cleaning, ARA2 UI, clip split and saved project reload pass
+Android loop export 192044
+Android multi export 384068
+Android stems export 273263
+Android midi export 383
+Android pdf export 190439
+Android project export 88471
+Project archive, reused takes and fresh SQLite identity pass
+Android mastering {"lufs":-14.697212927005172,"peak":-3.2107029780208935}
+Quick recorder AudioRecord + SQLite pass, frames=20480
+Quick recorder playback pass, frames=120000
+Quick recorder session WAV bytes=480044 and ZIP bytes=1426
+RHIT PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

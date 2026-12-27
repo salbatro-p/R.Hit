@@ -145,6 +145,15 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.evaluate("!state && !busy && p.tracks.length===2")
             page.evaluate("act('record');receive('recording');act('record');receive('error','test')")
             assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
+            page.evaluate("""Native.audioStats=()=>'[4,7,2048,10100000,false]';
+                Native.liveStats=()=>'[true,112,7,280000000,3]';audioSettings()""")
+            stats=page.locator('#liveStats').inner_text()
+            assert '2.50 ms' in stats and '7 / 112' in stats
+            assert ('Native' if locale=='en' else 'أصلي') in stats
+            assert page.evaluate("document.body.scrollWidth<=innerWidth && document.querySelector('#liveStats').scrollWidth<=innerWidth")
+            page.evaluate("""closeSheet(); Native.audioStats=()=>'[4,0,480000,11111111,true]';audioSettings()""")
+            assert page.locator('#liveStats').count()==0
+            click('close')
             page.evaluate("window.Native.advance=fallback=>17; act('backing')")
             click('delay')
             assert page.evaluate("calls.at(-1)==='delay' && advanceMs()===17")

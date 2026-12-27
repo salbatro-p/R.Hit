@@ -69,8 +69,10 @@ if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     echo 'RHIT INTERRUPTION PASS'
     exit 0
 fi
-adb shell am instrument -w -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
-if [[ "${RHIT_OVERDUB:-no}" == yes ]]; then
+adb shell am instrument -w -e live "${RHIT_LIVE:-no}" -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
+if [[ "${RHIT_LIVE:-no}" == yes ]]; then
+    grep -q 'RHIT LIVE PASS' "$tmp/log"
+elif [[ "${RHIT_OVERDUB:-no}" == yes ]]; then
     grep -q 'RHIT OVERDUB PASS' "$tmp/log"
 elif [[ "${RHIT_SWITCH:-no}" == yes ]]; then
     grep -q 'RHIT SWITCH PASS' "$tmp/log"

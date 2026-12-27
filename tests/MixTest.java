@@ -77,6 +77,7 @@ public final class MixTest {
                 System.out.printf(Locale.ROOT,"24 tracks: 10 s in %.3f s, p99 %.2f ms, worst %.2f ms, %d/%d over block duration%n",
                     seconds,ns[(int)(i*.99)]/1e6,ns[i-1]/1e6,late,i);
             }
+            LiveMixTest.load(p,root.toFile());
         } finally {
             for(Path file:files)Files.deleteIfExists(file);
             Files.deleteIfExists(root);

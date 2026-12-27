@@ -1,4 +1,4 @@
-R.Hit 0.7.0 • Android audio workstation
+R.Hit 0.8.0 • Android audio workstation
 Source, build scripts and modifications: https://github.com/salbatro-p/R.Hit
 SPDX-License-Identifier: GPL-3.0-or-later (except as detailed below)
 

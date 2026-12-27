@@ -14,20 +14,20 @@ final class Review implements Closeable {
     Review(JSONObject project,File root,File cache,boolean loop,BooleanSupplier active)throws Exception {
         this(project,root,cache,loop,false,active);
     }
-    // A backing pass starts at the recording cursor, includes the optional
-    // click and ends at the session boundary, even when a loop is selected.
-    Review(JSONObject project,File root,File cache,boolean loop,boolean backing,BooleanSupplier active)throws Exception {
+    // Backing and adaptive playback start at the recording cursor, include the optional
+    // click and end at the session boundary, even when a loop is selected.
+    Review(JSONObject project,File root,File cache,boolean loop,boolean fromCursor,BooleanSupplier active)throws Exception {
         File tmp=File.createTempFile("mix",".tmp",cache);
         file=new RandomAccessFile(tmp,"rw");
         try {
             if(!tmp.delete())throw new IOException("Could not create private preview");
-            try(Engine engine=new Engine(project,root,backing&&project.optBoolean("click"),false)) {
-                first=backing?Math.round(project.optDouble("sec",0)*Dsp.SR):loop?engine.lo:0;
-                frames=(loop&&!backing?engine.hi:engine.duration)-first;
+            try(Engine engine=new Engine(project,root,fromCursor&&project.optBoolean("click"),false)) {
+                first=fromCursor?Math.round(project.optDouble("sec",0)*Dsp.SR):loop?engine.lo:0;
+                frames=(loop&&!fromCursor?engine.hi:engine.duration)-first;
                 if(first<0||frames<=0)throw new IOException("Choose a position before the end");
                 if(!active.getAsBoolean())throw new InterruptedIOException("Cancelled");
                 if(cache.getUsableSpace()<4*frames+32L*1024*1024)
-                    throw new IOException(backing?"Not enough space for backing. Turn off preparation.":"Not enough space for preview. Try a shorter loop.");
+                    throw new IOException("Not enough space for prepared audio. Try a shorter range.");
                 OutputStream sink=new OutputStream(){
                     @Override public void write(int b)throws IOException {file.write(b);}
                     @Override public void write(byte[] b,int off,int len)throws IOException {

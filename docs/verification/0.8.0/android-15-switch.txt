@@ -1,0 +1,25 @@
+dist/R.Hit.apk: OK
+87f0296e0425a998ddf64fcec963de756c7900e2b4b850fd413cb3265911a35c  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+FAIL java.io.IOException: WebView unavailable, Android editor active
+	at p.rhit.Smoke.awaitStudio(Smoke.java:37)
+	at p.rhit.Smoke.switchEditors(Smoke.java:512)
+	at p.rhit.Smoke.onStart(Smoke.java:551)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2594)
+
+Android renderer event log excerpt
+12-27 01:59:12.062  4576  4612 F DEBUG   : pid: 4576, tid: 4612, name: CrRendererMain  >>> com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 <<<
+12-27 01:59:12.063  4576  4612 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 01:59:12.731  4508  4508 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (4576) crash detected (code 5).
+12-27 01:59:12.783  4508  4508 W RHit    : Renderer lost. Opening Android editor
+12-27 01:59:13.165  4508  4508 W RHit    : Using Android editor after renderer failure

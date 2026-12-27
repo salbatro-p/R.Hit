@@ -1,0 +1,25 @@
+dist/R.Hit.apk: OK
+87f0296e0425a998ddf64fcec963de756c7900e2b4b850fd413cb3265911a35c  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+Loaded WebView after 10580 ms from Activity start
+Network loads blocked, packaged editor, language switch and licenses pass
+WebView to Android: session, MIDI and history preserved
+Loaded WebView after 9694 ms from Activity start
+Android to WebView: channel edit survives reload, undo and redo
+RHIT SWITCH PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

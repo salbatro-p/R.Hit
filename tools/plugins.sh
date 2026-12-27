@@ -28,7 +28,7 @@ compile() {
     build_library() {
         local name="$1"
         shift
-        if [ ! -e "$dst/$name" ] || [ tools/plugins.sh -nt "$dst/$name" ] || [ app/src/main/cpp/host.cpp -nt "$dst/$name" -a "$name" = librhithost.so ]; then
+        if [ ! -e "$dst/$name" ] || [ tools/plugins.sh -nt "$dst/$name" ] || { [ "$name" = librhithost.so ] && [[ app/src/main/cpp/host.cpp -nt "$dst/$name" || app/src/main/cpp/live.cpp -nt "$dst/$name" ]]; }; then
             "$bin/clang++" "${flags[@]}" "$@" -llog -ldl -lm -o "$dst/$name.tmp"
             "$bin/llvm-strip" --strip-unneeded "$dst/$name.tmp"
             mv "$dst/$name.tmp" "$dst/$name"
@@ -40,7 +40,7 @@ compile() {
     plugin 3BandEQ rhiteq LV2
     plugin SoulForce rhitforce CLAP
     plugin MVerb rhitverb VST3
-    build_library librhithost.so app/src/main/cpp/host.cpp
+    build_library librhithost.so -ffp-contract=off app/src/main/cpp/host.cpp app/src/main/cpp/live.cpp
 }
 if [ "${1:-}" = test ]; then compile x86_64 x86_64-linux-android; exit; fi
 compile x86_64 x86_64-linux-android & a=$!

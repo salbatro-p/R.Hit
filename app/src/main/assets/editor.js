@@ -9,11 +9,12 @@ function timingButton(){
 }
 function audioSettings(){
  const [tracks,misses,frames,ns,prepared]=window.Native&&Native.audioStats?JSON.parse(Native.audioStats()):[0,0,0,0];
+ const [fast,count,late,elapsed,swaps]=window.Native&&Native.liveStats?JSON.parse(Native.liveStats()):[];
  const offset=linked?clamp(Number(localStorage.compensation)||0,0,500):advanceMs();
  const stat=(name,value)=>'<div class="row"><span>'+name+'</span><b dir="ltr">'+value+'</b></div>';
  sheet('audio',T('Audio settings','إعدادات الصوت'),
   B('forceLive',T('Always mix live','المزج الحي دائماً')+toggle(localStorage.forceLive==='1'),'checkline')+
-  '<small>'+T('By default, a short mix may be prepared first if this device misses the first two audio deadlines. Enable live mode for immediate edits.','إذا تأخّر الجهاز في حساب أول كتلتين صوتيتين، يُجهَّز المزيج القصير قبل تشغيله. فعّل المزج الحي للتعديل أثناء الاستماع.')+'</small>'+
+  '<small>'+T('If mixing is slow or this project had dropouts, short passages may be prepared first. Enable live mode to edit while listening.','إذا تباطأ المزج أو انقطع الصوت في هذا المشروع فقد يُجهّز التطبيق المقطع القصير مسبقاً. فعّل المزج الحي للتعديل أثناء الاستماع.')+'</small>'+
   '<p>'+T('Recording with backing tracks','التسجيل مع المرافقة')+'</p>'+
   range('compensation',T('Advance new takes · ms','تقديم التسجيلات الجديدة · ملّي ثانية'),offset,0,500,1)+
   '<small>'+T('If a recorded beat lands late, enter the delay. This trims the start of the clip during playback. The full recording stays on disk.','إذا تأخر الإيقاع المسجّل فحدّد مقدار التأخّر. يُقصّ أول المقطع عند الاستماع ويظل التسجيل الكامل محفوظاً.')+'</small>'+
@@ -21,7 +22,13 @@ function audioSettings(){
   label(prepared?T('Prepared playback','الاستماع المسبق'):T('Last playback','آخر تشغيل'))+
   (tracks?stat(T('Tracks','المسارات'),tracks)+stat(T('Buffer','المخزن المؤقت'),frames+' · '+(frames/48).toFixed(1)+' ms')+
     stat(T('Slowest mix block','أبطأ كتلة مزج'),(ns/1e6).toFixed(2)+' ms')+
-    stat(T('Output underruns','انقطاعات الإخراج'),misses):
+    stat(T('Output underruns','انقطاعات الإخراج'),misses)+
+    (!prepared&&count?'<section id="liveStats">'+
+      stat(T('Live mixer','المزج الحي'),fast?T('Native','أصلي'):T('Standard','قياسي'))+
+      stat(T('Mean per block','متوسط وقت الكتلة'),(elapsed/count/1e6).toFixed(2)+' ms')+
+      stat(T('Late blocks','الكتل المتأخرة'),late+' / '+count)+
+      stat(T('Live updates applied','تعديلات أثناء التشغيل'),swaps)+
+      (misses?'<small>'+T('To reduce dropouts, try Prepare &amp; listen in Export.','لتقليل الانقطاع، جرّب تجهيز المزيج أو الحلقة قبل الاستماع في التصدير.')+'</small>':'')+'</section>':''):
     '<p>'+T('Play a project to measure the audio engine.','شغّل مشروعاً لقياس أداء المحرك الصوتي.')+'</p>')+
   '<small>'+T('48 kHz · 512 frames per mix block. Buffer duration excludes hardware delay.','48 كيلوهرتز · 512 عينة لكل كتلة. مدة المخزن لا تشمل تأخير العتاد.')+'</small>');
 }
