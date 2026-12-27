@@ -1,8 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="p.rhit.test">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="p.rhit.preview.test">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <application/>
-    <instrumentation android:name="p.rhit.Smoke" android:targetPackage="p.rhit"/>
-    <instrumentation android:name="p.rhit.Interruption" android:targetPackage="p.rhit"/>
-    <instrumentation android:name="p.rhit.DesktopInput" android:targetPackage="p.rhit"/>
-    <instrumentation android:name="p.rhit.PacketInput" android:targetPackage="p.rhit"/>
+    <instrumentation android:name="p.rhit.Smoke" android:targetPackage="p.rhit.preview"/>
+    <instrumentation android:name="p.rhit.Interruption" android:targetPackage="p.rhit.preview"/>
+    <instrumentation android:name="p.rhit.DesktopInput" android:targetPackage="p.rhit.preview"/>
+    <instrumentation android:name="p.rhit.PacketInput" android:targetPackage="p.rhit.preview"/>
 </manifest>

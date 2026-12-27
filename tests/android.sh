@@ -20,15 +20,15 @@ javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lamb
 # Reuse an existing test installation only after checking both packages. A
 # test APK rebuild can change ZIP timestamps, so compare its DEX and manifest.
 if [[ "${RHIT_REUSE:-no}" == yes ]]; then
-    for pkg in p.rhit p.rhit.test; do
+    for pkg in p.rhit.preview p.rhit.preview.test; do
         path=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
         [[ -n "$path" && "$path" != *$'\n'* ]] || { echo "Missing single APK for $pkg"; exit 1; }
         adb pull -q "$path" "$tmp/$pkg.apk"
     done
-    cmp dist/R.Hit.apk "$tmp/p.rhit.apk"
+    cmp dist/R.Hit.apk "$tmp/p.rhit.preview.apk"
     for entry in classes.dex AndroidManifest.xml; do
         unzip -p "$tmp/test.apk" "$entry" > "$tmp/reference"
-        unzip -p "$tmp/p.rhit.test.apk" "$entry" > "$tmp/installed"
+        unzip -p "$tmp/p.rhit.preview.test.apk" "$entry" > "$tmp/installed"
         cmp "$tmp/reference" "$tmp/installed"
     done
     echo 'Reused installation. Application bytes, test DEX and test manifest match.'
@@ -39,18 +39,18 @@ else
     adb install "${flags[@]}" "$tmp/test.apk"
 fi
 if [[ "${RHIT_OFFLINE:-no}" == yes ]]; then
-    adb shell pm grant p.rhit android.permission.RECORD_AUDIO
+    adb shell pm grant p.rhit.preview android.permission.RECORD_AUDIO
 fi
 if [[ "${RHIT_DESKTOP:-no}" == yes || "${RHIT_PACKETS:-no}" == yes ]]; then
-    path=$(adb shell pm path p.rhit | tr -d '\r' | sed -n 's/^package://p')
+    path=$(adb shell pm path p.rhit.preview | tr -d '\r' | sed -n 's/^package://p')
     adb pull -q "$path" "$tmp/installed.apk"
     cmp dist/R.Hit.apk "$tmp/installed.apk"
     echo "Installed application matches dist/R.Hit.apk"
     if [[ "${RHIT_PACKETS:-no}" == yes ]];then
-        adb shell am instrument -w p.rhit.test/p.rhit.PacketInput | tee "$tmp/log"
+        adb shell am instrument -w p.rhit.preview.test/p.rhit.PacketInput | tee "$tmp/log"
         grep -q 'RHIT PACKET INPUT PASS' "$tmp/log"
     else
-        adb shell am instrument -w p.rhit.test/p.rhit.DesktopInput | tee "$tmp/log"
+        adb shell am instrument -w p.rhit.preview.test/p.rhit.DesktopInput | tee "$tmp/log"
         grep -q 'RHIT DESKTOP INPUT PASS' "$tmp/log"
     fi
     exit 0
@@ -61,7 +61,7 @@ if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     }
     # Only stop the app after the test has confirmed a live microphone and
     # checked the recorded prefix. The resulting instrumentation exit is expected.
-    adb shell am instrument -w -e phase capture p.rhit.test/p.rhit.Interruption >"$tmp/record" 2>&1 &
+    adb shell am instrument -w -e phase capture p.rhit.preview.test/p.rhit.Interruption >"$tmp/record" 2>&1 &
     rec=$!
     for ((i=0; i<240; i++)); do
         grep -q 'RHIT INPUT READY' "$tmp/record" && break
@@ -70,18 +70,18 @@ if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     done
     cat "$tmp/record"
     grep -q 'RHIT INPUT READY' "$tmp/record"
-    adb shell am force-stop p.rhit
+    adb shell am force-stop p.rhit.preview
     wait "$rec" || true
-    [[ -z "$(adb shell pidof p.rhit || true)" ]]
+    [[ -z "$(adb shell pidof p.rhit.preview || true)" ]]
     echo 'Android force-stop confirmed during microphone capture'
     for phase in restart again;do
-        adb shell am instrument -w -e phase "$phase" p.rhit.test/p.rhit.Interruption |tee "$tmp/log"
+        adb shell am instrument -w -e phase "$phase" p.rhit.preview.test/p.rhit.Interruption |tee "$tmp/log"
         grep -q "RHIT $phase PASS" "$tmp/log"
     done
     echo 'RHIT INTERRUPTION PASS'
     exit 0
 fi
-adb shell am instrument -w -e loss "${RHIT_LOSS:-no}" -e reopen "${RHIT_REOPEN:-no}" -e live "${RHIT_LIVE:-no}" -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
+adb shell am instrument -w -e loss "${RHIT_LOSS:-no}" -e reopen "${RHIT_REOPEN:-no}" -e live "${RHIT_LIVE:-no}" -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.preview.test/p.rhit.Smoke | tee "$tmp/log"
 if [[ "${RHIT_LOSS:-no}" == yes ]]; then
     grep -q 'RHIT LOSS PASS' "$tmp/log"
 elif [[ "${RHIT_REOPEN:-no}" == yes ]]; then

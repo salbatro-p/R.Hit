@@ -30,7 +30,7 @@ def find(*labels):
         tree = ET.fromstring(xml[xml.index('<hierarchy'):xml.index('</hierarchy>') + 12])
         for node in tree.iter('node'):
             label = node.get('text', '').lstrip('✓ ').strip()
-            if (node.get('package') == 'p.rhit' and label in labels and
+            if (node.get('package') == 'p.rhit.preview' and label in labels and
                     node.get('enabled') == 'true' and (node.get('clickable') == 'true' or label == 'USB · JACK / PipeWire')):
                 return node
     raise RuntimeError('Could not find enabled Android button ' + labels[0])
@@ -57,7 +57,7 @@ def watch_idle(peer):
 
 
 def exercise(server):
-    adb('shell', 'am start -W -S -a p.rhit.NATIVE -n p.rhit/.Studio')
+    adb('shell', 'am start -W -S -a p.rhit.NATIVE -n p.rhit.preview/p.rhit.Studio')
     tap('More', 'المزيد')
     tap('USB · JACK / PipeWire')
     tap('Connect', 'اتصال')
@@ -84,7 +84,7 @@ def exercise(server):
                     peer.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     pass
-    adb('shell', 'am start -W --activity-reorder-to-front -a p.rhit.NATIVE -n p.rhit/.Studio')
+    adb('shell', 'am start -W --activity-reorder-to-front -a p.rhit.NATIVE -n p.rhit.preview/p.rhit.Studio')
     tap('Use microphone', 'استعمل الميكروفون')
     find('Record', 'تسجيل')
     if select.select([server], [], [], 2)[0]:
@@ -101,7 +101,7 @@ def main():
     sp.run(['tests/device.sh'], check=True)
     route()
     with tempfile.TemporaryDirectory() as folder:
-        path = adb('shell', 'pm path p.rhit').removeprefix('package:')
+        path = adb('shell', 'pm path p.rhit.preview').removeprefix('package:')
         target = Path(folder) / 'base.apk'
         adb('pull', '-q', path, str(target))
         if target.read_bytes() != data:

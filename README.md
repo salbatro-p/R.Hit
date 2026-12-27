@@ -1,8 +1,8 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
-[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
+[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/preview-0.11/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.10.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.11.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -10,6 +10,14 @@
 <img width="24%" alt="المزج" src="docs/images/ar-2.png">
 <img width="24%" alt="التصدير" src="docs/images/ar-3.png">
 </p>
+
+## نسخة المعاينة 0.11.0
+
+يُثبَّت **R.Hit Preview** بجانب [R.Hit 0.10.0](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk) باسم حزمة ومفتاح تجريبي مختلفين. لا تحذف النسخة السابقة. لتجربة مشروع موجود، صدّر أرشيف المشروع من النسخة السابقة، ثم افتحه في نسخة المعاينة. تُحفظ التسجيلات وإعدادات المشروع الحالي، ولا ينتقل سجل التراجع.
+
+**Preview 0.11.0** uses the separate package `p.rhit.preview`. The temporary environment that held the previous local test key is no longer available. Keep 0.10.0 installed. To try an existing project, export its editable project archive from 0.10.0, then restore a copy in Preview. The archive includes the current revision and its recordings. Undo history stays in the original app.
+
+This branch speeds up sustained pad chords, groups note processing between changes in the score and reuses the fixed part of each drum attack. The signed preview is under verification. The engineering report on this branch currently describes 0.10.0. [Preview package checks](docs/verification/0.11.0/package.txt).
 
 ## العمل بلا إنترنت
 
@@ -99,7 +107,7 @@
 
 ## البداية
 
-1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) على أندرويد 8 أو أحدث. للحصول على أدوات WebView الإضافية استعمل إصداراً محدّثاً منه. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
+1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/preview-0.11/dist/R.Hit.apk) على أندرويد 8 أو أحدث. للحصول على أدوات WebView الإضافية استعمل إصداراً محدّثاً منه. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
 2. اضغط تشغيل لسماع مقطوعة تجريبية من أربعة مسارات. افتح اسم الجلسة ثم اختر **مشروع جديد** للبدء من الصفر. لتغيير اللغة افتح القائمة أعلى الشاشة.
 3. اضغط الزر الأحمر، واسمح بالميكروفون، ثم اضغطه مرة أخرى للحفظ. ينتهي التسجيل عند مغادرة التطبيق. إذا فعّلت المرافقة فاستعمل سماعات. المراقبة الفورية تحتاج سماعات سلكية أو USB. ابدأ بصوت منخفض.
 4. اضغط على التسجيل للقصّ وتغيير موضعه وتدرّج حوافه. **تصحيح متعدد الأصوات** ينتج نسخة جديدة ويكتم الأصل. **تحويل إلى نوتات** ينشئ مسار مفاتيح يمكن تحريره. جرّب مقطعاً قصيراً أولاً.
@@ -139,7 +147,7 @@ tests/load.sh     # includes tests/engine.sh and a 64-track load test
 tests/live-stress.sh  # JNI checks and native undefined-behavior sanitizer
 tests/native.sh  # also needs g++ with C++20 support and JDK headers
 adb install -r build/validation/R.Hit.apk
-adb shell am start -n p.rhit/.Studio
+adb shell am start -n p.rhit.preview/p.rhit.Studio
 ```
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
