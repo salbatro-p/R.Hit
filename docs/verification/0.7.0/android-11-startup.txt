@@ -1,0 +1,2 @@
+12-27 01:24:53.468   520  1055 I am_anr  : [0,692,com.android.systemui,818462221,executing service com.android.systemui/.keyguard.KeyguardService]
+12-27 01:26:39.898   520   549 I am_proc_start: [0,2134,10130,p.rhit,added application,p.rhit]

@@ -6,14 +6,38 @@ apk=dist/R.Hit.apk
 mkdir -p build
 sha256sum --check dist/SHA256SUMS
 "$bt/apksigner" verify --verbose "$apk"
+certificate(){
+    "$bt/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+}
+cert=$(certificate "$apk")
+[[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+echo "Signing certificate SHA-256 $cert"
+if [[ -n "${RHIT_COMPARE_APK:-}" ]];then
+    [[ "$cert" == "$(certificate "$RHIT_COMPARE_APK")" ]] || { echo 'Signing certificate differs from comparison APK'; exit 1; }
+    echo 'Comparison APK signing certificate matches'
+fi
 "$bt/zipalign" -c -P 16 4 "$apk"
 "$bt/aapt" dump badging "$apk" >build/badging.txt
+"$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > build/manifest.txt
+for attribute in allowBackup usesCleartextTraffic;do
+    grep -Eq "android:$attribute\(0x[0-9a-f]+\)=\(type 0x12\)0x0$" build/manifest.txt
+done
 grep -Fq "launchable-activity: name='p.rhit.Studio'" build/badging.txt
 test "$(grep '^uses-permission:' build/badging.txt)" = "uses-permission: name='android.permission.RECORD_AUDIO'"
 python3 - <<'PY'
 from pathlib import Path
 from zipfile import ZipFile
 import hashlib, struct
+import xml.etree.ElementTree as ET
+manifest=ET.parse('app/src/main/AndroidManifest.xml').getroot()
+android='{http://schemas.android.com/apk/res/android}'
+badging=Path('build/badging.txt').read_text()
+assert f"package: name='{manifest.attrib['package']}'" in badging
+for attr in ['versionName','versionCode']:
+    assert f"{attr}='{manifest.attrib[android+attr]}'" in badging
+for source,field in [('minSdkVersion','sdkVersion'),('targetSdkVersion','targetSdkVersion')]:
+    assert f"{field}:'{manifest.find('uses-sdk').attrib[android+source]}'" in badging
+print("Packaged version and API levels match source. Backup and cleartext disabled.")
 with ZipFile('dist/R.Hit.apk') as apk:
     assert apk.testzip() is None
     names=apk.namelist()

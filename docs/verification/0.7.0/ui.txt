@@ -1,0 +1,5 @@
+en 393 offline pass
+ar 390 offline pass
+ar 320 offline pass
+en 852 offline pass
+ar 800 offline pass

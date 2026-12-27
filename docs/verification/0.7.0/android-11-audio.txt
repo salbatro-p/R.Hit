@@ -1,0 +1,11 @@
+Android 11 virtual audio input, 20:57 UTC
+154 late read warnings in this minute. First and last four messages follow.
+
+12-26 20:57:10.732   270  2213 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:10.753   270  2213 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:10.829   270  2213 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:10.869   270  2213 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:46.941   270  2233 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:46.966   270  2233 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:47.053   270  2233 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence
+12-26 20:57:47.073   270  2233 W android.hardware.audio.service.ranchu: TinyalsaSource::read:126 pcm_read was late delivering frames, inserting 15238 us of silence

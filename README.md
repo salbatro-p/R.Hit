@@ -2,7 +2,7 @@
 
 [تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.6.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.7.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -15,12 +15,19 @@
 
 بعد تثبيت ملف APK يمكنك تشغيل الاستوديو من أول مرة في وضع الطيران. لا حاجة إلى تسجيل الدخول أو تنزيل حزمة أصوات أو نموذج ذكاء اصطناعي. يعمل التسجيل والتحرير والمزج والمؤثرات وتحويل الصوت إلى نوتات وتصحيح النغمة والتصدير على جهازك. التطبيق لا يطلب إذن الإنترنت. يطلب منتقي أندرويد عرض الملفات المحلية، لذا انسخ أي ملف سحابي إلى الهاتف قبل استيراده. اختر مجلد **التنزيلات** لحفظ نسخة خارج التطبيق.
 
+## ضبط توقيت التسجيل في 0.7.0
+
+1. شغّل المرافقة وافتح **توقيت المرافقة**. اخفض صوت الوسائط وانزع السماعات من أذنيك. قرّب إحدى السماعتين من الميكروفون النشط في مكان هادئ.
+2. اضغط **قياس التأخير**. بعد منح الإذن اضغطه مجدداً. سيشغّل الهاتف أربع إشارات قصيرة ويبحث عنها في صوت الميكروفون. لا يحفظ التطبيق صوت الاختبار في ملفات المشروع.
+3. عند تطابق الإشارات يظهر تقدير التأخير. اضغط **تطبيق** لاعتماده للتسجيلات التالية مع المرافقة أو ألغِ التغيير. يمكنك أيضاً اختيار قيمة بين 0 و500 ملّي ثانية يدوياً. يتشارك المحرران هذا الإعداد. يبقى الصوت الأصلي كاملاً على الجهاز.
+4. أعد القياس عند تغيير السماعة أو الميكروفون. إذا ظهرت رسالة تطلب مراجعة التوقيت، استمع للتسجيل من بدايته ونهايته قبل المزج. يمكن تعويض تأخير ثابت بقص البداية، أما التقطّع أو تغيّر السرعة فيحتاج إلى مراجعة التسجيل.
+
 ## التسجيل مع المرافقة في 0.6.0
 
 1. استعمل السماعات حتى لا يلتقط الميكروفون المرافقة. حدّد موضع البداية وشغّل النقر إذا احتجته.
 2. فعّل **تشغيل المسارات أثناء التسجيل** واترك **تجهيز المرافقة أولاً** مفعّلاً. في محرر أندرويد يظهر الخيار تحت المسارات باسم **تشغيل المرافقة عند التسجيل**.
 3. عند الضغط على التسجيل يجهز التطبيق المزيج المحلي أولاً. انتظر ظهور مقياس الإدخال قبل العزف. يمكنك الإلغاء أثناء التجهيز. تستمر المرافقة حتى نهاية المشروع مرة واحدة حتى عند اختيار حلقة. يستمر الميكروفون بعدها إلى أن توقف التسجيل.
-4. عند الحفظ يظهر صوت الميكروفون في مسار مستقل. يبقى النقر ضمن ما تسمعه أثناء المرافقة فقط. من إعدادات الصوت في محرر WebView يمكنك تعويض التأخير يدوياً للتسجيلات التالية.
+4. عند الحفظ يظهر صوت الميكروفون في مسار مستقل. يبقى النقر ضمن ما تسمعه أثناء المرافقة فقط. يؤثر تعويض التأخير في موضع بداية الاستماع فقط.
 
 يحتاج التجهيز إلى مساحة مؤقتة تقارب 11 ميبيبايت لكل دقيقة إضافة إلى مساحة التسجيل. إذا أردت البدء فوراً، أوقف **تجهيز المرافقة أولاً**. عند ربط الصوت بحاسوب عبر USB يبقى المزج مباشراً. يختلف تأخير السماعات والميكروفون باختلاف الهاتف. أدخل المحاكي فترات صمت في صوت الميكروفون أثناء الاختبار، لذا لم يتأكد تزامن التسجيل مع المرافقة على هاتف فعلي. [نتائج اختبارات المرافقة](docs/ENGINE.md#prepared-backing).
 
@@ -91,6 +98,8 @@ The **installed APK works offline**. It includes the instruments, native effects
 
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
+**Measure a fixed recording delay** in either editor. Enable backing and open **Overdub timing**. Turn media volume down, remove the headphones from your ears and hold one earpiece near the active microphone. Tap **Measure delay**, then tap again after granting microphone permission. Four short noise bursts play. The app discards the test audio. It offers an estimate only for a consistent return. Tap **Apply** to advance future local overdubs by that many milliseconds, or set a manual value from 0 to 500 ms. Both editors share the setting. Repeat after a route change. The recording stays intact.
+
 **Check take alignment before relying on overdubs.** The emulators inserted silence on input and showed large differences between the output and input frame counts. Physical microphone timing remains unverified.
 
 **Recording recovery** works on the device. If a capture is interrupted, reopen R.Hit and look for **Recovered** in Projects. Recovery uses a separate project. Leave the app data intact. If space runs low, free storage and reopen. The input peak is measured from captured PCM. A full-scale sample indicates that the signal touched the digital limit. It does not establish audible distortion.
@@ -114,7 +123,7 @@ Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SU
 
 Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. The script reads existing evidence. To generate fresh results, use the suites below.
 
-For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
+To compare the signing certificate with a previous build, run `RHIT_COMPARE_APK=/path/to/previous.apk tests/package.sh`. For a single host validation run, use `tests/verify.sh`. It checks all package entries against a rebuild, runs DSP and plug-in tests, compares the mastering readings with FFmpeg and exercises the packaged UI using Python Playwright and Chromium. This needs FFmpeg, a C++20 compiler, JDK headers, Playwright and Chromium in addition to the build tools. The script writes logs in `build/` and leaves the checked-in APK unchanged. Run `tests/probe.sh` to test delay estimation against 184 simulated microphone responses. Run `tests/poly.sh` afterwards to verify spectral peaks with the actual model in the APK. The host test uses Python with `ai-edge-litert` and NumPy. Android uses the bundled runtime. Run the Android integration suite only on a disposable emulator. Build the test-signed dist APK first. The Android suite adds demo and restored projects and tests microphone capture when permission is granted on the emulator. When more than one test device is connected, set ANDROID_SERIAL explicitly. The complete tests run real native effects and write scoped-storage documents. See [the test matrix](docs/ENGINE.md#evidence) for exclusions.
 
 ```bash
 ./build.sh

@@ -184,6 +184,7 @@ function studio(){
  `<div class="empty">${I('wave',36)}<h3>${T('Your first take','تسجيلك الأول')}</h3>${T('Tap record or add an instrument.','اضغط تسجيل أو أضف آلة.')}</div>`)
  +B('backing',I('layers',18)+T('Play tracks while recording','تشغيل المسارات أثناء التسجيل')+toggle(backing),'checkline')
  +(backing&&!linked?B('prepareBacking',I('wave',18)+T('Prepare backing first','تجهيز المرافقة أولاً')+toggle(localStorage.directBacking!=='1'),'checkline'):'')
+ +(backing&&!linked?timingButton():'')
  +B('monitor',I('mic',18)+T('Headphone monitor','مراقبة بالسماعات')+' · '+[T('Off','معطلة'),T('Dry','أصلي'),T('Live tune','تصحيح فوري')][monitor]+I(ar()?'left':'right',16),'checkline')
  +(backing?`<small>${!linked&&localStorage.directBacking!=='1'?T('Use headphones. Capture starts after preparation.','استعمل السماعات. يبدأ التسجيل بعد التجهيز.'):T('Use headphones to avoid feedback.','استعمل السماعات لتجنب الصدى.')}</small>`:'');
 }
@@ -249,6 +250,7 @@ function compose(){
 const range=(key,name,value,min=0,max=1,step=.01)=>`<label class="range"><span>${name}</span><output dir="ltr">${+Number(value).toFixed(3)}</output><input aria-label="${name}" type="range" dir="ltr" min="${min}" max="${max}" step="${step}" value="${value}" data-key="${key}"></label>`;
 function clip(t){
  return `<div class="card clip">${preview({...t,at:0,end:t.frames/48000,trim:0}).replace('0 0 160 38','0 0 '+(160*t.frames/48000/duration())+' 38')}
+ ${t.checkTiming?'<p>'+T('Timing varied during capture. Check this take against the backing.','تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة.')+'</p>':''}
  ${t.samplePeak==null?'':'<small>'+T('Source peak','ذروة المصدر')+' · '+dbfs(t.samplePeak)+(t.fullScale>0?' · '+Number(t.fullScale)+T(' full-scale samples',' عينة عند الحد الأقصى'):'')+'</small>'}
  ${range('at',T('Place at · s','البداية · ث'),t.at,0,duration(),.01)}
  ${range('trim',T('Trim start · s','قص البداية · ث'),t.trim,0,t.frames/48000,.001)}
@@ -350,7 +352,8 @@ function receive(key,data){
  case 'committed':
    state='';inputHistory=null;captureOffset=0;load(data);selected=p.tracks.length-1;
    sec=track().at;tab=0;
-   if(track().fullScale>0)toast(T('Input reached full scale. Check the take.','بلغ الإدخال الحد الأقصى. راجع التسجيل.'));
+   if(track().checkTiming)toast(T('Check take timing before mixing.','راجع توقيت التسجيل قبل المزج.'));
+   else if(track().fullScale>0)toast(T('Input reached full scale. Check the take.','بلغ الإدخال الحد الأقصى. راجع التسجيل.'));
    break;
  case 'preparingBacking':state='guide';draw();return;
  case 'captureCancelled':captureOffset=0;state='';break;
@@ -411,8 +414,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.6.0'));return;
- case 'credits':sheet('credits','R.Hit · 0.6.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.7.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.7.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
@@ -438,6 +441,9 @@ function act(action){
    if(state)return toast(T('Stop playback first','أوقف التشغيل أولا'));
    closeSheet();call('quick');return;
  case 'audio':audioSettings();return;
+ case 'delay':
+   if(state||linked)return toast(T('Stop playback and disconnect desktop audio first.','أوقف التشغيل وافصل صوت الحاسوب أولاً.'));
+   call('delay',{ar:ar(),ms:advanceMs()});return;
  case 'forceLive':localStorage.forceLive=localStorage.forceLive==='1'?'0':'1';audioSettings();return;
  case 'editNote':editNote(n);return;
  case 'saveNote':saveNote(n);return;
@@ -479,7 +485,7 @@ function act(action){
  case 'record':
    if(state==='play'){recordPending=true;waitForJob();halt();return}
    if(state)return halt();
-   captureOffset=backing?clamp(Number(localStorage.compensation||0),0,500)/1000:0;
+   captureOffset=backing?(linked?clamp(Number(localStorage.compensation)||0,0,500):advanceMs())/1000:0;
    recordStart=sec>=duration()?0:sec;job('record',{...p,sec:recordStart,backing,prepareBacking:localStorage.directBacking!=='1',monitor,usb,captureOffset,ar:ar()});return;
  case 'monitor':
    sheet('monitor',T('Headphone monitor','مراقبة بالسماعات'),
@@ -584,7 +590,11 @@ document.addEventListener('change',e=>{
  }
  if(el.id==='lyrics'){p.lyrics[bar]=el.value;save();return}
  if(!k)return;
- if(k==='compensation'){localStorage.compensation=String(v);return}
+ if(k==='compensation'){
+    localStorage.compensation=String(v);
+    if(!linked&&window.Native&&Native.setAdvance)Native.setAdvance(v);
+    audioSettings();return;
+ }
  if(k==='cutTime'||k==='noteVel')return;
  if(k==='vel'){vel=v;return}
  if(k==='swing'){swing=v;return}

@@ -256,7 +256,58 @@ public class Smoke extends Instrumentation {
         }while(SystemClock.elapsedRealtime()<end);
         throw new IOException("Native editor did not return to idle");
     }
+    void measureDelay()throws Exception{
+        DelayProbe probe=new DelayProbe();
+        short[] stereo=probe.stereo(),input=new short[DelayProbe.CAPTURE];
+        for(int i=0;i<DelayProbe.PLAY;i++)input[i+3722]=(short)(stereo[2*i]/3);
+        if(probe.measure(input)!=3722)throw new IOException("Device delay estimator");
+        progress("Packaged detector recovered 3722 frames from a synthetic delayed signal");
+        // Force a real preference change even if a previous test was interrupted.
+        studio.new Bridge().setAdvance(41);
+        int original=studio.new Bridge().advance(0);
+        if(original!=41)throw new IOException("Delay control setup");
+        String projects=studio.library.list();
+        press("delay");
+        DelayDialog d=studio.delayDialog;
+        if(d==null||!d.dialog.isShowing())throw new IOException("Missing timing dialog");
+        mainThread(()->{
+            studio.onRequestPermissionsResult(DelayDialog.PERMISSION,new String[]{android.Manifest.permission.RECORD_AUDIO},
+                new int[]{android.content.pm.PackageManager.PERMISSION_DENIED});
+            if(studio.recording||d.running||d.status.length()==0)throw new IOException("Permission handling");
+            d.test.performClick();
+            if(!d.running)throw new IOException("Measurement did not start");
+            d.test.performClick();
+        });
+        awaitJob();
+        if(d.measured!=-1||studio.recording||studio.new Bridge().advance(0)!=original)
+            throw new IOException("Cancellation changed the session");
+        progress("Denied permission and cancellation preserved the delay setting");
+        mainThread(()->d.test.performClick());
+        awaitJob();
+        progress("Virtual delay test input="+d.captured+" playhead="+d.played+" result="+d.measured);
+        if(d.measured!=-1||d.captured<24000||d.played<24000||studio.new Bridge().advance(0)!=original||
+           !projects.equals(studio.library.list())||!studio.journal.pending().isEmpty())
+            throw new IOException("Unreliable calibration changed audio or setting");
+        mainThread(()->{
+            d.slider.setProgress(17);
+            d.dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+        });
+        waitForIdleSync();
+        if(studio.new Bridge().advance(0)!=17)throw new IOException("Delay not shared across editors");
+        progress("Rejected inconsistent return. Manual 17 ms advance shared across editors");
+    }
     void overdub()throws Exception{
+        int before=studio.getPreferences(0).getInt(Studio.ADVANCE,-1);
+        try{overdubCases();}finally{
+            android.content.SharedPreferences.Editor prefs=studio.getPreferences(0).edit();
+            if(before<0)prefs.remove(Studio.ADVANCE);else prefs.putInt(Studio.ADVANCE,before);
+            // Instrumentation can exit before SharedPreferences.apply reaches disk.
+            if(!prefs.commit()||studio.getPreferences(0).getInt(Studio.ADVANCE,-1)!=before)
+                throw new IOException("Failed to restore original advance");
+            progress("Original delay preference restored synchronously");
+        }
+    }
+    void overdubCases()throws Exception{
         for(int bars:new int[]{1,13}){
             JSONObject p=Arrangement.create("Backing test "+bars).put("bars",bars).put("to",1)
                 .put("loop",true).put("bpm",240).put("click",true);
@@ -269,6 +320,7 @@ public class Smoke extends Instrumentation {
             if(!studio.nativeStudio.p.getString("id").equals(id))throw new IOException("Fixture load");
             press("backing");
             if(bars==1){
+                measureDelay();
                 mainThread(()->{
                     android.view.View record=studio.nativeStudio.root.findViewWithTag("record");
                     record.performClick();
@@ -301,7 +353,13 @@ public class Smoke extends Instrumentation {
             JSONObject doc=new JSONObject(studio.library.load(id,0)).getJSONObject("p");
             if(doc.getJSONArray("tracks").length()!=2)throw new IOException("Missing dry track");
             JSONObject take=doc.getJSONArray("tracks").getJSONObject(1);
-            if(take.getDouble("at")!=(bars==1?0:.25)||take.getDouble("trim")!=(bars==1?0:.03))
+            OverdubClock clock=studio.backingClock;
+            if(clock==null||clock.count<1||(bars>1&&clock.count<3)||take.getInt("timingChecks")!=clock.count||
+                take.getLong("timingRange")!=clock.spread()||take.getBoolean("checkTiming")!=(clock.warning()||studio.underruns>0))
+                throw new IOException("Active timing observations");
+            progress("Active pairs="+clock.count+" lastOutput="+clock.output+" lastInput="+clock.input+
+                " rangeFrames="+clock.spread()+" warning="+take.getBoolean("checkTiming"));
+            if(take.getDouble("at")!=(bars==1?0:.25)||take.getDouble("trim")!=(bars==1?.017:.03))
                 throw new IOException("Capture compensation");
             File f=Engine.audio(studio.getFilesDir(),take.getString("file"));
             JSONObject disk=Take.describe(f);

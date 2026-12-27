@@ -145,11 +145,15 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             assert page.evaluate("!state && !busy && p.tracks.length===2")
             page.evaluate("act('record');receive('recording');act('record');receive('error','test')")
             assert page.evaluate("!state && !busy && !recordPending && p.tracks.length===2")
+            page.evaluate("window.Native.advance=fallback=>17; act('backing')")
+            click('delay')
+            assert page.evaluate("calls.at(-1)==='delay' && advanceMs()===17")
+            page.evaluate("act('backing')")
             # Cancel prepared backing before the microphone opens.
             page.evaluate("""act('backing');act('prepareBacking');act('prepareBacking');
                 window.Native.run=(name,args)=>{calls.push(name); if(name==='record')window.params=JSON.parse(args)};
                 act('record');receive('preparingBacking')""")
-            assert page.evaluate("params.backing && params.prepareBacking && state==='guide' && !busy")
+            assert page.evaluate("params.backing && params.prepareBacking && params.captureOffset===.017 && state==='guide' && !busy")
             page.evaluate("act('undo');act('record')")
             assert page.evaluate("calls.at(-1)==='stop' && state==='guide'")
             page.evaluate("receive('captureCancelled');act('backing')")
@@ -157,12 +161,28 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             # A measured input history must replace the decorative ribbon during capture.
             page.evaluate("""act('record');receive('recording');
                 inputHistory=[32768,2,Array(128).fill(16000)]; clock();ribbon();""")
+            assert page.evaluate('params.captureOffset===0')
             assert page.evaluate("""document.querySelector('#inputPeak').innerText.includes('0.0 dBFS')
                 && document.documentElement.scrollWidth<=innerWidth""")
             page.evaluate("""Native.load=id=>JSON.stringify({p,rev:4,max:4});act('record');
                 receive('committed',p.id);""")
             assert page.evaluate("!busy && !state && rev===4 && selected===1 && p.tracks.length===2")
-            page.evaluate("linked=usb=true;receive('disconnected',2)")
+            # Persisted timing flags must be visible in both locales, with the
+            # clip editor keeping its ordinary trim and split tools available.
+            page.evaluate("track().checkTiming=true; receive('committed',p.id)")
+            warning = 'راجع توقيت التسجيل' if locale=='ar' else 'Check take timing'
+            assert warning in page.locator('#toast').inner_text()
+            click('lane:1')
+            message = 'تغيّر التوقيت' if locale=='ar' else 'Timing varied'
+            assert message in page.locator('.clip').inner_text()
+            assert page.locator('[data-key=trim]').is_visible()
+            assert page.locator('[data-a=cutClip]').is_visible()
+            click('tab:0')
+            page.evaluate("linked=usb=true; act('backing')")
+            assert page.locator('[data-a=delay]').count()==0
+            page.evaluate("act('record')")
+            assert page.evaluate("params.usb && params.captureOffset===.001")
+            page.evaluate("receive('captureCancelled');act('backing');receive('disconnected',2)")
             assert page.evaluate("!linked && !usb && !busy")
             page.evaluate("act('play');receive('preparing');")
             assert page.evaluate("state==='prepare'")

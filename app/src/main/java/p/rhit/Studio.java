@@ -19,7 +19,7 @@ import static p.rhit.Dsp.*;
 public final class Studio extends Activity {
     static final String HOME="https://rhit.invalid/";
     final ExecutorService audio=Executors.newSingleThreadExecutor(), jobs=Executors.newSingleThreadExecutor();
-    WebView web;
+    volatile WebView web;
     volatile QuickRecorder quick;
     volatile NativeStudio nativeStudio;
     volatile AudioLink link;
@@ -56,6 +56,9 @@ public final class Studio extends Activity {
     volatile long slowestBlockNs;
     volatile boolean lastPrepared,lastStatic,preparingBacking;
     volatile long backingHead,backingLength;
+    volatile OverdubClock backingClock;
+    DelayDialog delayDialog;
+    static final String ADVANCE="overdubAdvanceMs";
     private final java.util.concurrent.atomic.AtomicReference<Engine> replacement=
         new java.util.concurrent.atomic.AtomicReference<>();
     private volatile JSONObject edits;
@@ -83,9 +86,8 @@ public final class Studio extends Activity {
         if(pendingEngine!=null)pendingEngine.close();
     }
     volatile double level;
-    volatile String bins="[]";
+    private volatile DisplaySpectrum spectrum=new DisplaySpectrum();
     private int meterFrame;
-    private final double[] real=new double[512],imag=new double[512];
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -234,6 +236,7 @@ public final class Studio extends Activity {
     }
     @Override protected void onPause() {
         playing=recording=false;
+        if(delayDialog!=null)delayDialog.cancelTest();
         visible=false;unlink();
         super.onPause();
     }
@@ -253,6 +256,7 @@ public final class Studio extends Activity {
     }
     @Override protected void onDestroy() {
         playing=recording=false;
+        if(delayDialog!=null)delayDialog.close();
         audio.shutdown();quick=null;nativeStudio=null;releaseEditor();
         jobs.execute(library.db::close);jobs.shutdown();
         super.onDestroy();
@@ -278,9 +282,15 @@ public final class Studio extends Activity {
         @JavascriptInterface public String audioStats(){
             return "["+lastMixTracks+","+underruns+","+bufferFrames+","+slowestBlockNs+","+lastPrepared+"]";
         }
+        @JavascriptInterface public int advance(int fallback) {
+            return Math.max(0,Math.min(500,getPreferences(0).getInt(ADVANCE,fallback)));
+        }
+        @JavascriptInterface public void setAdvance(int ms){
+            if(ms>=0&&ms<=500)getPreferences(0).edit().putInt(ADVANCE,ms).apply();
+        }
         @JavascriptInterface public String status() {
             InputMeter meter=inputMeter;
-            return "["+position+","+(int)(level*100)+","+bins+","+(recording&&meter!=null?meter.status():"null")+"]";
+            return "["+position+","+(int)(level*100)+","+spectrum.read()+","+(recording&&meter!=null?meter.status():"null")+"]";
         }
         @JavascriptInterface public void run(String what,String params) {
             try {
@@ -290,8 +300,13 @@ public final class Studio extends Activity {
                 if(busy || recording || playing) return;
                 pending=p;
                 position=Math.round(p.optDouble("sec",0)*SR);
-                edits=null; level=0; bins="[]";
+                edits=null; level=0; spectrum=new DisplaySpectrum();
                 switch(what) {
+                    case "delay":
+                        runOnUiThread(()->{
+                            if(visible&&!busy&&!playing&&!recording&&delayDialog==null&&link==null)
+                                delayDialog=new DelayDialog(Studio.this,p.optBoolean("ar"),advance(p.optInt("ms")));
+                        });break;
                     case "native":runOnUiThread(()->{
                         getPreferences(0).edit().putBoolean("useNative",true).putBoolean("nativeArabic",p.optBoolean("ar")).apply();
                         openNative(false);
@@ -332,6 +347,11 @@ public final class Studio extends Activity {
         }
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] result) {
+        if(request==DelayDialog.PERMISSION){
+            if(delayDialog!=null)delayDialog.permission(result.length>0&&result[0]==PackageManager.PERMISSION_GRANTED);
+            return;
+        }
+        if(request!=1)return;
         if(result.length>0 && result[0]==PackageManager.PERMISSION_GRANTED) startRecord(pending);
         else send("denied",null);
     }
@@ -400,12 +420,23 @@ public final class Studio extends Activity {
         });
     }
 
+    static AudioRecord microphone(boolean buffered)throws IOException {
+        int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
+        if(min<=0)throw new IOException("No 48 kHz microphone");
+        // Leave room for scheduler stalls. Reads stay at one 512-frame block.
+        AudioRecord mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,buffered?SR:8192));
+        if(mic.getState()==AudioRecord.STATE_INITIALIZED)return mic;
+        mic.release();throw new IOException("Microphone unavailable");
+    }
+
     void startRecord(JSONObject p) {
         boolean prepare=p.optBoolean("backing") && p.optBoolean("prepareBacking",true)
             && !p.optBoolean("usb") && link==null &&
             (p.optBoolean("click") || (p.optJSONArray("tracks")!=null&&p.optJSONArray("tracks").length()>0));
         preparingBacking=prepare;
         backingHead=backingLength=0;
+        OverdubClock clock=backingClock=prepare?new OverdubClock():null;
         recording=true;
         busy=true;
         InputMeter capture=inputMeter=new InputMeter();
@@ -433,12 +464,7 @@ public final class Studio extends Activity {
                     if(device==null){noHeadphones=true;throw new IOException("Headphones required");}
                     monitor=new Monitor(manager,device,mode);
                 }
-                if(source==null) {
-                    int min=AudioRecord.getMinBufferSize(SR,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);
-                    mic=new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,SR,AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,Math.max(min*2,8192));
-                    if(mic.getState()!=AudioRecord.STATE_INITIALIZED)throw new IOException("Microphone unavailable");
-                }
+                if(source==null)mic=microphone(mode==0);
                 short[] samples=new short[Engine.BLOCK]; byte[] bytes=new byte[Engine.BLOCK*2];
                 if(!recording)throw new InterruptedIOException();
                 journal.begin(file,p);started=true;
@@ -456,6 +482,7 @@ public final class Studio extends Activity {
                     preparingBacking=false;
                     send("recording",null);
                     int untilCheck=SR;
+                    long nextSample=8192;
                     while(recording) {
                         int n=source!=null?source.read(samples):mic.read(samples,0,samples.length);
                         if(source!=null && n==0)continue;
@@ -465,17 +492,25 @@ public final class Studio extends Activity {
                         out.write(bytes,0,n*2);
                         capture.accept(samples,n);
                         position+=n;
+                        if(guide!=null&&capture.frames>=nextSample){
+                            guide.observe(clock,capture.frames);
+                            nextSample+=8192;
+                        }
                         if(monitor!=null)monitor.write(samples,n);
                         meter(samples,n,1);
                         untilCheck-=n;
                         if(untilCheck<=0){journal.checkSpace();untilCheck=SR;}
                     }
+                    // Freeze the playhead before waiting for microphone shutdown or feeder cleanup.
+                    if(guide!=null)guide.pause();
                     if(mic!=null)mic.stop();
                     if(guide!=null){guide.close();guide=null;}
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                     out.getFD().sync();
                 }
-                result=journal.finish(capture.describe(file),false);
+                JSONObject take=capture.describe(file);
+                if(clock!=null)clock.annotate(take,underruns);
+                result=journal.finish(take,false);
             } catch(Exception e) {
                 failure=e;
                 cancelled=!recording&&capture.frames==0;
@@ -510,20 +545,7 @@ public final class Studio extends Activity {
         double max=0;
         for(int i=0;i<n;i++) max=Math.max(max,Math.abs((int)samples[i*stride])/32768.0);
         level=Math.max(max,level*.92);
-        if(++meterFrame%8!=0 || n<512) return;
-        for(int i=0;i<512;i++) {
-            real[i]=samples[i*stride]/32768.0*(.5-.5*Math.cos(TAU*i/512)); imag[i]=0;
-        }
-        Spectrum.fft(real,imag,false);
-        StringBuilder b=new StringBuilder("[");
-        for(int j=0;j<24;j++) {
-            int i=1+(int)(Math.pow(255,j/24.0)-1);
-            double power=0;
-            for(;i<=Math.pow(255,(j+1)/24.0);i++) power=Math.max(power,Math.hypot(real[i],imag[i]));
-            if(j>0)b.append(',');
-            b.append((int)Math.max(0,Math.min(100,70+23*Math.log10(1e-6+power))));
-        }
-        bins=b.append(']').toString();
+        if(++meterFrame%8==0&&n>=512&&web!=null)spectrum.offer(samples,stride);
     }
 
     // Store a short non-looping mix in one AudioTrack buffer. Once it starts

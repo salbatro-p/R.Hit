@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
+function advanceMs(){
+ const saved=clamp(Number(localStorage.compensation)||0,0,500);
+ return window.Native&&Native.advance?Native.advance(saved):saved;
+}
+function timingButton(){
+ return B('delay',T('Overdub timing','توقيت المرافقة')+' · '+advanceMs()+' ms'+I(ar()?'left':'right',16),'checkline');
+}
 function audioSettings(){
  const [tracks,misses,frames,ns,prepared]=window.Native&&Native.audioStats?JSON.parse(Native.audioStats()):[0,0,0,0];
- const offset=Number(localStorage.compensation||0);
+ const offset=linked?clamp(Number(localStorage.compensation)||0,0,500):advanceMs();
  const stat=(name,value)=>'<div class="row"><span>'+name+'</span><b dir="ltr">'+value+'</b></div>';
  sheet('audio',T('Audio settings','إعدادات الصوت'),
   B('forceLive',T('Always mix live','المزج الحي دائماً')+toggle(localStorage.forceLive==='1'),'checkline')+
@@ -10,6 +17,7 @@ function audioSettings(){
   '<p>'+T('Recording with backing tracks','التسجيل مع المرافقة')+'</p>'+
   range('compensation',T('Advance new takes · ms','تقديم التسجيلات الجديدة · ملّي ثانية'),offset,0,500,1)+
   '<small>'+T('If a recorded beat lands late, enter the delay. This trims the start of the clip during playback. The full recording stays on disk.','إذا تأخر الإيقاع المسجّل فحدّد مقدار التأخّر. يُقصّ أول المقطع عند الاستماع ويظل التسجيل الكامل محفوظاً.')+'</small>'+
+  (linked?'':timingButton())+
   label(prepared?T('Prepared playback','الاستماع المسبق'):T('Last playback','آخر تشغيل'))+
   (tracks?stat(T('Tracks','المسارات'),tracks)+stat(T('Buffer','المخزن المؤقت'),frames+' · '+(frames/48).toFixed(1)+' ms')+
     stat(T('Slowest mix block','أبطأ كتلة مزج'),(ns/1e6).toFixed(2)+' ms')+

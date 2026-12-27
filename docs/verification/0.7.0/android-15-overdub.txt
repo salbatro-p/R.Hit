@@ -1,0 +1,34 @@
+dist/R.Hit.apk: OK
+3aed08a86103ef22feaa4e62df93be8af4c7a888da822aa69236b02ead6548e8  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Packaged detector recovered 3722 frames from a synthetic delayed signal
+Denied permission and cancellation preserved the delay setting
+Virtual delay test input=150848 playhead=126848 result=-1
+Rejected inconsistent return. Manual 17 ms advance shared across editors
+Pre-roll cancellation left no audio, journal row or edit
+Backing frames=48000 playhead=48000 input=76288 static=true underruns=0
+Active pairs=6 lastOutput=47872 lastInput=49152 rangeFrames=5376 warning=true
+Separate microphone track, cursor placement, trim, measured peaks, undo and redo pass
+Backing frames=612000 playhead=209984 input=154624 static=false underruns=0
+Active pairs=18 lastOutput=207808 lastInput=147456 rangeFrames=55168 warning=true
+Separate microphone track, cursor placement, trim, measured peaks, undo and redo pass
+RHIT OVERDUB PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

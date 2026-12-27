@@ -59,7 +59,7 @@ final class Backing implements AutoCloseable {
             ready=true;
         }finally{if(!ready)close();}
     }
-    private static AudioTrack create(int bytes,int mode){
+    static AudioTrack create(int bytes,int mode){
         return new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setAudioFormat(new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
@@ -89,16 +89,24 @@ final class Backing implements AutoCloseable {
             if(active&&app.recording)app.notice("Backing interrupted. Recording continues.","توقفت المرافقة. يستمر التسجيل.");
         }finally{android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);}
     }
-    @Override public void close(){
-        boolean started=active;
+    void observe(OverdubClock clock,long input){
+        try{
+            clock.observe(input,Integer.toUnsignedLong(output.getPlaybackHeadPosition()),mix.frames);
+        }catch(IllegalStateException lost){clock.reset=true;}
+    }
+    void pause(){
+        if(!active)return;
         active=false;
         try{
+            app.backingHead=Integer.toUnsignedLong(output.getPlaybackHeadPosition());
+            app.underruns=output.getUnderrunCount();
+            output.pause();
+        }catch(IllegalStateException lost){android.util.Log.w("RHit","Backing unavailable",lost);}
+    }
+    @Override public void close(){
+        pause();
+        try{
             if(feeder!=null)feeder.get();
-            if(started){
-                app.backingHead=Integer.toUnsignedLong(output.getPlaybackHeadPosition());
-                app.underruns=output.getUnderrunCount();
-                output.pause();
-            }
         }catch(Exception ex){android.util.Log.w("RHit","Closing backing output",ex);}
         finally{
             if(output!=null)output.release();

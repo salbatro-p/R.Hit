@@ -258,11 +258,13 @@ final class NativeStudio {
         JSONObject request=new JSONObject(p.toString()).put("sec",position).put("adaptive",true);
         bridge.run("play",request.toString());update();
     }
+    void refreshDelay(){attempt(()->draw(false));}
     private void record()throws Exception{
         if(app.recording){stop();return;}
         if(locked())return;
         if(position>=duration())position=0;
         JSONObject request=new JSONObject(p.toString()).put("sec",position).put("backing",backing).put("prepareBacking",prepareBacking).put("monitor",monitor).put("ar",ar);
+        request.put("captureOffset",backing?bridge.advance(0)/1000.:0);
         last=(long)(position*48000);run("record",request);
     }
     private void run(String what,JSONObject data){
@@ -283,7 +285,8 @@ final class NativeStudio {
                 case "committed":
                     load((String)data,0);index=tracks().length()-1;
                     position=track().optDouble("at");tab=0;
-                    if(track().optLong("fullScale")>0)message(tr("Input reached full scale. Check the take.","بلغ الإدخال الحد الأقصى. راجع التسجيل."));
+                    if(track().optBoolean("checkTiming"))message(tr("Check take timing before mixing.","راجع توقيت التسجيل قبل المزج."));
+                    else if(track().optLong("fullScale")>0)message(tr("Input reached full scale. Check the take.","بلغ الإدخال الحد الأقصى. راجع التسجيل."));
                     break;
                 case "stopped":
                     position=Boolean.TRUE.equals(data)?0:app.position/48000.;preview=false;break;
@@ -417,6 +420,8 @@ final class NativeStudio {
         if(backing){
             button(row(body,8),"prepareBacking",(prepareBacking?"✓  ":"")+tr("Prepare backing first","تجهيز المرافقة أولاً"),
                 WHITE,BLUE,()->idle(()->{prepareBacking=!prepareBacking;draw(false);}));
+            btn(row(body,8),"delay",tr("Overdub timing","توقيت المرافقة")+"  ·  "+bridge.advance(0)+" ms",
+                ()->bridge.run("delay",new JSONObject().put("ar",ar).toString()));
             label(body,prepareBacking?tr("Use headphones. Capture starts after preparation.","استعمل السماعات. يبدأ التسجيل بعد التجهيز."):
                 tr("Use headphones. Tracks will mix live.","استعمل السماعات. سيتم المزج مباشرة."),13,GRAY,6);
         }
@@ -468,6 +473,8 @@ final class NativeStudio {
         label(clip,tr("Clip position","موضع المقطع"),18,INK,0);
         strips.add(add(clip,new TrackView(app,p,t,BLUE,x->{if(!locked()){position=x;update();}}),dp(92),8));
         label(clip,fmt("%.3f – %.3f s     ·     +%.3f s",t.getDouble("trim"),t.getDouble("end"),t.getDouble("at")),14,GRAY,8);
+        if(t.optBoolean("checkTiming"))label(clip,tr("Timing varied during capture. Check this take against the backing.",
+            "تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة."),14,RED,8);
         if(t.has("samplePeak")){
             long rails=t.optLong("fullScale");
             label(clip,tr("Source peak","ذروة المصدر")+"  ·  "+InputMeter.db(t.optInt("samplePeak"))+

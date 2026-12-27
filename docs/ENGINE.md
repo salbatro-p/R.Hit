@@ -1,4 +1,4 @@
-# Engineering and verification · 0.6.0
+# Engineering and verification · 0.7.0
 
 ## Data flow
 
@@ -47,75 +47,91 @@ An anonymous scratch file holds four bytes per frame plus a WAV header. Preparat
 
 This avoids concurrent synthesis and mixing during a local overdub. It does not synchronize the clocks of the input and output devices. Use headphones to avoid acoustic bleed. Manual trim compensation corrects a fixed delay only. A phone loopback test is still needed to check timing.
 
+## Recording delay and timing warnings
+
+Both editors expose the same opt-in test. It opens the same microphone source and static stereo output format used for a short prepared backing at 48 kHz. The recording starts first. Four independent noise codes are spaced 33,600 frames apart. Each code is 2,048 frames long with tapered edges and a peak below −20 dBFS. No test audio is written to storage. A private input buffer is cleared after analysis. Leaving the activity cancels the measurement. A test that times out, clips, fails to finish playback or reports an output underrun cannot produce an estimate.
+
+The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized cross-correlation with a 32,768-point FFT for each response, with guard regions beyond the allowed 0–500 ms range. It accepts either polarity, requires a coefficient of at least 0.32, rejects ambiguity outside a 1 ms neighborhood and requires all four delay estimates to agree within 3 ms. The middle pair is averaged. The user can apply the rounded millisecond value, enter a different value or cancel. The setting is shared between editors for new local overdubs. It trims the audible start while retaining the original PCM. It does not change hardware latency or repair lost audio. The desktop link has its own manual control in the WebView editor.
+
+[Host cases](../tests/TimingTest.java) cover exact sample positions, reversed polarity, gain changes, noise, secondary reflections and small timing variation. The rejection cases include silent input, clipping, a missing burst, excessive variation, ambiguous reflections, offsets outside the supported range and a short capture. The same test verifies the 24-band display and the warning logic.
+
+A separate [channel simulation](verification/0.7.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
+
+During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
+
+For unmonitored capture, the recorder requests at least 500 ms of input buffer capacity and continues to read 512 frames at a time. A wired live monitor uses the shorter buffer. Spectrum analysis now runs only when requested on the WebView bridge. The audio worker publishes a 512-frame snapshot without waiting for the display. Meter peaks, raw PCM writes and the recovery journal remain independent of the spectrum.
+
 ## Evidence
 
-[Signed test APK](../dist/R.Hit.apk) · [Clean rebuild and host tests](verification/0.6.0/host.txt) · [Earlier 0.5.0 report](https://github.com/salbatro-p/R.Hit/blob/709ccc8/docs/ENGINE.md)
+[Signed test APK](../dist/R.Hit.apk) · [Clean rebuild and host tests](verification/0.7.0/host.txt) · [Earlier 0.6.0 report](https://github.com/salbatro-p/R.Hit/blob/e0815bf/docs/ENGINE.md)
 
-Version 0.6.0, version code 8, contains 12,226,963 bytes. The release uses the local test certificate. APKs pulled from both the API 30 and API 35 (4 KiB) installations matched the distribution file byte for byte.
+Version 0.7.0, version code 9, contains 12,235,155 bytes. The release uses the local test certificate. APKs pulled from both the API 30 and API 35 (4 KiB) installations matched the distribution file byte for byte.
 
-* APK SHA-256 `406083d9659167ac40d96bb337a9f6b38b954c3351f0ff324eda2ec715b2d349`
+* APK SHA-256 `3aed08a86103ef22feaa4e62df93be8af4c7a888da822aa69236b02ead6548e8`
 * Test certificate SHA-256 `21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0`
 
 | Check | Observed result |
 | --- | --- |
-| Build and package | Clean source tree and empty dependency cache with SDK 35, build-tools 35.0.0 and NDK r28c. All 55 uncompressed package entries matched. This comparison excludes ZIP timestamps and signature blocks. APK v2/v3, asset contents, alignment, sole microphone permission, 24 library headers and API 26 import-name checks passed. ARM libraries were inspected statically. |
-| Host audio and projects | The English and Arabic native demos rendered the same PCM as the WebView demo. Tests covered capture peaks, quantization, split, trim, timing, lyrics, invalid inputs, gate, EQ, panning, preview cancellation, automation, native effects and the five-minute session below. Restored project audio matched the source mix byte for byte. |
+| [Build and package](verification/0.7.0/package.txt) | Clean source tree and empty dependency cache with SDK 35, build-tools 35.0.0 and NDK r28c. All 55 uncompressed package entries matched. This comparison excludes ZIP timestamps and signature blocks. APK v2/v3, asset contents, alignment, sole microphone permission, 24 library headers and API 26 import-name checks passed. The packaged manifest matches the version and SDK levels in source. Cloud backup and cleartext traffic are disabled. The test signing certificate matched 0.6.0. ARM libraries were inspected statically. |
+| [Host audio and projects](verification/0.7.0/engine.txt) | The English and Arabic native demos rendered the same PCM as the WebView demo. Tests covered capture peaks, quantization, split, trim, timing, lyrics, invalid inputs, gate, EQ, panning, preview cancellation, automation, native effects and the five-minute session below. Restored project audio matched the source mix byte for byte. Both clips sharing a source kept their individual positions, trim and timing warnings after ZIP export and import. |
 | Export decoding | The JVM audio reader decoded four interleaved channels at 137 BPM. All 168,175 frames of each channel matched the corresponding mono WAV in the stems ZIP, including muted and non-solo tracks. MIDI readback validated pitch, channel, note boundaries, velocity and a multi-byte-length Arabic lyric at the start of bar two. |
-| Offline browser UI | Chromium loaded signed assets at 393 and 852 px in English and 320, 390 and 800 px in Arabic. Tests covered recording controls, input level, committed revision reload, MIDI, patterns, history, effects, graph, mastering, editor handoff command and failure callbacks. Android callbacks were simulated. |
-| [Android 15 native editor](verification/0.6.0/android-15-native.txt) | API 35 with 4 KiB pages. This was an offline update over 0.5.0 with explicit native launch. It loaded the Arabic demo, edited notes and mute, checked undo, redo, navigation and the four bundled plug-in formats. Adaptive playback reached 48,000 frames. The subsequent preview reached 96,000 frames. Both reported zero underruns. AudioRecord supplied 50,688 frames. Denoising preserved the original, all seven exports were generated in memory and project ZIP restoration passed. Quick recorder saved another 19,456 frames and played 120,000. |
-| [Android 15 ART, 16 KiB](verification/0.6.0/android-15-runtime16.txt) | The separate Android runtime test with 16,384-byte pages passed with the packaged libraries and model. The plug-in rack, ARA2 rendering and local pitch detection ran from the distributed APK. Two measured tones were 440.016 and 659.245 Hz after correction. This test excludes Activity startup, the microphone and document pickers. |
-| [Linux desktop audio](verification/0.6.0/bridge.txt) | JACK dummy and PipeWire JACK compatibility returned the expected signal in both short graph loopbacks. Both reported zero overflow blocks. JACK ran without real-time scheduling and reported a memory lock warning. This check did not connect Android over USB. |
+| [Offline browser UI](verification/0.7.0/ui.txt) | Chromium loaded signed assets at 393 and 852 px in English and 320, 390 and 800 px in Arabic. Tests covered recording controls, input level, committed revision reload, MIDI, patterns, history, effects, graph, mastering, editor handoff command and failure callbacks. A second run also checked clip timing warnings, access to trim and split controls and the separate desktop setting. Android callbacks were simulated. |
+| [Android 15 native editor](verification/0.7.0/android-15-native.txt) | API 35 with 4 KiB pages. The suite launched the native editor explicitly while offline. It loaded the Arabic demo, edited notes and mute, checked undo, redo, navigation and the four bundled plug-in formats. Adaptive playback reached 48,000 frames. The subsequent preview also reached 48,000 frames. Both reported zero underruns. AudioRecord supplied 45,056 frames. Denoising preserved the original, all seven exports were generated in memory and project ZIP restoration passed. Quick recorder saved another 14,336 frames and played 120,000. |
+| [Android 15 ART, 16 KiB](verification/0.7.0/android-15-runtime16.txt) | The separate Android runtime test with 16,384-byte pages passed with the packaged libraries and model. The plug-in rack, ARA2 rendering and local pitch detection ran from the distributed APK. Two measured tones were 440.016 and 659.245 Hz after correction. This test excludes Activity startup, the microphone and document pickers. |
+| [Linux desktop audio](verification/0.7.0/bridge.txt) | JACK dummy and PipeWire JACK compatibility returned the expected signal in both short graph loopbacks. Both reported zero overflow blocks. JACK ran without real-time scheduling and reported a memory lock warning. This check did not connect Android over USB. |
 
 ### Android recording from JACK and PipeWire
 
 The [desktop input test](../bridge/README.md#verify-an-android-recording-through-the-desktop-graph) used the installed Android 11 APK. Wi-Fi and mobile data remained off. A temporary local adb reverse mapping carried the audio through the emulator transport. The test removed the mapping and checked connectivity again after capture. The production companion, app socket, recording engine and SQLite library were exercised. The probe originates at AudioLink, bypassing the instrument renderer and the microphone. No physical USB device was attached.
 
-A direct connection between the companion's own output and input failed on [PipeWire](verification/0.6.0/android-11-pipewire-direct.txt). It saved 97,280 silent frames and reported one Android drop. Another desktop-only check reproduced silence when the feedback connection was established before the handshake. A successful connection and a nonempty recording alone cannot verify audio. The direct feedback arrangement remains unreliable.
+In 0.6.0 a direct connection between the companion's own output and input failed on [PipeWire](verification/0.6.0/android-11-pipewire-direct.txt). It saved 97,280 silent frames and reported one Android drop. Another desktop-only check reproduced silence when the feedback connection was established before the handshake. A successful connection and a nonempty recording alone cannot verify audio. The direct feedback arrangement remains unreliable.
 
 The following tests used two independent desktop clients connected by a bounded queue. One received the left channel. The other returned it to the companion. The right channel carried an inverted probe. The tests checked the recorded samples, frame count, placement at 250 ms, undo and redo. Neither the APK nor the production companion was modified for this test.
 
 | Android 11 test | Recorded frames | 512-frame blocks offered | Complete 64-sample markers found | Unexpected samples | Android drops |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [JACK dummy](verification/0.6.0/android-11-jack.txt) | 99,328 | 114 | 840 | 0 | 0 |
-| [PipeWire JACK](verification/0.6.0/android-11-pipewire.txt) | 96,768 | 119 | 824 | 0 | 0 |
-| [PipeWire JACK repeat](verification/0.6.0/android-11-pipewire-repeat.txt) | 96,768 | 119 | 688 | 0 | 1 |
+| [JACK dummy](verification/0.7.0/android-11-jack.txt) | 96,768 | 102 | 720 | 0 | 0 |
+| [PipeWire JACK](verification/0.7.0/android-11-pipewire.txt) | 98,304 | 124 | 808 | 0 | 13 |
+| [PipeWire JACK repeat](verification/0.7.0/android-11-pipewire-repeat.txt) | 96,768 | 118 | 792 | 0 | 0 |
 
-The probes were spaced by 16 ms. Silence between probes was expected. Capture ended as soon as the input count passed 96,000, without waiting for all outbound probes to return. The relay and companion reported zero discarded blocks in these runs. The Android queue reported one dropped block on the PipeWire repeat. The Android counter combines outgoing and incoming drops, so the direction is unknown. These are signal integrity and storage checks. They cannot establish sustained throughput, end-to-end latency or long-session clock stability.
+The probes were spaced by 16 ms. Silence between probes was expected. Capture ended as soon as the input count passed 96,000, without waiting for all outbound probes to return. The relay and companion reported zero discarded blocks in these runs. Android reported 13 dropped blocks on the first PipeWire run and zero on the repeat. The Android counter combines outgoing and incoming drops, so the direction is unknown. These are signal integrity and storage checks. They cannot establish sustained throughput, end-to-end latency or long-session clock stability.
 
 ### Overdub measurements
 
-Run `RHIT_OVERDUB=yes tests/offline.sh` on a disposable emulator. The test starts with cancellation and requires zero captured frames, no change to the active project revision and no pending journal entry. It then records against a one-second track and a 13-second project starting 250 ms into the session. The latter leaves 612,000 backing frames and includes a 30 ms input trim. A loop is selected to check that overdub playback still proceeds beyond the first bar. The test compares the saved mono file with input meter statistics, checks the cursor and trim and verifies undo and redo.
+Run `RHIT_OVERDUB=yes tests/offline.sh` on a disposable emulator. After the delay checks, cancellation before recording requires zero captured frames, no change to the active project revision and no pending journal entry. It then records against a one-second track and a 13-second project starting 250 ms into the session. The latter leaves 612,000 backing frames and includes a 30 ms input trim. A loop is selected to check that overdub playback still proceeds beyond the first bar. The test compares the saved mono file with input meter statistics, checks the cursor and trim and verifies undo and redo.
 
-The playhead reports the output cursor when the app closes the backing player. The input count is the number of frames read from AudioRecord. These are not simultaneous hardware timestamps. A short mix can end before recording stops. For the long test, the recorder stops during playback. The difference between the two counts warrants investigation even if the output reports zero underruns.
+On each run the packaged estimator first recovered a known synthetic delay of 3,722 samples. We exercised the permission-denied callback, cancellation and an actual virtual microphone capture. No consistent return was present, and the detector rejected that calibration. We applied a manual 17 ms setting and verified it through the editor bridge and the trim in the saved project. The [warm run screenshot](images/overdub-timing-android11.png) shows the prior 17 ms setting while the test was running. It is a manual test value. Because Android could exit instrumentation before asynchronous test cleanup reached disk, the final repeat set a known 41 ms starting value, changed it to 17 ms and verified synchronous restoration of the original preference. The test harness changed for that repeat. The application APK stayed identical.
 
-| Offline test | Backing length in frames | Output playhead at close | Captured microphone frames | Output underruns |
-| --- | ---: | ---: | ---: | ---: |
-| [Android 11 static](verification/0.6.0/android-11-overdub.txt) | 48,000 | 48,000 | 76,800 | 0 |
-| [Android 11 streaming](verification/0.6.0/android-11-overdub.txt) | 612,000 | 259,204 | 151,552 | 0 |
-| [Android 15 static](verification/0.6.0/android-15-overdub.txt) | 48,000 | 48,000 | 81,920 | 0 |
-| [Android 15 streaming](verification/0.6.0/android-15-overdub.txt) | 612,000 | 169,728 | 157,184 | 0 |
-| [Android 11 alone, static](verification/0.6.0/android-11-isolated.txt) | 48,000 | 48,000 | 73,216 | 0 |
-| [Android 11 alone, streaming](verification/0.6.0/android-11-isolated.txt) | 612,000 | 281,512 | 146,432 | 0 |
+Playhead and input counts below are taken before microphone shutdown. The active range is the change between the smallest and largest output-minus-input count observed while both transports were active, converted at 48 kHz. A one-second static guide has 48,000 frames. After it ends, microphone recording continues. A longer guide has 612,000 frames and is deliberately stopped early.
 
-The [Android 15 virtual input](verification/0.6.0/android-15-audio.txt) reported 263 late reads and silence insertion during the test window. Its longer run had an output/input count difference equivalent to 261.3 ms.
+| Android test | Final playhead | Input frames | Underruns | Active pairs | Active range (ms) | Warning |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [11 static](verification/0.7.0/android-11-overdub.txt) | 48,000 | 74,240 | 0 | 2 | 139.2 | false |
+| [11 stream](verification/0.7.0/android-11-overdub.txt) | 283,637 | 149,504 | 0 | 18 | 2255.3 | true |
+| [11 alone static](verification/0.7.0/android-11-isolated.txt) | 48,000 | 75,776 | 0 | 2 | 50.6 | false |
+| [11 alone stream](verification/0.7.0/android-11-isolated.txt) | 250,705 | 147,456 | 0 | 18 | 2011.9 | true |
+| [11 warm static](verification/0.7.0/android-11-warm.txt) | 48,000 | 73,216 | 0 | 2 | 161.3 | false |
+| [11 warm stream](verification/0.7.0/android-11-warm.txt) | 263,453 | 150,016 | 0 | 18 | 2188.9 | true |
+| [11 settings repeat static](verification/0.7.0/android-11-pref.txt) | 48,000 | 73,216 | 0 | 3 | 227.7 | true |
+| [11 settings repeat stream](verification/0.7.0/android-11-pref.txt) | 241,145 | 149,504 | 0 | 18 | 1790.5 | true |
+| [15 static](verification/0.7.0/android-15-overdub.txt) | 48,000 | 76,288 | 0 | 6 | 112.0 | true |
+| [15 stream](verification/0.7.0/android-15-overdub.txt) | 209,984 | 154,624 | 0 | 18 | 1149.3 | true |
 
-The [Android 11 audio driver log](verification/0.6.0/android-11-audio.txt) recorded 83 late input reads with silence insertion while these tests were running. This includes 52 during the longer capture. The observed output and input counts differ by 107,652 frames in that run, equivalent to 2.24 seconds at 48 kHz. This difference is not a latency calibration. It includes any scheduling delay between stopping capture and sampling the playhead. The emulator cannot establish sample-accurate alignment or real input quality. No source audio was stretched to hide the difference.
-
-With the other emulators stopped, Android 11 still showed a gap of 135,080 frames (2.814 s) in streaming mode. Its [virtual audio driver](verification/0.6.0/android-11-isolated-audio.txt) logged 73 late reads with silence insertion across the isolated tests. This leaves overdub alignment unverified. A physical loopback test must compare recorded transients against the reference signal to measure the offset and its variation over time.
+[Android 11 virtual input](verification/0.7.0/android-11-audio.txt) reported 154 late reads and silence insertion in the minute of the first run. The counter difference increased before stop. Waiting for the microphone to shut down cannot explain the entire discrepancy. Two observations on the first short run were insufficient for the range warning. The app leaves the recording intact and never treats the observed range as a trim value. These software emulators cannot validate real microphone quality or synchronized overdubbing.
 
 ### Interrupted recordings
 
-The [Android 11 offline interruption test](verification/0.6.0/android-11-interruption.txt) force-stopped 0.6.0 during capture. The app recovered 234,496 frames, preserving the saved prefix, timeline position, trim and lyrics. The source revision and project ZIP passed inspection. A second launch created no duplicate. An injected SQLite failure rolled back the edit and retained the audio. Retrying saved exactly one revision.
+The [Android 11 offline interruption test](verification/0.7.0/android-11-interruption.txt) force-stopped 0.7.0 during capture. The app recovered 155,648 frames, preserving the saved prefix, timeline position, trim and lyrics. The source revision and project ZIP passed inspection. A second launch created no duplicate. An injected SQLite failure rolled back the edit and retained the audio. Retrying saved exactly one revision.
 
 The [0.5.0 interruption tests](https://github.com/salbatro-p/R.Hit/blob/709ccc8/docs/ENGINE.md#forced-stop-during-capture) cover process loss, resume, duplicate prevention, truncated PCM and SQLite transaction recovery. A [screenshot from that run](images/recovered-android15.png) shows the three-frame boundary fixture.
 
 ### Android 11 audio and documents
 
-On the API 30 x86_64 emulator, [offline instrumentation](verification/0.6.0/android-11.txt) exercised WebView startup, language and licenses, the native rack and ARA2, microphone denial and cancelled picker callbacks, history, PDF, AudioRecord, live and prepared playback, local inference and tuning, editing, all seven document outputs, mastering and Quick recorder. The suite supplies Android MediaStore URIs to the picker callback, reads the results and removes the temporary documents. It reimports the WAV, cleans the selection, rearranges slices, splits the clip, reloads the session and restores the archive to a fresh SQLite ID.
+On the API 30 x86_64 emulator, [offline instrumentation](verification/0.7.0/android-11.txt) exercised WebView startup, language and licenses, the native rack and ARA2, microphone denial and cancelled picker callbacks, history, PDF, AudioRecord, live and prepared playback, local inference and tuning, editing, all seven document outputs, mastering and Quick recorder. The suite supplies Android MediaStore URIs to the picker callback, reads the results and removes the temporary documents. It reimports the WAV, cleans the selection, rearranges slices, splits the clip, reloads the session and restores the archive to a fresh SQLite ID.
 
-The ten-second demo reached 480,000 frames with 779 AudioTrack underruns in forced live mode. The same mix completed in prepared mode with a 480,000-frame static buffer and zero reported underruns. The editor captured 253,440 frames. The two-tone test measured 440.016 and 659.245 Hz after local correction.
+The ten-second demo reached 480,000 frames with 655 AudioTrack underruns in forced live mode. The same mix completed in prepared mode with a 480,000-frame static buffer and zero reported underruns. The editor captured 178,176 frames. The two-tone test measured 440.016 and 659.245 Hz after local correction.
 
-All Android results used CPU emulation without KVM and synthetic input. Live playback missed deadlines. No real microphone, monitoring latency, Bluetooth, USB clock drift, sustained ARM performance or power consumption was measured. Android 15 WebView previously raised [SIGTRAP on this emulator](verification/0.4.0/android-15-webview.txt). Native editor availability protects the editing path. The Android 15 system renderer issue remains open. These tests do not establish store readiness.
+All Android results used CPU emulation without KVM. System UI was unresponsive during the first Android 11 run and again after an isolated boot. In the [isolated event log](verification/0.7.0/android-11-startup.txt) the Android keyguard timed out before R.Hit started. The warm repeat ran after the system dialog cleared. The mixed-load tests used several concurrent emulators. The isolated run used only one. The initial Android 15 emulator sessions disconnected during setup. The linked results come from fresh runs after restarting both sessions. Microphone input was synthetic. Live playback missed deadlines. No real microphone, monitoring latency, Bluetooth, USB clock drift, sustained ARM performance or power consumption was measured. Android 15 WebView previously raised [SIGTRAP on this emulator](verification/0.4.0/android-15-webview.txt). Native editor availability protects the editing path. The Android 15 system renderer issue remains open. These tests do not establish store readiness.
 
 ## Pitch correction
 
@@ -123,7 +139,7 @@ The original two-tone test verified MIDI note identities and sample count. A fre
 
 Version 0.3.1 uses the detected notes to find local peaks, estimates sub-bin frequency from the main lobe of the Hann window and rotates groups of harmonic bins using a smoothed frequency correction. The separate mono tuner now spaces its crossfading delay taps by whole periods of the tracked fundamental to reduce cancellation.
 
-Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.6.0/host.txt).
+Run `tests/poly.sh` after `tests/verify.sh`. Java resamples the input and applies the shifter. Python LiteRT loads the actual TFLite file from the signed APK. This host run used ai-edge-litert 2.5.0 and NumPy 2.3.5. The instrumentation suite separately runs the complete Android signal path with the bundled interpreter. Each component in the host fixture must keep a peak amplitude above 0.1 and fall within 1 Hz of its target. See [measurements](verification/0.7.0/host.txt).
 
 | Simultaneous input (Hz) | Measured output (Hz) | Intended equal-tempered notes (Hz) |
 | --- | --- | --- |
@@ -136,14 +152,14 @@ For the octave and fifth fixture the highest component stayed close to the third
 
 ## Load and error handling
 
-The functional checks and audio deadline measurements are independent. A passing functional result allows underruns to be recorded and reviewed. Run `tests/load.sh` after setting up the build tools. Each 10-second case uses four synthesized demo tracks. Additional lanes use separate readers of the same cached PCM file, gain automation, two groups and sends. The Java heap limit is 64 MiB. The numbers below describe one run of the 0.6.0 engine on the cloud JVM. Cases execute in order, so the later runs benefit from JIT warmup. No hardware audio driver or native rack is used in this test.
+The functional checks and audio deadline measurements are independent. A passing functional result allows underruns to be recorded and reviewed. Run `tests/load.sh` after setting up the build tools. Each 10-second case uses four synthesized demo tracks. Additional lanes use separate readers of the same cached PCM file, gain automation, two groups and sends. The Java heap limit is 64 MiB. The numbers below describe one run of the 0.7.0 engine on the cloud JVM. Cases execute in order, so the later runs benefit from JIT warmup. No hardware audio driver or native rack is used in this test.
 
 | Tracks | Total render time (s) | 99th percentile block (ms) | Slowest block (ms) |
 | ---: | ---: | ---: | ---: |
-| 4 | 0.178 | 1.07 | 14.25 |
-| 16 | 0.190 | 0.47 | 21.77 |
-| 32 | 0.153 | 0.30 | 2.02 |
-| 64 | 0.230 | 0.44 | 1.12 |
+| 4 | 0.307 | 4.76 | 23.54 |
+| 16 | 0.468 | 5.10 | 25.33 |
+| 32 | 0.218 | 0.40 | 19.31 |
+| 64 | 0.332 | 1.64 | 20.01 |
 
 The prior 0.2.0 build took 1.390–1.460 s in the same 64-track fixture. R.Hit now mixes a whole lane into reusable stereo and send buffers, skips neutral effect chains, avoids fade calculations away from the boundaries and reuses pan coefficients for static controls. The demo WAV matched the 0.2.0 export byte for byte. Invalid and truncated WAV inputs, an oversized WAV and a reversed loop range were rejected.
 
@@ -153,9 +169,9 @@ The prior 0.2.0 build took 1.390–1.460 s in the same 64-track fixture. R.Hit n
 
 | Run | Total (s) | 99th percentile (ms) | Worst (ms) | Blocks over their audio duration |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1.373 | 8.52 | 40.97 | 7 / 938 |
-| 2 | 0.820 | 1.46 | 4.81 | 0 / 938 |
-| 3 | 0.952 | 3.25 | 11.10 | 2 / 938 |
+| 1 | 1.365 | 11.57 | 25.25 | 10 / 938 |
+| 2 | 0.954 | 4.93 | 22.35 | 6 / 938 |
+| 3 | 0.826 | 1.70 | 10.84 | 1 / 938 |
 
 This run shared CPU time with software-emulated Android instances. The effects test includes the DSP rack. It does not use the microphone, Android output driver or recording journal.
 
