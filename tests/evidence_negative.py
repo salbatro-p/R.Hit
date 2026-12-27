@@ -13,6 +13,12 @@ version = ET.parse(root / 'app/src/main/AndroidManifest.xml').getroot().attrib[
 # Each alteration must be rejected for its specific reason. An unrelated failure
 # (e.g. an inaccessible APK) or a missing test fixture should also fail the test.
 cases = [
+    ('benchmark', 'new source SHA-256 ', 'new source SHA-256 9', 'Wrong benchmark source'),
+    ('benchmark', 'differing samples=0', 'differing samples=50', 'Invalid host comparison for mix'),
+    ('alongside', 'p.rhit.preview ', 'p.rhit ', 'Missing separate preview installation'),
+    ('android-11-compare', 'Renderer new', 'Renderer old', 'Incomplete Android comparison'),
+    ('android-11-compare', 'medianNs=', 'medianNs=88', 'Incorrect Android median'),
+    ('live-memory', '67584 exact samples', '67583 exact samples', 'Missing note or percussion regression check'),
     ('installed', 'SHA256=', 'SHA256=aaa', 'Installed APK mismatch'),
     ('android-8-reopen', 'Active default network: none', 'Active default network: 42',
      'lacks before and after offline checks'),

@@ -58,10 +58,41 @@ require(len(set(serial for serial, _, _ in records)) == len(records) and
         'Missing or duplicated emulator installation')
 print(len(records), 'installed APK hashes match')
 package = log('package')
-require('Backup and cleartext disabled' in package and 'Comparison APK signing certificate matches' in package,
+require('Backup and cleartext disabled' in package and
+        all(f'Verified using v{n} scheme (APK Signature Scheme v{n}): true' in package for n in (2, 3)),
         'Missing manifest and signing checks')
 cert = re.search(r'^Signing certificate SHA-256 ([a-f0-9]{64})$', package, re.MULTILINE)
 require(cert and cert[1] in (root/'docs/ENGINE.md').read_text(), 'Update the signing certificate')
+baseline = '263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61'
+legacy = '21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0'
+require('p.rhit.preview' == ET.parse(root/'app/src/main/AndroidManifest.xml').getroot().attrib['package']
+        and cert[1] != legacy and f'p.rhit {baseline}' in log('alongside')
+        and f'p.rhit.preview {sha}' in log('alongside'), 'Missing separate preview installation')
+benchmark = log('benchmark')
+source = hashlib.sha256((root/'app/src/main/cpp/live.cpp').read_bytes()).hexdigest()
+require('new source SHA-256 ' + source in benchmark and sha in benchmark and
+        'old source SHA-256 3350fb4789452b16c2e9eed55d505c15b4d4aef165310411d8bef21fdb749290' in benchmark,
+        'Wrong benchmark source')
+sections = benchmark.split('Renderer ')[1:]
+require([section.splitlines()[0] for section in sections] == ['old','new','new','old'],
+        'Incomplete host run order')
+for section in sections:
+    for kind in ['mix','keys','kit','bass','pad']:
+        data = re.search(rf'^{kind} 480000 frames, median ([0-9.]+) ms, range ([0-9.]+) to ([0-9.]+) ms, '
+                         r'differing samples=0, max PCM error=0$', section, re.MULTILINE)
+        require(data and 0 < float(data[2]) <= float(data[1]) <= float(data[3]),
+                'Invalid host comparison for ' + kind)
+paired = android('android-11-compare', 11, 'MIX COMPARISON ')
+require('old APK SHA-256 ' + baseline in paired and 'new APK SHA-256 ' + sha in paired,
+        'Wrong APKs in paired test')
+measurements = re.findall(
+    r'Renderer (old|new)\nWall ns \[(\d+, \d+, \d+)\] thread CPU ns \[(\d+, \d+, \d+)\]\n'
+    r'98304 frames, 192 blocks, exact PCM, medianNs=(\d+) cpuNs=(\d+)', paired)
+require([row[0] for row in measurements] == ['old','new','new','old'], 'Incomplete Android comparison')
+for _, wall, cpu, median, thread in measurements:
+    for values, middle in [(wall, median), (cpu, thread)]:
+        numbers = sorted(map(int, values.split(', ')))
+        require(numbers[0] > 0 and numbers[1] == int(middle), 'Incorrect Android median')
 require('96 takes, 90974 slots, 4885 forced overflow slots, all samples verified' in log('host'),
         'Missing randomized desktop burst checks')
 host = log('host')
@@ -80,6 +111,11 @@ require(len(comparisons) == 6 and sum(int(n) for n, _ in comparisons) == 1860521
         all(int(delta) <= 1 for _, delta in comparisons), 'Live mix comparison incomplete')
 require('Input 446.00 Hz -> 440.02 Hz' in log('poly'), 'Missing local model comparison')
 memory = log('live-memory')
+accuracy = re.search(r'Pad: 128 pitches, 5336064 samples, maximum absolute error ([0-9.e+-]+)', memory)
+require(accuracy and 0 <= float(accuracy[1]) < 1e-8, 'Missing pad accuracy check')
+require('Scheduling: 6 instruments, 93456 samples, note order and seeks verified' in memory
+        and 'Drums: 67584 exact samples across cache boundary, noise sequence unchanged' in memory,
+        'Missing note or percussion regression check')
 for marker in ['Java fallback sessions=2 frames=100834 differing samples=0 max PCM error=0',
                'Sanitized native sessions=36 frames=1771228 differing samples=0 max PCM error=0']:
     require(marker in memory, 'Missing stress result ' + marker)
