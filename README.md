@@ -152,9 +152,13 @@ RHIT_NATIVE=yes tests/offline.sh
 RHIT_OVERDUB=yes tests/offline.sh
 RHIT_RECOVERY=yes tests/offline.sh
 RHIT_SWITCH=yes tests/offline.sh
+RHIT_REOPEN=yes tests/offline.sh  # saved recording through editor change or fallback
+RHIT_LOSS=yes tests/offline.sh    # terminate this test app's renderer on an Android 10+ emulator
 RHIT_INTERRUPTION=yes tests/offline.sh  # force-stops the test app during capture and reopens twice
 tests/runtime.sh  # separate ART test without launching the Activity
 ```
+
+Run `tests/provider.sh` on a disposable offline emulator to check the system WebView independently. It installs and removes a separate test APK that has no permissions and displays one static page. The test fails if the page cannot render. [Provider comparison and project recovery](docs/ENGINE.md#webview-and-project-recovery).
 
 For a recording through the Linux audio graph, see [the Android JACK and PipeWire test](bridge/README.md#verify-an-android-recording-through-the-desktop-graph). This test uses a temporary local adb connection to the companion.
 

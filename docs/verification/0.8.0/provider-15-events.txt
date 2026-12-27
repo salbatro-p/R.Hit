@@ -1,0 +1,12 @@
+12-27 06:53:26.022   564   610 I ActivityManager: Start proc 1864:p.rhit.viewcheck/u0a150 for added application p.rhit.viewcheck
+12-27 06:53:34.378  1864  1864 I WebViewFactory: Loading com.android.webview version 124.0.6367.219 (code 636771907)
+12-27 06:55:12.546  2077  2122 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 06:55:12.547  2077  2122 F DEBUG   :       #00 pc 00000000017971cc  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0x7428000) (BuildId: 68dabd72c6088238cbfc9a5fbfe211f916771df5)
+12-27 06:55:13.878  1864  1864 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (2077) crash detected (code 5).
+12-27 06:56:47.290   564   610 I ActivityManager: Start proc 2793:p.rhit/u0a148 for added application p.rhit
+12-27 06:56:59.947  2793  2793 I WebViewFactory: Loading com.android.webview version 124.0.6367.219 (code 636771907)
+12-27 06:57:57.955  2860  2895 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-27 06:57:57.963  2860  2895 F DEBUG   :       #00 pc 00000000017971cc  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0x7428000) (BuildId: 68dabd72c6088238cbfc9a5fbfe211f916771df5)
+12-27 06:57:58.704  2793  2793 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (2860) crash detected (code 5).
+12-27 06:57:58.757  2793  2793 W RHit    : Renderer lost. Opening Android editor
+12-27 06:57:59.009  2793  2793 W RHit    : Using Android editor after renderer failure

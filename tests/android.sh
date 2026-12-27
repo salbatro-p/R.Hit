@@ -2,6 +2,11 @@
 # Run only on a test emulator. Creates an editable demo session.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ "${RHIT_LOSS:-no}" == yes ]];then
+    [[ "${RHIT_OFFLINE:-no}" == yes && "${ANDROID_SERIAL:-}" == emulator-* &&
+        "$(adb shell getprop ro.kernel.qemu)" == 1 && "$(adb shell getprop ro.build.version.sdk)" -ge 29 ]] ||
+        { echo 'Renderer termination requires an isolated offline Android 10+ test emulator'; exit 1; }
+fi
 bt="$ANDROID_HOME/build-tools/35.0.0"
 android="$ANDROID_HOME/platforms/android-35/android.jar"
 tmp=$(mktemp -d "$PWD/build/test.XXXXXX")
@@ -69,8 +74,12 @@ if [[ "${RHIT_INTERRUPTION:-no}" == yes ]]; then
     echo 'RHIT INTERRUPTION PASS'
     exit 0
 fi
-adb shell am instrument -w -e live "${RHIT_LIVE:-no}" -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
-if [[ "${RHIT_LIVE:-no}" == yes ]]; then
+adb shell am instrument -w -e loss "${RHIT_LOSS:-no}" -e reopen "${RHIT_REOPEN:-no}" -e live "${RHIT_LIVE:-no}" -e overdub "${RHIT_OVERDUB:-no}" -e switch "${RHIT_SWITCH:-no}" -e native "${RHIT_NATIVE:-no}" -e offline "${RHIT_OFFLINE:-no}" -e recovery "${RHIT_RECOVERY:-no}" -e link "${RHIT_LINK:-no}" p.rhit.test/p.rhit.Smoke | tee "$tmp/log"
+if [[ "${RHIT_LOSS:-no}" == yes ]]; then
+    grep -q 'RHIT LOSS PASS' "$tmp/log"
+elif [[ "${RHIT_REOPEN:-no}" == yes ]]; then
+    grep -q 'RHIT REOPEN PASS' "$tmp/log"
+elif [[ "${RHIT_LIVE:-no}" == yes ]]; then
     grep -q 'RHIT LIVE PASS' "$tmp/log"
 elif [[ "${RHIT_OVERDUB:-no}" == yes ]]; then
     grep -q 'RHIT OVERDUB PASS' "$tmp/log"

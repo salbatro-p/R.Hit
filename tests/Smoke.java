@@ -10,8 +10,10 @@ import org.json.*;
 
 public class Smoke extends Instrumentation {
     Studio studio;
-    boolean testLive,testOverdub,testLink,testRecovery,offline,testNative,testSwitch;
+    boolean testLoss,testReopen,testLive,testOverdub,testLink,testRecovery,offline,testNative,testSwitch;
     @Override public void onCreate(Bundle params){super.onCreate(params);
+        testLoss="yes".equals(params.getString("loss"));
+        testReopen="yes".equals(params.getString("reopen"));
         testLive="yes".equals(params.getString("live"));
         testRecovery="yes".equals(params.getString("recovery"));
         testOverdub="yes".equals(params.getString("overdub"));
@@ -505,8 +507,83 @@ public class Smoke extends Instrumentation {
         if(studio.position<48000||!studio.lastPrepared)throw new IOException("Short native preview");
         progress("Native preview frames="+studio.position+" static="+studio.lastStatic+" underruns="+studio.underruns);
     }
-    // The same SQLite revisions must remain editable after crossing the
-    // renderer boundary in either direction. This test never resets app data.
+    // Compare real input and the revision chain before and after the editor handoff.
+    void reopenTake()throws Exception{
+        JSONObject project=Arrangement.create("Saved take verification");
+        String id=project.getString("id");
+        project.getJSONObject("lyrics").put("0","تسجيل");
+        studio.library.save(project.toString());
+        mainThread(()->studio.openNative(false));
+        if(!id.equals(studio.nativeStudio.p.getString("id")))throw new IOException("Wrong initial project");
+        press("record");
+        long end=SystemClock.elapsedRealtime()+90000;
+        while((!studio.recording||studio.position<38400)&&SystemClock.elapsedRealtime()<end)SystemClock.sleep(150);
+        if(!studio.recording||studio.position<38400)throw new IOException("Missing audio input");
+        press("record");settled();
+        JSONObject clip=studio.nativeStudio.p.getJSONArray("tracks").getJSONObject(0);
+        File take=Engine.audio(studio.getFilesDir(),clip.getString("file"));
+        byte[] original=java.nio.file.Files.readAllBytes(take.toPath());
+        if(original.length<76800||original.length!=clip.getLong("frames")*2||studio.library.head(id)!=2)
+            throw new IOException("Invalid initial take");
+        progress("Before opening WebView, saved "+original.length/2+" frames in revision 2");
+        mainThread(studio::openEditor);
+        JSONObject reopened;
+        boolean ready=false;
+        try{awaitStudio();ready=true;}
+        catch(IOException ex){
+            if(studio.nativeStudio==null||!studio.getPreferences(0).getBoolean("rendererFailed",false))throw ex;
+        }
+        if(ready){
+            reopened=new JSONObject(execute("p"));
+            check("rev===2 && p.tracks.length===1");
+            check("act('undo');rev===1 && p.tracks.length===0");
+            check("act('redo');rev===2 && p.tracks.length===1");
+            progress("Recording reopened in WebView");
+        }else{
+            if(testLoss)throw new IOException("A working WebView is needed before the loss test");
+            reopened=studio.nativeStudio.p;
+            if(studio.web!=null)throw new IOException("Failed WebView still attached");
+            press("undo");
+            if(studio.library.head(id)!=1||studio.nativeStudio.p.getJSONArray("tracks").length()!=0)
+                throw new IOException("Undo lost");
+            press("redo");
+            progress("Recording reopened in native editor after WebView failure");
+        }
+        if(testLoss){
+            if(android.os.Build.VERSION.SDK_INT<29)throw new IOException("Requires Android 10");
+            check("act('tab:2');act('mute:0');rev===3 && p.tracks[0].mute");
+            mainThread(()->{
+                android.webkit.WebViewRenderProcess renderer=studio.web.getWebViewRenderProcess();
+                if(renderer==null||!renderer.terminate())throw new IOException("Cannot stop test renderer");
+            });
+            long timeout=SystemClock.elapsedRealtime()+90000;
+            while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<timeout)SystemClock.sleep(150);
+            waitForIdleSync();
+            if(studio.web!=null||studio.nativeStudio==null||
+                !studio.getPreferences(0).getBoolean("rendererFailed",false))
+                throw new IOException("Native editor did not take over");
+            reopened=studio.nativeStudio.p;
+            if(studio.library.head(id)!=3||!reopened.getJSONArray("tracks").getJSONObject(0).getBoolean("mute"))
+                throw new IOException("Last WebView edit was lost");
+            press("undo");
+            if(studio.nativeStudio.p.getJSONArray("tracks").getJSONObject(0).optBoolean("mute"))
+                throw new IOException("Edit was not reversed");
+            press("redo");
+            if(!studio.nativeStudio.p.getJSONArray("tracks").getJSONObject(0).getBoolean("mute"))
+                throw new IOException("Edit was not reapplied");
+            press("undo");
+            progress("Renderer terminated after saved mute. Native editor opened revision 3 and verified undo and redo");
+        }
+        JSONObject restored=reopened.getJSONArray("tracks").getJSONObject(0);
+        if(!id.equals(reopened.getString("id"))||!reopened.getJSONObject("lyrics").getString("0").equals("تسجيل")
+           ||!restored.getString("file").equals(take.getName())||studio.library.head(id)!=2
+           ||!studio.journal.pending().isEmpty())throw new IOException("Lost saved state");
+        JSONObject current=new JSONObject(studio.library.load(id,0)).getJSONObject("p");
+        String saved=current.getJSONArray("tracks").getJSONObject(0).getString("file");
+        if(!saved.equals(take.getName())||!java.util.Arrays.equals(original,java.nio.file.Files.readAllBytes(take.toPath())))
+            throw new IOException("Take changed after round trip");
+        progress("Project identity, Arabic lyrics, byte-identical PCM, undo and redo verified");
+    }
     void switchEditors()throws Exception {
         if(studio.nativeStudio!=null)mainThread(studio::openEditor);
         awaitStudio();offlineEditor();
@@ -535,10 +612,14 @@ public class Smoke extends Instrumentation {
         Bundle result=new Bundle();
         try {
             Intent intent=new Intent(getTargetContext(),Studio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if(testNative||testOverdub||testLive)intent.setAction("p.rhit.NATIVE");
+            if(testNative||testOverdub||testLive||testReopen||testLoss)intent.setAction("p.rhit.NATIVE");
             studio=(Studio)startActivitySync(intent);
             if(studio.checkSelfPermission(android.Manifest.permission.INTERNET)==0)
                 throw new IOException("Unexpected INTERNET permission");
+            if(testReopen||testLoss){
+                reopenTake();
+                result.putString("stream",testLoss?"RHIT LOSS PASS\n":"RHIT REOPEN PASS\n");finish(-1,result);return;
+            }
             if(testLive){
                 livePlay();
                 result.putString("stream","RHIT LIVE PASS\n");finish(-1,result);return;

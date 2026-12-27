@@ -1,0 +1,20 @@
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Performing Streamed Install
+Success
+WebView provider com.android.webview 124.0.6367.219
+Static data URL, JavaScript off, no bridge or app assets
+RENDERER LOST, didCrash=true
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Success

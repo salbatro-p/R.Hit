@@ -161,6 +161,25 @@ The ten-second demo with a note edit reached 480,000 frames with 455 AudioTrack 
 
 All Android results used CPU emulation without KVM and shared resources with other tests. Microphone input was synthetic. Live playback missed deadlines. No real microphone, monitoring latency, Bluetooth, USB clock drift, sustained ARM performance or power consumption was measured. The [Android 15 switch test](verification/0.8.0/android-15-switch.txt) failed. The system WebView renderer exited with SIGTRAP before loading the editor, as in [0.4.0](verification/0.4.0/android-15-webview.txt). R.Hit logged the loss and opened the native editor. The system renderer issue remains open, and WebView-only tools were unavailable in this test. These tests do not establish store readiness.
 
+### WebView and project recovery
+
+On another read-only boot of the Android 15 API 35 default x86_64 system image (revision 2), we reproduced the [switch failure](verification/0.8.0/android-15-switch-repeat.txt) and compared it with an independent [control application](../tests/provider/Page.java). The control app has no permissions and loads a local HTML title and paragraph with JavaScript disabled. It includes no R.Hit assets, native libraries or JavaScript bridge. The test checks the title after Android signals that the page is ready to display. Run `tests/provider.sh` on a disposable offline emulator. A renderer loss or timeout fails the control.
+
+| System image | System WebView | Control page | R.Hit handoff |
+| --- | --- | --- | --- |
+| Android 11, 4 KiB | 83.0.4103.120 | [Visible](verification/0.8.0/provider-11.txt) | [Both directions passed](verification/0.8.0/android-11-switch.txt) |
+| Android 15, 4 KiB | 124.0.6367.219 | [Renderer crashed](verification/0.8.0/provider-15.txt) | [Renderer crashed, native editor opened](verification/0.8.0/android-15-switch.txt) |
+
+The [Android 15 event excerpt](verification/0.8.0/provider-15-events.txt) reports SIGTRAP in the same WebView library at the same location in the two processes. This reproduces the failure without the recording application. The result is specific to this image and emulator combination. It does not establish the cause inside Chromium or the behavior of other Android 15 devices.
+
+**Restart after a real renderer failure.** The [Android 15 recovery run](verification/0.8.0/android-15-recovery.txt) used ordinary app launch and checked the persisted renderer-failure flag. It then created an Arabic test project, reloaded it in the native editor, edited notes and mixer settings, checked undo and redo, and recorded 45,056 frames. All seven export writers, project restoration, denoising, the four plug-in formats and a second recording in Quick recorder passed. Both adaptive playback and prepared preview reported zero underruns in this one-second project.
+
+The recording checks use a fresh session, Arabic lyrics and actual AudioRecord reads from a virtual microphone. They compare the stored file byte for byte and verify session identity, history and absence of an unfinished take.
+
+* [Android 11 reopening](verification/0.8.0/android-11-reopen.txt) preserved 42,496 recorded frames through the switch to WebView, undo and redo.
+* [Android 15 reopening](verification/0.8.0/android-15-reopen.txt) saved 48,640 frames. The system renderer failed during the switch. The native editor loaded the same project and the complete recording matched after undo and redo. A subsequent [cold launch](images/native-cold-android15.png) showed the saved test project with one take. The emulator showed timeout dialogs for Quickstep and System UI during this check. We selected Wait and verified the project in the Android view hierarchy.
+* [Android 11 renderer loss](verification/0.8.0/android-11-loss.txt) recorded 39,936 frames, reopened them in WebView and saved a mute edit. The test then used Android's renderer termination API. The native editor opened revision 3 and undo and redo of the mute both worked. This was a deliberate interruption after saving. It does not cover in-progress edits or a physical microphone.
+
 ## Pitch correction
 
 The original two-tone test verified MIDI note identities and sample count. A frequency check exposed a defect in 0.3.0. With 446 Hz and 659 Hz as inputs, the stand-alone harness measured 433.09 Hz and 646.03 Hz after correction. The note model identified the right keys, but using the coarse contour bins directly as tuning offsets introduced a bias.

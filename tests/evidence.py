@@ -88,6 +88,34 @@ if (folder/'android-15-switch.txt').is_file():
     if 'FAIL' in handoff:
         require('Using Android editor after renderer failure' in handoff, 'Missing fallback log')
         print('Known failure on Android 15: WebView switch, native editor opened')
+for release, version_number in [(11, '83.0.4103.120'), (15, '124.0.6367.219')]:
+    provider = log(f'provider-{release}')
+    require(f'WebView provider com.android.webview {version_number}' in provider and
+            'Static data URL, JavaScript off, no bridge or app assets' in provider and
+            provider.count('Active default network: none') == 2, 'Incomplete control record')
+    observed = 'PAGE VISIBLE' if release==11 else 'RENDERER LOST, didCrash=true'
+    require(observed in provider, f'Update the Android {release} provider report')
+    print('Android', release, 'control page', observed)
+events = log('provider-15-events')
+locations = re.findall(r'#00 pc (\w+) .*?libwebviewchromium\.so', events)
+require(len(locations)==2 and locations[0]==locations[1] and
+        events.count('signal 5 (SIGTRAP)')==2 and 'Using Android editor after renderer failure' in events,
+        'Control and editor renderer exits differ from the report')
+require(sha in log('android-15-switch-repeat'), 'Repeat editor switch digest does not match')
+for name, release, label in [('android-11-reopen', 11, 'REOPEN '), ('android-11-loss', 11, 'LOSS '),
+                             ('android-15-reopen', 15, 'REOPEN ')]:
+    recording = android(name, release, label)
+    if release == 15:
+        require('Recording reopened in native editor after WebView failure' in recording,
+                'Missing recording after system renderer failure')
+    require('Project identity, Arabic lyrics, byte-identical PCM, undo and redo verified' in recording,
+            'Recording handoff verification missing')
+    if label=='LOSS ':
+        require('Renderer terminated after saved mute. Native editor opened revision 3' in recording,
+                'Missing saved WebView edit after renderer loss')
+fallback = android('android-15-recovery', 15, 'RECOVERY ')
+require('Native denoise and original take retention pass' in fallback and
+        'Quick recorder AudioRecord + SQLite pass' in fallback, 'Missing recovery recording')
 native = android('android-15-native', 15, 'NATIVE ')
 runtime = android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
 require('Live diagnostics and prepared display pass' in full, 'Missing diagnostics check')
@@ -109,7 +137,7 @@ for release in [11, 15]:
         require(cursor[1]=='true', 'Did not adapt after repeated starvation')
     print(cursor[0])
 for fmt in ['wav', 'loop', 'multi', 'stems', 'midi', 'pdf', 'project']:
-    require(f'Android {fmt} export ' in full and f'Native project {fmt} bytes=' in native,
+    require(f'Android {fmt} export ' in full and all(f'Native project {fmt} bytes=' in report for report in (native, fallback)),
             f'Missing {fmt} output')
 for name in ['Live', 'Prepared']:
     result = re.search(rf'^{name} .*?"\[\d+,(\d+),.*?frames=480000', full, re.MULTILINE)
