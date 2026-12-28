@@ -114,6 +114,19 @@ The [first Android 11 WebView test](verification/0.11.1/android-11-full-initial.
 
 On a short landscape display, the fixed tabs can cover the lower transport buttons in 0.11.1. Scroll the studio or use portrait. A regression test reproduced this with the packaged Arabic interface at 852 × 393.
 
+### Isolated Android 8 playback
+
+Only the Android 8 emulator was running during [this comparison](../tests/live-upgrade.sh). It played the same packaged demo twice per APK. First came 0.11.0 and then an in-place update to 0.11.1. Both passes on each build included a live edit and a cursor start with a click track. The emulated AudioTrack counted output underruns. A late processing block can still reach the output in time if there is enough sound queued.
+
+| Build and run | Demo late blocks | Demo underruns | Edit late blocks | Edit underruns | Cursor mode / underruns |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [0.11.0 first](verification/0.11.1/android-8-alone-previous-first.txt) | 68 | 7 | 81 | 4 | Prepared / 0 |
+| [0.11.0 repeat](verification/0.11.1/android-8-alone-previous-repeat.txt) | 39 | 1 | 18 | 2 | Prepared / 0 |
+| [0.11.1 first](verification/0.11.1/android-8-alone-current-first.txt) | 36 | 1 | 16 | 1 | Prepared / 0 |
+| [0.11.1 repeat](verification/0.11.1/android-8-alone-current-repeat.txt) | 24 | 3 | 12 | 1 | Prepared / 0 |
+
+These runs are separate from the results under load. Two attempts per version on one virtual device cannot establish a phone latency guarantee.
+
 ## Archived measurements for 0.11.0
 
 [Download R.Hit Preview 0.11.0](https://raw.githubusercontent.com/salbatro-p/R.Hit/ff62da6d08ec2b1dcd822a077a2ac0f33973ee28/dist/R.Hit.apk) · [Package checks](verification/0.11.0/package.txt) · [Clean rebuild and host checks](verification/0.11.0/host.txt) · [Feature coverage](FEATURES.md)
