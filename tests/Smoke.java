@@ -225,6 +225,39 @@ public class Smoke extends Instrumentation {
         progress("Quick recorder session WAV bytes="+bytes+" and ZIP bytes="+out.size());
     }
 
+    // Rotate the installed app without replacing its WebView or reloading a project.
+    void checkRotation() throws Exception {
+        int[] initial={0};
+        mainThread(()->initial[0]=studio.getRequestedOrientation());
+        String project=execute("JSON.stringify([p.id,rev,ar()])");
+        try {
+            for(boolean wide:new boolean[]{true,false}){
+                mainThread(()->studio.setRequestedOrientation(wide?
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:
+                    android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+                String orientation=wide?"innerWidth>innerHeight":"innerHeight>innerWidth";
+                long deadline=SystemClock.elapsedRealtime()+60000;
+                while(!"true".equals(execute(orientation))&&SystemClock.elapsedRealtime()<deadline)
+                    SystemClock.sleep(250);
+                check(orientation);
+                for(int i=0;i<2;i++){
+                    check("(()=>{const controls=all('.transport button'),top=$('nav').getBoundingClientRect().top;"
+                        +"return scrollY===0&&controls.length===5&&controls.every(el=>{"
+                        +"const b=el.getBoundingClientRect(),label=el.getAttribute('aria-label');"
+                        +"return label&&ar()===/[ا-ي]/.test(label)&&b.bottom<=top&&b.top>=0&&"
+                        +"el.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))})})()");
+                    progress("Installed WebView transport "+execute("[innerWidth,innerHeight,document.documentElement.lang]"));
+                    execute("act('lang')");
+                }
+                if(!project.equals(execute("JSON.stringify([p.id,rev,ar()])")))
+                    throw new IOException("Project, revision or locale changed after rotation");
+            }
+        }finally{
+            mainThread(()->studio.setRequestedOrientation(initial[0]));
+        }
+        progress("Android rotation, five transport buttons and both languages pass");
+    }
+
     void offlineEditor()throws Exception {
         boolean[] blocked={false};
         runOnMainSync(()->blocked[0]=studio.web.getSettings().getBlockNetworkLoads());
@@ -644,6 +677,7 @@ public class Smoke extends Instrumentation {
             }
             awaitStudio();
             offlineEditor();
+            checkRotation();
             check("typeof act==='function' && !!document.querySelector('.hero')");
             if(testLink){
                 try(AudioLink link=new AudioLink(()->{})){

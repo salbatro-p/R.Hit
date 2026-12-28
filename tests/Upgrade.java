@@ -32,7 +32,7 @@ public final class Upgrade extends Instrumentation {
         byte[] samples=new byte[96000];
         new Random(11).nextBytes(samples);
         if("before".equals(phase)){
-            require("0.11.0".equals(version),"Unexpected installed version");
+            require("0.11.1".equals(version),"Unexpected installed version");
             File file=File.createTempFile("take",".pcm",app.getFilesDir());
             Files.write(file.toPath(),samples);
             JSONObject p=Arrangement.create("مشروع الترقية");
@@ -46,7 +46,7 @@ public final class Upgrade extends Instrumentation {
             require(data.edit().putString("project",p.getString("id"))
                 .putString("take",file.getName()).commit(),"Failed to save test state");
         }else{
-            require("after".equals(phase)&&"0.11.1".equals(version),"Unexpected upgrade");
+            require("after".equals(phase)&&"0.11.2".equals(version),"Unexpected upgrade");
             String id=data.getString("project",null);
             String take=data.getString("take",null);
             require(id!=null&&take!=null&&library.head(id)==2,"Missing project after update");

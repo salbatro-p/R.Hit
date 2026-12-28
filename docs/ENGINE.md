@@ -1,4 +1,4 @@
-# Engineering and verification · 0.11.1 preview
+# Engineering and verification · 0.11.2 preview
 
 ## Data flow
 
@@ -62,6 +62,16 @@ During prepared overdubs the recorder samples the playhead after every 8,192 inp
 For unmonitored capture, the recorder requests at least 500 ms of input buffer capacity and continues to read 512 frames at a time. A wired live monitor uses the shorter buffer. Spectrum analysis now runs only when requested on the WebView bridge. The audio worker publishes a 512-frame snapshot without waiting for the display. Meter peaks, raw PCM writes and the recovery journal remain independent of the spectrum.
 
 ## Evidence
+
+### 0.11.2 transport and accessibility
+
+The signed [APK](../dist/R.Hit.apk) is 12,284,307 bytes. SHA-256 `5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486`. [Package checks](verification/0.11.2/package.txt) verified signatures, the Preview certificate, the microphone-only permission list and the assets against source. Of the 55 entries, only the CSS, studio JavaScript, manifest and three signing metadata files differ from 0.11.1. The rebuild matched all 55 uncompressed entries.
+
+The [host suite](verification/0.11.2/host.txt) passed. Chromium loaded the assets directly from the APK with networking disabled. The old layout clipped Play at 852 × 393. The updated [Arabic](images/landscape-ar.png) and [English](images/landscape-en.png) views leave the controls above the bottom navigation. The layout test exercised 14 viewport sizes in both languages at idle, during playback, recording, backing preparation, audio preparation and preview. It checked hit targets, labels and unavailable actions in 168 combinations. An additional 140 touch inputs verified both toggle directions for Loop and Metronome and a return to the start without scrolling. Labels were inspected programmatically. TalkBack has not been validated on a physical device.
+
+Android 0.11.2 runs are in progress. The results below belong to the earlier signed APKs. They cannot establish Android behavior for 0.11.2.
+
+## Archived measurements for 0.11.1
 
 [Download R.Hit Preview 0.11.1](../dist/R.Hit.apk) · [Package checks](verification/0.11.1/package.txt) · [Rebuild and host checks](verification/0.11.1/host.txt) · [Feature coverage](FEATURES.md)
 

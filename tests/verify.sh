@@ -29,4 +29,5 @@ for key,pattern in [('lufs',r'I:\s+([-\d.]+) LUFS'),('peak',r'Peak:\s+([-\d.]+) 
     assert abs(measured-out[key])<.12
 PY
 python3 tests/ui.py
+python3 tests/transport.py
 echo 'Host validation passed. Android and desktop routing are separate integration tests.'

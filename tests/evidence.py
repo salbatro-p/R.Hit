@@ -23,7 +23,9 @@ def require(condition, msg):
 
 
 def log(name):
-    return (folder/(name+'.txt')).read_text()
+    record = folder/(name+'.txt')
+    require(record.is_file(), f'Missing verification record for {version} {name}')
+    return record.read_text()
 
 
 offline = 'Airplane / Wi-Fi / mobile data / default route\n1\n0\n0\nActive default network: none'
@@ -46,6 +48,16 @@ def android(name, release, marker, pages='4096', digest=sha):
 
 require((root/'dist/SHA256SUMS').read_text().strip() == f'{sha}  dist/R.Hit.apk', 'Wrong package digest')
 require(sha in (root/'docs/ENGINE.md').read_text(), 'Update the engineering report')
+ui = log('host')
+viewports = re.findall(r'^(ar|en) (\d+) (\d+) five controls verified in six display states, loop, click and reset taps passed$', ui, re.M)
+widths = {lang: {(w, h) for l, w, h in viewports if l == lang} for lang in ('ar', 'en')}
+require(len(viewports) == 28 and len(widths['en']) == 14 and widths['ar'] == widths['en']
+        and ('852', '393') in widths['ar'] and ('400', '280') in widths['ar']
+        and 'Using packaged assets' in ui and 'Using working interface' not in ui,
+        'Incomplete packaged transport tests')
+require(sha + '  dist/R.Hit.apk' in log('package') and 'All 55 APK entries match the rebuild' in ui
+        and 'Host validation passed.' in ui, 'Missing host verification')
+print('Packaged transport checked in 168 configurations')
 installs = log('installed').splitlines()
 expected = [('11', 4096), ('15', 4096), ('8.0.0', 4096)]
 records = []
@@ -72,7 +84,7 @@ require('p.rhit.preview' == ET.parse(root/'app/src/main/AndroidManifest.xml').ge
 upgrade = android('android-11-upgrade', 11, 'UPGRADE ')
 require('Comparison APK signing certificate matches' in package
         and cert[1] == 'e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa'
-        and 'Previous preview SHA-256 ' + previous in upgrade
+        and 'Previous preview SHA-256 fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302' in upgrade
         and 'RHIT UPGRADE before PASS' in upgrade and 'RHIT UPGRADE after PASS' in upgrade
         and 'Arabic project, 48000 exact PCM frames, trim, gain, undo and redo survived the update' in upgrade,
         'Incomplete upgrade check')
@@ -193,6 +205,8 @@ for release in (8, 15):
                 'Android LV2, CLAP, VST3 and ARA2 pass' in native, 'Missing native editor checks')
         native_reports.append(native)
 runtime = android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
+require('Android rotation, five transport buttons and both languages pass' in full
+        and full.count('Installed WebView transport') == 4, 'Missing Android rotation test')
 require('Live diagnostics and prepared display pass' in full, 'Missing diagnostics check')
 require('96 Android blocks with click and seek, max PCM error=0' in runtime, 'Missing 16 KiB comparison')
 

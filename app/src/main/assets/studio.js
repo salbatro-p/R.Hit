@@ -156,7 +156,7 @@ function hero(){
  <div id="timer" dir="ltr"></div><canvas id="ribbon"></canvas>
  <div class="transport" dir="ltr">
  ${ib('reset','reset','',21)}${ib('play',state?'pause':'play','glass',23)}
- ${B('record','<b></b>','rec',state==='guide'?'Cancel':rec?'Stop recording':'Record')}
+ ${B('record','<b></b>','rec')}
  ${ib('loop','loop',p.loop?'glass active':'glass',23)}${ib('click','metro',p.click?'active':'',21)}
  </div></article>
  <div class="readout"><span>${I('mic',16)} <span id="inputPeak">${state==='play'||state==='review'?T('Output','الإخراج'):T('Input','الإدخال')}</span></span><div class="vu"><i id="meter"></i></div><small id="db" dir="ltr"></small></div>`;
@@ -189,6 +189,25 @@ function studio(){
  +(backing?`<small>${!linked&&localStorage.directBacking!=='1'?T('Use headphones. Capture starts after preparation.','استعمل السماعات. يبدأ التسجيل بعد التجهيز.'):T('Use headphones to avoid feedback.','استعمل السماعات لتجنب الصدى.')}</small>`:'');
 }
 const toggle=v=>`<i class="switch ${v?'on':''}"></i>`;
+// The same button stops a take, cancels preparation or pauses playback.
+function transportLabels(){
+ const recording=state==='record', preparing=state==='guide'||state==='prepare';
+ const preview=state==='review'||state==='prepare';
+ const stop=T('Stop recording','إيقاف التسجيل'), cancel=T('Cancel preparation','إلغاء التجهيز');
+ const labels={
+   reset:T('Return to start','العودة للبداية'),loop:T('Loop','تكرار'),click:T('Metronome','المترونوم'),
+   tempo:T('Tempo','السرعة'),
+   play:recording?stop:preparing?cancel:preview?T('Stop preview','إيقاف الاستماع'):
+       state?T('Pause','إيقاف مؤقت'):T('Play','تشغيل'),
+   record:recording?stop:state==='guide'?cancel:T('Record','تسجيل')
+ };
+ for(const button of all('.transport button,.mini button')){
+   const action=button.dataset.a;
+   button.setAttribute('aria-label',labels[action]);
+   if(action==='loop'||action==='click')button.setAttribute('aria-pressed',String(!!p[action]));
+   button.disabled=action==='record'?preview:action!=='play'&&(recording||preparing||preview);
+ }
+}
 function draw(){
  document.documentElement.dir=ar()?'rtl':'ltr';document.documentElement.lang=ar()?'ar':'en';
  const tabs=[[T('Studio','الاستوديو'),'wave'],[T('Compose','تأليف'),'note'],[T('Mixer','المزج'),'sliders'],[T('Export','تصدير'),'share']];
@@ -200,6 +219,7 @@ function draw(){
  ${[studio,compose,mixer,exportsView][tab]()}`;
  $('#nav').innerHTML=tabs.map(([s,k],i)=>B('tab:'+i,I(k,23)+s,i===tab?'current':'')).join('');
  if(state==='guide'||state==='record'||state==='prepare'||state==='review')all('input').forEach(el=>el.disabled=true);
+ transportLabels();
  clock();ribbon();
 }
 window.addEventListener('resize',()=>ribbon());
@@ -416,8 +436,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.11.1'));return;
- case 'credits':sheet('credits','R.Hit · 0.11.1',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.11.2'));return;
+ case 'credits':sheet('credits','R.Hit · 0.11.2',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;

@@ -1,0 +1,20 @@
+dist/R.Hit.apk: OK
+5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486  dist/R.Hit.apk
+dist/R.Hit.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signing certificate SHA-256 e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa
+Comparison APK signing certificate matches
+Packaged version and API levels match source. Backup and cleartext disabled.
+arm64-v8a 6 native libraries present, architecture verified
+armeabi-v7a 6 native libraries present, architecture verified
+x86_64 6 native libraries present, architecture verified
+x86 6 native libraries present, architecture verified
+All assets match source. Microphone only. No key or recording files packaged.
+Different entries ['AndroidManifest.xml', 'assets/studio.css', 'assets/studio.js', 'META-INF/ANDROIDD.SF', 'META-INF/ANDROIDD.RSA', 'META-INF/MANIFEST.MF']
