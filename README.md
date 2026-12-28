@@ -1,6 +1,12 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
-[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
+[تحميل APK ‏0.10.0](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
+
+> **[تحميل R.Hit Preview ‏0.11.0](https://raw.githubusercontent.com/salbatro-p/R.Hit/794d26faf171d3703a54d84b93fe1e9e84e00ee5/dist/R.Hit.apk)** · [المصدر](https://github.com/salbatro-p/R.Hit/tree/preview-0.11) · [نتائج الاختبارات](https://github.com/salbatro-p/R.Hit/blob/preview-0.11/docs/ENGINE.md#evidence) · [بصمة الملف](https://github.com/salbatro-p/R.Hit/blob/preview-0.11/dist/SHA256SUMS)
+>
+> تعمل المعاينة بلا إنترنت وتُثبَّت بجانب التطبيق السابق بحزمة ومفتاح تجريبي مختلفين. **اترك النسخة السابقة على جهازك**. لنقل مشروع، صدّر أرشيفه من 0.10.0 ثم استعد نسخة منه في المعاينة. يبقى سجلّ التراجع في النسخة السابقة. قلّ زمن مزج العيّنة التجريبية بنسبة 48–54٪ على محاكي أندرويد 11. ما زال التشغيل الحي يتقطّع أحياناً.
+>
+> **R.Hit Preview 0.11.0** runs offline. The previous test signing key is unavailable, so Preview installs beside 0.10.0. Keep the original installed. Export a project archive from 0.10.0 and restore it in Preview to copy the current revision and its recordings. Undo history stays in the original app. The demo took 48–54% less time to render on the Android 11 emulator. Live playback still had underruns. [Read the device results and limitations](https://github.com/salbatro-p/R.Hit/blob/preview-0.11/docs/ENGINE.md#offline-android-testing).
 
 **0.10.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
