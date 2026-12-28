@@ -1,0 +1,16 @@
+dist/R.Hit.apk: OK
+fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+Packaged detector recovered 3722 frames from a synthetic delayed signal
+Denied permission and cancellation preserved the delay setting
+Virtual delay test input=150848 playhead=126848 result=-1

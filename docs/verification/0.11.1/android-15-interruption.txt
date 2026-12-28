@@ -1,0 +1,34 @@
+dist/R.Hit.apk: OK
+fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 7.6 MB/s (12284307 bytes in 1.533s)
+Performing Push Install
+Success
+test.apk: 1 file pushed, 0 skipped. 45.3 MB/s (41387 bytes in 0.001s)
+Performing Push Install
+Success
+RHIT INPUT READY frames=69632
+Android force-stop confirmed during microphone capture
+Recovered 202752 frames. Verified saved prefix, position, trim, lyrics, source revision and project ZIP (5279 bytes)
+RHIT restart PASS
+
+Second start: same project, no duplicate, no pending record
+Incomplete sample trimmed, 3 complete frames kept, both rail samples detected, empty capture ignored
+SQLite commit failure rolled back the project, retained the PCM, and a retry saved one revision
+RHIT again PASS
+
+RHIT INTERRUPTION PASS
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

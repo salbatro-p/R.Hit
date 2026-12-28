@@ -103,10 +103,14 @@ These results are for the signed 0.11.1 APK. Additional Android tests are runnin
 | Native editor, recording, saved project and export | [Pass](verification/0.11.1/android-8-native.txt) | [Pass](verification/0.11.1/android-15-native.txt) |
 | Live playback, output underruns during demo / live edit / prepared cursor | [4 / 2 / 0](verification/0.11.1/android-8-live.txt) | [39 / 23 / 0](verification/0.11.1/android-15-live.txt) |
 | Desktop packet loss and recovery | [Pass](verification/0.11.1/android-8-packets.txt) | [Pass](verification/0.11.1/android-15-packets.txt) |
-| Interruption during recording | [Pass](verification/0.11.1/android-8-interruption.txt) | [Incomplete run](verification/0.11.1/android-15-interruption-incomplete.txt) |
-| Overdub | [Pass](verification/0.11.1/android-8-overdub.txt) | Pending |
+| Interruption during recording | [Pass](verification/0.11.1/android-8-interruption.txt) | [Incomplete run](verification/0.11.1/android-15-interruption-incomplete.txt), [repeat passed](verification/0.11.1/android-15-interruption.txt) |
+| Overdub | [Pass](verification/0.11.1/android-8-overdub.txt) | [Pass](verification/0.11.1/android-15-overdub.txt) |
 
 Both emulators used software CPU emulation. The forced live runs had real buffer underruns under load. The prepared cursor test had none in these runs. That does not establish uninterrupted playback on a phone. The Android 8 [WebView failure](verification/0.11.1/android-8-renderer.txt) led to the native editor, where [reopening](verification/0.11.1/android-8-reopen.txt) and [recovery](verification/0.11.1/android-8-recovery.txt) passed. A separate Android 15 [16 KiB page check](verification/0.11.1/android-15-runtime16.txt) covers library loading, processing and model execution only.
+
+The [three installed APKs](verification/0.11.1/installed.txt) matched the signed package. On Android 11, an [in-place update from 0.11.0](verification/0.11.1/android-11-upgrade.txt) kept all 48,000 PCM frames, the Arabic text, trims, gain, undo and redo. The separate 0.10.0 installation stayed [alongside Preview](verification/0.11.1/alongside.txt). The [archive transfer](verification/0.11.1/android-11-transfer.txt), [packet](verification/0.11.1/android-11-packets.txt) and [interruption](verification/0.11.1/android-11-interruption.txt) tests passed. [Rendering 98,304 frames](verification/0.11.1/android-11-compare.txt) took 24.8% and 30.8% less time in the paired emulator runs. The [live test](verification/0.11.1/android-11-live.txt) still recorded 73 / 22 / 0 output underruns under load.
+
+The [first Android 11 WebView test](verification/0.11.1/android-11-full-initial.txt) failed. The app opened the Android editor with the saved renderer failure preference. The [Android 11 overdub run](verification/0.11.1/android-11-overdub-incomplete.txt) and [Android 15 handoff](verification/0.11.1/android-15-reopen-incomplete.txt) stopped before a result. Neither counts as a pass.
 
 On a short landscape display, the fixed tabs can cover the lower transport buttons in 0.11.1. Scroll the studio or use portrait. A regression test reproduced this with the packaged Arabic interface at 852 × 393.
 

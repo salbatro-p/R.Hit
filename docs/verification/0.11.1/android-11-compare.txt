@@ -1,0 +1,33 @@
+dist/R.Hit.apk: OK
+fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+old APK SHA-256 dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302
+new APK SHA-256 fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302
+Shared demo. One warm-up and three timed passes per process.
+Renderer old
+Wall ns [1354047370, 1317043450, 1430261120] thread CPU ns [1314246396, 1273546952, 1351923721]
+98304 frames, 192 blocks, exact PCM, medianNs=1354047370 cpuNs=1314246396
+Renderer new
+Wall ns [1018009050, 977556810, 1070994860] thread CPU ns [982460454, 929896137, 981840263]
+98304 frames, 192 blocks, exact PCM, medianNs=1018009050 cpuNs=981840263
+Renderer new
+Wall ns [925871870, 958018290, 999780550] thread CPU ns [899832476, 928166944, 950151969]
+98304 frames, 192 blocks, exact PCM, medianNs=958018290 cpuNs=928166944
+Renderer old
+Wall ns [1365969520, 1401005900, 1384520130] thread CPU ns [1314342102, 1352651188, 1341663428]
+98304 frames, 192 blocks, exact PCM, medianNs=1384520130 cpuNs=1341663428
+RHIT MIX COMPARISON PASS
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
