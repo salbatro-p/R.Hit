@@ -1,0 +1,51 @@
+23:03:33 native
+native failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+Installed package bytes confirmed
+23:08:53 live
+live failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+23:09:08 packets
+packets failed
+dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302  dist/R.Hit.apk
+15
+x86_64
+4096
+Expected airplane mode, Wi-Fi and mobile data off, no default network or adb reverse
+23:09:18 interruption
+interruption failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+23:09:26 overdub
+overdub failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+23:09:32 reopen
+reopen failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+23:09:39 recovery
+recovery failed
+Airplane / Wi-Fi / mobile data / default route
+1
+2
+0
+Active default network: none
+complete

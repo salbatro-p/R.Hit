@@ -1,0 +1,24 @@
+dist/R.Hit.apk: OK
+dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Installed application matches dist/R.Hit.apk
+Traceback (most recent call last):
+  File "tests/usb_lifecycle.py", line 125, in <module>
+    main()
+  File "tests/usb_lifecycle.py", line 117, in main
+    exercise(server)
+  File "tests/usb_lifecycle.py", line 61, in exercise
+    tap('More', 'المزيد')
+  File "tests/usb_lifecycle.py", line 40, in tap
+    node = find(*labels)
+           ^^^^^^^^^^^^^
+  File "tests/usb_lifecycle.py", line 36, in find
+    raise RuntimeError('Could not find enabled Android button ' + labels[0])
+RuntimeError: Could not find enabled Android button More

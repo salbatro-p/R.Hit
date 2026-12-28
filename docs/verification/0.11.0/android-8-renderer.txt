@@ -1,0 +1,5 @@
+12-27 23:01:12.447 E/RHit    ( 3919): android.util.AndroidRuntimeException: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 23:01:12.447 E/RHit    ( 3919): Caused by: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-27 23:01:12.545 W/RHit    ( 3919): Using Android editor after renderer failure
+12-27 23:01:34.752 W/RHit    ( 4034): Using Android editor after renderer failure
+12-27 23:01:36.882 W/RHit    ( 4034): Using Android editor after renderer failure
