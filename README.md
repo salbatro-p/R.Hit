@@ -17,7 +17,9 @@
 
 **Preview 0.11.0** uses the separate package `p.rhit.preview`. The temporary environment that held the previous local test key is no longer available. Keep 0.10.0 installed. To try an existing project, export its editable project archive from 0.10.0, then restore a copy in Preview. The archive includes the current revision and its recordings. Undo history stays in the original app.
 
-This branch speeds up sustained pad chords, groups note processing between changes in the score and reuses the fixed part of each drum attack. The signed preview is under verification. The engineering report separates the new measurements from the archived 0.10.0 results. [Preview package checks](docs/verification/0.11.0/package.txt).
+This branch speeds up sustained pad chords, groups note processing between changes in the score and reuses the fixed part of each drum attack. On the Android 11 emulator, the demo used 48–54% less render time with identical audio samples. The [project transfer check](docs/verification/0.11.0/android-11-transfer.txt) preserved the source recording and the complete stereo WAV byte for byte. Live playback still had underruns. The prepared mix played without underruns in this run. [Preview package checks](docs/verification/0.11.0/package.txt) · [Android comparison](docs/ENGINE.md#android-comparison-and-project-transfer).
+
+انخفض زمن مزج المقطع التجريبي على محاكي أندرويد 11 بنسبة 48–54٪، وتطابقت عينات الصوت. بعد نقل مشروع الاختبار من النسخة السابقة تطابق التسجيل وملف WAV الستيريو تماماً مع الأصل. استمرّ بعض التقطّع أثناء المزج الحي، بينما اكتمل تشغيل المزيج المجهّز دون انقطاع في هذا الاختبار. لم نقس الأداء على هاتف فعلي.
 
 ## العمل بلا إنترنت
 

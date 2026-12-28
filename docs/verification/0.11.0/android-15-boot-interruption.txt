@@ -1,0 +1,8 @@
+03:30:39 native
+native failed
+dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302  dist/R.Hit.apk
+15
+x86_64
+4096
+Error with service 'connectivity' while dumping: DEAD_OBJECT
+cmd: Can't find service: package

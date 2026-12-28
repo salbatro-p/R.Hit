@@ -96,7 +96,22 @@ All 20 series in the [benchmark log](verification/0.11.0/benchmark.txt) had zero
 
 The [host suite](verification/0.11.0/host.txt) compares 1,860,521 stereo frames over six mixes, checks all channels of a 168,175-frame export against their corresponding stems and tests five offline Arabic and English layouts. Additional tests cover [184 delay scenarios](verification/0.11.0/probe.txt), [local pitch inference](verification/0.11.0/poly.txt) and [Linux audio routing](verification/0.11.0/bridge.txt). JACK reported a memory locking warning. Both isolated loopbacks completed without an overflow.
 
-Android verification of the preview is in progress. The archived runs below refer to earlier APKs.
+### Android comparison and project transfer
+
+The [installed APKs](verification/0.11.0/installed.txt) on three disposable emulators matched the download byte for byte. Android 11 also had [both versions installed](verification/0.11.0/alongside.txt). The [comparison](verification/0.11.0/android-11-compare.txt) runs each APK's own mixer in its own ART process. Each process warms up once, then renders 98,304 stereo frames in 192 blocks three times. The median wall times below include rendering and copying the samples. They exclude the user interface, AudioTrack and physical audio devices.
+
+| Order on Android 11 x86_64 | 0.10.0 | Preview | Reduction in render time |
+| --- | ---: | ---: | ---: |
+| 0.10.0 first | 1,185.5 ms | 548.3 ms | 53.7% |
+| Preview first | 1,053.9 ms | 551.4 ms | 47.7% |
+
+Every pass matched the Java reference sample for sample. In a separate [project transfer](verification/0.11.0/android-11-transfer.txt), 0.10.0 wrote an archive with six tracks and two clips sharing one test recording. Preview restored the project with a fresh identifier and preserved the Arabic lyrics, trim points, positions and shared file. The 48,000-frame take and 480,000-frame stereo WAV matched byte for byte. This checks both APKs' archive code. It bypasses the file picker and the SQLite save callback. The [Android 11 editor suite](verification/0.11.0/android-11.txt) separately checks the database, offline WebView editor, microphone, mastering, export and Quick recorder.
+
+### Offline Android testing
+
+The [Android 8 native editor](verification/0.11.0/android-8-native.txt) and [Android 11 WebView editor](verification/0.11.0/android-11.txt) completed recording and all seven export checks. Forced live playback had underruns on [Android 8](verification/0.11.0/android-8-live.txt) and [Android 11](verification/0.11.0/android-11-live.txt). The prepared cursor playback had none in these runs. The [Android 11 USB controls](verification/0.11.0/android-11-lifecycle.txt) passed on repeat after an [initial failure to find the More button](verification/0.11.0/android-11-lifecycle-first.txt).
+
+The [first Android 15 native run](verification/0.11.0/android-15-native-first.txt) failed the final offline check and subsequent [preflight checks](verification/0.11.0/android-15-preflight.txt) stopped. A [further attempt](verification/0.11.0/android-15-boot-interruption.txt) lost the connectivity service during emulator startup. Android 15 testing is in progress.
 
 ## Archived measurements for 0.10.0
 
