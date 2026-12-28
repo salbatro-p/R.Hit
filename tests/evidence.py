@@ -29,12 +29,12 @@ def log(name):
 offline = 'Airplane / Wi-Fi / mobile data / default route\n1\n0\n0\nActive default network: none'
 
 
-def android(name, release, marker, pages='4096'):
+def android(name, release, marker, pages='4096', digest=sha):
     abi = 'x86' if release == 8 else 'x86_64'
     if release == 8:
         release = '8.0.0'
     text = log(name)
-    require(text.startswith(f'dist/R.Hit.apk: OK\n{sha}  dist/R.Hit.apk\n{release}\n{abi}\n{pages}\n'),
+    require(text.startswith(f'dist/R.Hit.apk: OK\n{digest}  dist/R.Hit.apk\n{release}\n{abi}\n{pages}\n'),
             f'{name} has a different APK, Android version or page size')
     require(f'RHIT {marker}PASS' in text and 'FAIL' not in text, f'{name} did not pass')
     if marker != 'ANDROID RUNTIME ':
@@ -195,11 +195,14 @@ for release in (8, 15):
 runtime = android('android-15-runtime16', 15, 'ANDROID RUNTIME ', '16384')
 require('Live diagnostics and prepared display pass' in full, 'Missing diagnostics check')
 require('96 Android blocks with click and seek, max PCM error=0' in runtime, 'Missing 16 KiB comparison')
-for release in (8, 11, 15):
-    stream = android(f'android-{release}-live', release, 'LIVE ')
-    queued = re.findall(r'Live queue at play=(\d+) frames', stream)
-    require(len(queued) == 2 and all(1024 <= int(n) <= 3072 and int(n) % 512 == 0 for n in queued),
-            'Invalid live startup queue')
+
+
+def playback_check(name, release, digest=sha):
+    stream = android(name, release, 'LIVE ', digest=digest)
+    if digest == sha:
+        queued = re.findall(r'Live queue at play=(\d+) frames', stream)
+        require(len(queued) == 2 and all(1024 <= int(n) <= 3072 and int(n) % 512 == 0 for n in queued),
+                'Invalid live startup queue')
     comparison = re.search(r'96 Android blocks with click and seek, max PCM error=(\d+) referenceNs=(\d+) nativeNs=(\d+)', stream)
     require(comparison and int(comparison[1]) <= 1 and min(map(int, comparison.group(2, 3))) > 0,
             'Missing Android sample comparison')
@@ -214,6 +217,13 @@ for release in (8, 11, 15):
     if int(playback[5]) >= 3 and 20*int(playback[1]) >= 891:
         require(cursor[1]=='true', 'Did not adapt after repeated starvation')
     print(cursor[0])
+
+for release in (8, 11, 15):
+    playback_check(f'android-{release}-live', release)
+for source, digest in [('previous', previous), ('current', sha)]:
+    for run in ['first', 'repeat']:
+        playback_check(f'android-8-alone-{source}-{run}', 8, digest)
+
 for fmt in ['wav', 'loop', 'multi', 'stems', 'midi', 'pdf', 'project']:
     require(f'Android {fmt} export ' in full and all(f'Native project {fmt} bytes=' in report for report in native_reports),
             f'Missing {fmt} output')

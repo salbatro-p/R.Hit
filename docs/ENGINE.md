@@ -96,7 +96,19 @@ All 20 series matched the Java output sample for sample. The [host suite](verifi
 
 ### Offline Android testing
 
-Android tests are in progress. Earlier results below apply to their respective APKs.
+These results are for the signed 0.11.1 APK. Additional Android tests are running. Earlier measurements below apply only to their respective APKs.
+
+| Offline test | Android 8 x86 | Android 15 x86_64 |
+| --- | --- | --- |
+| Native editor, recording, saved project and export | [Pass](verification/0.11.1/android-8-native.txt) | [Pass](verification/0.11.1/android-15-native.txt) |
+| Live playback, output underruns during demo / live edit / prepared cursor | [4 / 2 / 0](verification/0.11.1/android-8-live.txt) | [39 / 23 / 0](verification/0.11.1/android-15-live.txt) |
+| Desktop packet loss and recovery | [Pass](verification/0.11.1/android-8-packets.txt) | [Pass](verification/0.11.1/android-15-packets.txt) |
+| Interruption during recording | [Pass](verification/0.11.1/android-8-interruption.txt) | [Incomplete run](verification/0.11.1/android-15-interruption-incomplete.txt) |
+| Overdub | [Pass](verification/0.11.1/android-8-overdub.txt) | Pending |
+
+Both emulators used software CPU emulation. The forced live runs had real buffer underruns under load. The prepared cursor test had none in these runs. That does not establish uninterrupted playback on a phone. The Android 8 [WebView failure](verification/0.11.1/android-8-renderer.txt) led to the native editor, where [reopening](verification/0.11.1/android-8-reopen.txt) and [recovery](verification/0.11.1/android-8-recovery.txt) passed. A separate Android 15 [16 KiB page check](verification/0.11.1/android-15-runtime16.txt) covers library loading, processing and model execution only.
+
+On a short landscape display, the fixed tabs can cover the lower transport buttons in 0.11.1. Scroll the studio or use portrait. A regression test reproduced this with the packaged Arabic interface at 852 × 393.
 
 ## Archived measurements for 0.11.0
 

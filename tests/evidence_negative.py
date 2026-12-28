@@ -13,6 +13,8 @@ version = ET.parse(root / 'app/src/main/AndroidManifest.xml').getroot().attrib[
 # Each alteration must be rejected for its specific reason. An unrelated failure
 # (e.g. an inaccessible APK) or a missing test fixture should also fail the test.
 cases = [
+    ('android-8-alone-previous-first', 'dc35336a', 'bc35336a', 'has a different APK'),
+    ('android-8-alone-current-repeat', 'swaps=1', 'swaps=0', 'Invalid live playback result'),
     ('android-11-upgrade', 'RHIT UPGRADE before PASS', 'RHIT UPGRADE before missing', 'Incomplete upgrade check'),
     ('android-11-upgrade', '48000 exact PCM frames', '47999 exact PCM frames', 'Incomplete upgrade check'),
     ('android-11-live', 'Live queue at play=', 'Live queue at play=7', 'Invalid live startup queue'),
