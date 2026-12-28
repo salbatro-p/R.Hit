@@ -39,7 +39,9 @@ This branch speeds up sustained pad chords, groups note processing between chang
 
 يخفّف هذا الإصدار العبء على المعالج عند تشغيل نوتات متزامنة. يجمع المحرّك حسابات النوتات بين تغيّرات العزف، ويُسرّع توليد صوت آلة Pad، ويعيد استخدام الجزء الثابت من بداية أصوات الطبول. راجع [مقارنة زمن المزج ودقّة الصوت](docs/ENGINE.md#evidence). تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
 
-إذا تكررت الانقطاعات، أوقف «المزج الحي دائماً» أو جهّز المزيج من قسم التصدير قبل الاستماع. في اختبارات المحاكي بقيت انقطاعات عند فرض المزج الحي. تعطّل WebView في اختبارين على محاكي أندرويد 15، ففتح التطبيق محرّر أندرويد تلقائياً. [تأكّدنا من سلامة التسجيل المحفوظ](docs/ENGINE.md#webview-and-project-recovery) بمقارنة الملف بايتاً ببايت بعد التراجع والإعادة. لم نتحقق بعد من الأداء على هاتف فعلي.
+إذا تكرر التقطّع، افتح **التصدير** واضغط **تجهيز المزيج والاستماع** أو **تجهيز الحلقة والاستماع**. يسبق التشغيلَ انتظارٌ قصير لحساب الصوت. للاستماع التلقائي، أوقف «المزج الحي دائماً» في محرّر WebView. إذا تبقّت 30 ثانية أو أقل وكان المزج بطيئاً، يمكن للتطبيق تجهيز المقطع من موضع المؤشّر قبل بدء التشغيل. يتطلّب ذلك مساحة تخزين كافية، وإيقاف التكرار والتسجيل والربط بالحاسوب. على محاكيات أندرويد 8 و11 و15 انتهى اختبار الاستماع المجهّز من المؤشّر دون انقطاع. بقي التقطّع عند فرض المزج الحي. [نتائج الاختبار وحدوده](docs/ENGINE.md#offline-android-testing).
+
+إذا تعذّر تشغيل WebView، يفتح التطبيق محرّر أندرويد. يحتوي المحرّران على المشاريع المحفوظة نفسها داخل النسخة الواحدة. [نتائج استعادة المشاريع](docs/ENGINE.md#offline-android-testing).
 
 ## ضبط توقيت التسجيل
 
@@ -126,7 +128,9 @@ The **installed APK works offline**. It includes the instruments, native effects
 
 The input uses a bounded queue for complete USB packets. Stop drains received packets to the file. If the queue overflows, the clip shows the first gap in the source recording and the total duration replaced by silence. A disconnected capture with saved audio appears as a separate recovery project. The [USB guide](bridge/README.md) covers setup and what the counters measure. Recording on the phone works without the companion.
 
-**Live playback in 0.11.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. For local playback with at most 30 seconds remaining, the app can prepare the passage from the cursor, including the metronome. Loops, recording, desktop routing and **Always mix live** bypass that decision. Forced live playback still underruns on the software emulators. Use **Prepare & listen** in Export to audition a finished mix. On two Android 15 emulator images, WebView crashed and R.Hit reopened the saved recording in the native editor. [Offline recovery tests](docs/ENGINE.md#webview-and-project-recovery) verified every byte of the recording after undo and redo.
+**Live playback in 0.11.0** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. If you hear gaps, choose **Prepare & listen to mix** or **Prepare & listen to loop** in Export. This adds a wait before playback while the app renders the audio.
+
+For automatic preparation, leave **Always mix live** off in WebView. When mixing runs slowly and at most 30 seconds remain, either editor can prepare audio from the cursor, including the metronome. This needs free cache space and local playback with looping, recording and desktop routing off. All three emulator tests reported zero underruns on this prepared path. Forcing live playback caused underruns on all three. [Device measurements and editor recovery](docs/ENGINE.md#offline-android-testing).
 
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
