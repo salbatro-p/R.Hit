@@ -10,9 +10,13 @@ case "${1:-}" in
 esac
 bt="$ANDROID_HOME/build-tools/35.0.0"
 android="$ANDROID_HOME/platforms/android-35/android.jar"
-old="${RHIT_BASELINE_APK:?Set RHIT_BASELINE_APK to the 0.10.0 APK}"
+old="${RHIT_BASELINE_APK:?Use 0.11.0 for timing or 0.10.0 for --transfer}"
+expected=dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302
+if [[ $harness == AndroidTransfer ]];then
+    expected=263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61
+fi
 new=dist/R.Hit.apk
-[[ "$(sha256sum "$old" |cut -d ' ' -f1)" == 263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61 ]]
+[[ "$(sha256sum "$old" |cut -d ' ' -f1)" == "$expected" ]]
 "$bt/apksigner" verify "$old"
 "$bt/apksigner" verify "$new"
 sha256sum -c dist/SHA256SUMS

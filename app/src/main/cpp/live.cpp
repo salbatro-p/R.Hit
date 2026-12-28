@@ -30,6 +30,7 @@ struct Polynomial {
 struct Tables {
     static constexpr int bins=2048;
     Polynomial sine[bins],keys[bins],expNeg[40*64];
+    const double keyDecay=std::exp(-2.3/48000.);
     Tables(){
         for(int i=0;i<bins;i++){
             double x=tau*(i+.5)/bins;
@@ -169,13 +170,44 @@ struct Lane {
             dst+=n;age+=n;count-=n;
         }
     }
+    // A span never crosses a block boundary. Reconstruct phase and amplitude
+    // from absolute time at every span, including after edits and seeks.
+    static void keys(const Note& note,Frame age,double* dst,int count){
+        double p=cycle((age/48000.)*note.freq),step=note.freq/48000.;
+        double s=tables.oscillator(p),c=tables.oscillator(cycle(p+.25));
+        const double ds=tables.oscillator(step),dc=tables.oscillator(step+.25);
+        double strength=.36*note.level*tables.decay(2.3*(age/48000.));
+        for(int i=0;i<count;i++){
+            // .76 sin(x) + .18 sin(2x) + .06 sin(3x)
+            dst[i]+=strength*s*(.70+c*(.36+.24*c));
+            double next=s*dc+c*ds;
+            c=c*dc-s*ds;
+            s=next;
+            strength*=tables.keyDecay;
+        }
+    }
+    static void bass(const Note& note,Frame age,double* dst,int count){
+        const double period=48000./note.freq;
+        const double scale=.36*note.level;
+        while(count>0){
+            double p=cycle((age/48000.)*note.freq);
+            double corner=p<.25?.25:p<.75?.75:1.25;
+            double steps=(corner-p)*period;
+            int n=steps>=count?count:1+int(steps);
+            double x=scale*wave(1,p);
+            double delta=scale*(corner==.75?-4.:4.)/period;
+            for(int i=0;i<n;i++){dst[i]+=x;x+=delta;}
+            dst+=n;age+=n;count-=n;
+        }
+    }
     void accumulate(const Note& note,Frame age,double* dst,int count) {
         // Use direct evaluation for envelopes, short spans, high pitches and
         // unusually long sustained notes where phase rounding grows larger.
-        if(type==4 && count>=32 && age>=2600 && age+count<=(Frame(1)<<24) &&
+        if(!kit && count>=32 && age>=(type==4?2600:240) && age+count<=(Frame(1)<<24) &&
                 note.length-age>=count+899 && note.freq>=8 && note.freq<=1200){
-            pad(note,age,dst,count);
-            return;
+            if(type==1)return bass(note,age,dst,count);
+            if(type==4)return pad(note,age,dst,count);
+            if(type==5)return keys(note,age,dst,count);
         }
         for(int i=0;i<count;i++)dst[i]+=tone(note,age+i)*note.level;
     }
@@ -196,16 +228,29 @@ struct Lane {
             }
             int count=int(end-(frame+offset));
             if(count<=0)continue;
-            for(size_t i=active.size();i>0;){
-                const auto& note=notes[active[--i]];
-                accumulate(note,frame+offset-note.start,input.data()+offset,count);
+            if(kit && active.size()>1){
+                // Overlapping hits share one noise generator. Preserve the
+                // original sample-major order even inside a fixed span.
+                for(int j=offset;j<offset+count;j++){
+                    double x=0;
+                    for(size_t i=active.size();i>0;){
+                        const auto& note=notes[active[--i]];
+                        x+=tone(note,frame+j-note.start)*note.level;
+                    }
+                    input[j]=x;
+                }
+            }else{
+                for(size_t i=active.size();i>0;){
+                    const auto& note=notes[active[--i]];
+                    accumulate(note,frame+offset-note.start,input.data()+offset,count);
+                }
             }
             offset+=count;
         }
     }
     double sample(int j,Frame frame,Frame duration){
         if(external)return input[j];
-        double x=kit?voices(frame):input[j];
+        double x=input[j];
         if(cut<1){low+=cut*(x-low);x+=low-x;}
         return x*(param(0,gain,frame,duration)*bus);
     }
@@ -222,6 +267,19 @@ struct Mix {
     Buffer left,right,delayIn,roomIn;
     Mix(double b,Frame length,double volume,bool tick,bool limiter):beat(b),master(volume),
         duration(length),click(tick),limit(limiter),echo(size_t(b*.75)){}
+    // For constant levels keep channel routing outside the sample loop.
+    // Only unfiltered synths and already processed external buffers qualify.
+    template<bool delay,bool reverb>
+    void route(const Lane& lane,int n,double l,double r){
+        const double scale=lane.external?1.:lane.gain*lane.bus;
+        for(int j=0;j<n;j++){
+            const double x=lane.input[j]*scale;
+            left[j]+=x*l;
+            right[j]+=x*r;
+            if(delay)delayIn[j]+=x*lane.send;
+            if(reverb)roomIn[j]+=x*lane.space;
+        }
+    }
     void run(Frame frame,jshort* out,int n){
         std::fill_n(left.begin(),n,0);std::fill_n(right.begin(),n,0);
         std::fill_n(delayIn.begin(),n,0);std::fill_n(roomIn.begin(),n,0);
@@ -230,9 +288,17 @@ struct Mix {
             if(!lane.enabled)continue;
             if(lane.external){require(lane.received==n);lane.received=0;}
             else if(frame!=next){lane.cursor=0;lane.active.clear();lane.seed=17835;}
-            if(!lane.external&&!lane.kit)lane.melody(frame,n);
+            if(!lane.external)lane.melody(frame,n);
             if(lane.curves[1].empty()&&lane.curves[2].empty()&&lane.curves[3].empty()){
                 double p=.5+.5*lane.balance,l=pan(1-p),r=pan(p);
+                if(lane.external||(lane.curves[0].empty()&&lane.cut==1)){
+                    if(lane.send!=0){
+                        if(lane.space!=0)route<true,true>(lane,n,l,r);
+                        else route<true,false>(lane,n,l,r);
+                    }else if(lane.space!=0)route<false,true>(lane,n,l,r);
+                    else route<false,false>(lane,n,l,r);
+                    continue;
+                }
                 for(int j=0;j<n;j++){
                     double x=lane.sample(j,frame+j,duration);
                     left[j]+=x*l;right[j]+=x*r;

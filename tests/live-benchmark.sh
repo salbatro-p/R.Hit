@@ -9,7 +9,7 @@ sha256sum -c dist/SHA256SUMS
 cat dist/SHA256SUMS
 unzip -p dist/R.Hit.apk assets/demo-en.json > "$tmp/demo.json"
 javac -cp .cache/json.jar -d "$tmp" app/src/main/java/p/rhit/{Dsp,Tonus,Gate,Engine,LiveMix,Rack}.java tests/LiveBenchmark.java
-git show 617c1c8b67807af1ea656d7d4f6525945f533cc5:app/src/main/cpp/live.cpp >"$tmp/old.cpp"
+git show ff62da6d08ec2b1dcd822a077a2ac0f33973ee28:app/src/main/cpp/live.cpp >"$tmp/old.cpp"
 cp app/src/main/cpp/live.cpp "$tmp/new.cpp"
 for src in old new;do
     mkdir "$tmp/$src"

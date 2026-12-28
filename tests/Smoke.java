@@ -378,6 +378,9 @@ public class Smoke extends Instrumentation {
         progress(title+" native="+studio.liveNative+" blocks="+studio.liveBlocks+" late="+studio.lateBlocks+
             " totalRenderNs="+studio.liveMixNs+" worstNs="+studio.slowestBlockNs+" queue="+studio.bufferFrames+
             " underruns="+studio.underruns+" swaps="+studio.liveSwaps+" position="+studio.position);
+        progress("Live queue at play="+studio.livePrimedFrames+" frames");
+        if(studio.livePrimedFrames<2*Engine.BLOCK||studio.livePrimedFrames>6*Engine.BLOCK||
+                studio.livePrimedFrames%Engine.BLOCK!=0)throw new IOException("Unexpected startup queue");
         if(!studio.liveNative||studio.lastPrepared||studio.liveMixNs<=0||studio.liveBlocks==0)
             throw new IOException("Live path unavailable");
     }

@@ -67,7 +67,7 @@ public final class Studio extends Activity {
     String format;
     volatile boolean playing, recording, busy;
     volatile long position;
-    volatile int underruns,bufferFrames,lastMixTracks;
+    volatile int underruns,bufferFrames,lastMixTracks,livePrimedFrames;
     volatile long slowestBlockNs;
     volatile boolean liveNative;
     volatile int liveBlocks,lateBlocks,liveSwaps;
@@ -721,7 +721,8 @@ public final class Studio extends Activity {
             boolean primed=false;
             lastPrepared=lastStatic=false;underruns=0;slowestBlockNs=0;lastMixTracks=engine.lanes.length;
             bufferFrames=output.getBufferSizeInFrames();
-            int queued=0;
+            int queued=0,primeTarget=2*Engine.BLOCK;
+            livePrimedFrames=0;
             String projectId=p.optString("id","");
             long sent=0,startFrame=engine.frame;
             // Measure actual block cost before starting playback. Only a
@@ -765,6 +766,15 @@ public final class Studio extends Activity {
                     android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT);
                     review(project,true);return;
                 }
+                if(!primed&&!backing&&liveBlocks==2&&n==Engine.BLOCK&&queued==Engine.BLOCK){
+                    // This is still live playback. Only queue extra frames when
+                    // sustained rendering cost leaves little time for Android.
+                    primeTarget=PlaybackBudget.primeFrames(backing,link!=null,liveMixNs-elapsed,elapsed);
+                    if(primeTarget>bufferFrames){
+                        output.setBufferSizeInFrames(Math.min(primeTarget,output.getBufferCapacityInFrames()));
+                        bufferFrames=output.getBufferSizeInFrames();
+                    }
+                }
                 if(blend) {
                     int ramp=Math.min(n,96);
                     for(int i=0;i<ramp;i++) {
@@ -786,7 +796,8 @@ public final class Studio extends Activity {
                 if(!primed && playing) {
                     queued+=n;
                     // Leave enough room to write an entire next block before play().
-                    if(backing || engine.frame>=end || queued>=2*Engine.BLOCK || queued+Engine.BLOCK>bufferFrames) {
+                    if(backing || engine.frame>=end || queued>=primeTarget || queued+Engine.BLOCK>bufferFrames) {
+                        livePrimedFrames=queued;
                         output.play();primed=true;
                     }
                 }

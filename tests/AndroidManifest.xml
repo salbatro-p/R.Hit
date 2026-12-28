@@ -5,4 +5,5 @@
     <instrumentation android:name="p.rhit.Interruption" android:targetPackage="p.rhit.preview"/>
     <instrumentation android:name="p.rhit.DesktopInput" android:targetPackage="p.rhit.preview"/>
     <instrumentation android:name="p.rhit.PacketInput" android:targetPackage="p.rhit.preview"/>
+    <instrumentation android:name="p.rhit.Upgrade" android:targetPackage="p.rhit.preview"/>
 </manifest>

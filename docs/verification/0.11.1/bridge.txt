@@ -1,0 +1,10 @@
+JACK dummy, 48 kHz, 512 frames
+Cannot lock down 107341340 byte memory area (Cannot allocate memory)
+Cannot lock down 107341340 byte memory area (Cannot allocate memory)
+Ready: RHit, 48000 Hz. Connect from the R.Hit menu.
+Disconnected. Overflow blocks: 0
+Stereo to mono graph loopback pass
+PipeWire, JACK compatibility
+Ready: RHit, 48000 Hz. Connect from the R.Hit menu.
+Disconnected. Overflow blocks: 0
+Stereo to mono graph loopback pass

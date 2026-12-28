@@ -22,6 +22,17 @@ public final class TimingTest {
         if(result!=frames)throw new AssertionError("Expected "+frames+", measured "+result);
     }
     public static void main(String[] args)throws Exception{
+        int block=Engine.BLOCK;
+        long slow=15_000_000L,medium=6_000_000L,fast=600_000L;
+        assert PlaybackBudget.primeFrames(true,false,slow,slow)==block;
+        assert PlaybackBudget.primeFrames(false,true,slow,slow)==2*block;
+        assert PlaybackBudget.primeFrames(false,false,fast,slow)==2*block;
+        assert PlaybackBudget.primeFrames(false,false,slow,fast)==2*block;
+        assert PlaybackBudget.primeFrames(false,false,fast,fast)==2*block;
+        assert PlaybackBudget.primeFrames(false,false,medium,slow)==4*block;
+        assert PlaybackBudget.primeFrames(false,false,slow,medium)==4*block;
+        assert PlaybackBudget.primeFrames(false,false,slow,slow)==6*block;
+        System.out.println("Live start: 8 queue decisions passed, backing and desktop unchanged");
         PlaybackBudget budget=new PlaybackBudget();
         assert !budget.prepare("a",1,130_000_000)&&!budget.prepare("a",2,700_000);
         assert !budget.prepare("a",1,9_000_000)&&budget.prepare("a",2,9_000_000);

@@ -1,0 +1,42 @@
+dist/R.Hit.apk: OK
+fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302  dist/R.Hit.apk
+8.0.0
+x86
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 26.5 MB/s (12284307 bytes in 0.442s)
+Performing Push Install
+Success
+test.apk: 1 file pushed, 0 skipped. 256.5 MB/s (41387 bytes in 0.000s)
+Performing Push Install
+Success
+Android editor loaded Arabic project from SQLite
+Native piano roll, persistent undo, redo, channel mute and navigation pass
+Android LV2, CLAP, VST3 and ARA2 pass
+Adaptive playback frames=48000 prepared=false static=false underruns=4
+Native take saved, frames=45568
+Native denoise and original take retention pass
+Native project wav bytes=192044
+Native project loop bytes=192044
+Native project multi bytes=576068
+Native project stems bytes=272490
+Native project midi bytes=486
+Native project pdf bytes=28994
+Native project project bytes=2803
+Native preview frames=48000 static=true underruns=0
+Quick recorder AudioRecord + SQLite pass, frames=14848
+Quick recorder playback pass, frames=120000
+Quick recorder session WAV bytes=480044 and ZIP bytes=916
+RHIT NATIVE PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

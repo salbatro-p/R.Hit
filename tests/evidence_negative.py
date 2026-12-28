@@ -13,6 +13,12 @@ version = ET.parse(root / 'app/src/main/AndroidManifest.xml').getroot().attrib[
 # Each alteration must be rejected for its specific reason. An unrelated failure
 # (e.g. an inaccessible APK) or a missing test fixture should also fail the test.
 cases = [
+    ('android-11-upgrade', 'RHIT UPGRADE before PASS', 'RHIT UPGRADE before missing', 'Incomplete upgrade check'),
+    ('android-11-upgrade', '48000 exact PCM frames', '47999 exact PCM frames', 'Incomplete upgrade check'),
+    ('android-11-live', 'Live queue at play=', 'Live queue at play=7', 'Invalid live startup queue'),
+    ('live-memory', '125150 exact samples', '125149 exact samples', 'Invalid overlapping percussion schedule'),
+    ('live-memory', 'Keys: 128 pitches', 'Keys: 1 pitch', 'Missing oscillator comparison for Keys'),
+    ('live-memory', 'Bass: 128 pitches', 'Bass: 1 pitch', 'Missing oscillator comparison for Bass'),
     ('benchmark', 'new source SHA-256 ', 'new source SHA-256 9', 'Wrong benchmark source'),
     ('benchmark', 'differing samples=0', 'differing samples=50', 'Invalid host comparison for mix'),
     ('alongside', 'p.rhit.preview ', 'p.rhit ', 'Missing separate preview installation'),

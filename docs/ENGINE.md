@@ -1,4 +1,4 @@
-# Engineering and verification · 0.11.0 preview
+# Engineering and verification · 0.11.1 preview
 
 ## Data flow
 
@@ -55,7 +55,7 @@ The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized 
 
 [Host cases](../tests/TimingTest.java) cover exact sample positions, reversed polarity, gain changes, noise, secondary reflections and small timing variation. The rejection cases include silent input, clipping, a missing burst, excessive variation, ambiguous reflections, offsets outside the supported range and a short capture. The same test verifies the 24-band display and the warning logic.
 
-A separate [channel simulation](verification/0.11.0/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
+A separate [channel simulation](verification/0.11.1/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
 
 During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
@@ -63,7 +63,44 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 ## Evidence
 
-[Download R.Hit Preview 0.11.0](../dist/R.Hit.apk) · [Package checks](verification/0.11.0/package.txt) · [Clean rebuild and host checks](verification/0.11.0/host.txt) · [Feature coverage](FEATURES.md)
+[Download R.Hit Preview 0.11.1](../dist/R.Hit.apk) · [Package checks](verification/0.11.1/package.txt) · [Rebuild and host checks](verification/0.11.1/host.txt) · [Feature coverage](FEATURES.md)
+
+Version code 14 contains 12,284,307 bytes. All 55 entries matched a separate rebuild after decompression. The APK requests only microphone permission. Checks cover 24 libraries across four architectures, including 16 KiB segment alignment on both 64-bit targets. The package `p.rhit.preview` has the same v2 and v3 test signing certificate as Preview 0.11.0. This is independent of the original `p.rhit` package.
+
+* APK SHA-256 `fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302`
+* Preview certificate SHA-256 `e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa`
+
+### Live rendering in 0.11.1
+
+The [native mixer](../app/src/main/cpp/live.cpp) uses a sine and cosine recurrence to synthesize the three keyboard harmonics. A per-sample multiplier applies the decay. Bass voices advance along each straight segment of the triangle waveform. Both paths recalculate phase from the absolute frame at the start of every span. Very long holds, short segments, attacks, releases and higher pitches keep direct evaluation. Overlapping percussion hits preserve the original order of the shared noise generator. Fixed channel routes select the active sends once per block. Automation, audio clips, filters and plug-in processing remain active.
+
+The [startup policy](../app/src/main/java/p/rhit/PlaybackBudget.java) uses the quicker of the first two full blocks to decide whether to queue more audio before starting local live playback. A single slow block does not trigger a longer queue. With a block period of 10.67 ms, the target is two blocks for costs below half a period, four blocks from half a period and six blocks from three quarters. The queue cannot exceed the available Android buffer or the remaining passage. Extra buffering can increase both startup time and how long it takes to hear an edit. Recording accompaniment still starts after one block and desktop output keeps its two-block target.
+
+Automatic preparation still takes precedence on eligible passages with at most 30 seconds remaining. It needs enough free space for the rendered audio plus 40 MiB. Loops, forcing live playback, desktop routing and recording bypass this automatic decision.
+
+### Linux comparison in 0.11.1
+
+The [benchmark](../tests/live-benchmark.sh) uses the [0.11.0 source](https://github.com/salbatro-p/R.Hit/blob/ff62da6d08ec2b1dcd822a077a2ac0f33973ee28/app/src/main/cpp/live.cpp) and the current source with the same compiler options. Three warm-up runs precede 15 timed renders per mix. Each uses a fresh engine. Times include rendering and copying the output. The [full log](verification/0.11.1/benchmark.txt) includes the ranges. Software emulators were active on the host, so scheduling affects these results.
+
+| Median milliseconds per 480,000 stereo frames | 0.11.0 first | 0.11.1 second | 0.11.1 first | 0.11.0 second |
+| --- | ---: | ---: | ---: | ---: |
+| Mix | 29.564 | 19.366 | 19.370 | 33.612 |
+| Keys | 12.316 | 8.151 | 7.508 | 14.656 |
+| Kit | 11.559 | 8.228 | 8.017 | 11.372 |
+| Bass | 11.680 | 5.940 | 5.550 | 8.418 |
+| Pad | 10.316 | 10.721 | 10.043 | 13.338 |
+
+All 20 series matched the Java output sample for sample. The [host suite](verification/0.11.1/host.txt) checked 1,860,521 stereo frames over six projects. The live stress test missed one of 938 deadlines with 24 tracks and zero with 64 tracks. It also checked eight startup decisions, five offline Arabic and English layouts, stems, MIDI, project archives, recording recovery and mastering against FFmpeg.
+
+[Sanitizer and allocation tests](verification/0.11.1/live-memory.txt) exercised 128 pitches and 6,533,120 samples per instrument for Keys and Bass, plus 5,336,064 pad samples. The largest absolute waveform error was below 3 × 10⁻¹⁰. All 125,150 overlapping drum samples matched the direct path. The tests also covered 36 randomized native mixes, two Java fallback sessions, 64-bit seeks and 1,024 simultaneous voices with zero C++ allocations during rendering. Additional checks covered [local pitch analysis](verification/0.11.1/poly.txt), [184 delay scenarios](verification/0.11.1/probe.txt) and [Linux desktop routing](verification/0.11.1/bridge.txt).
+
+### Offline Android testing
+
+Android tests are in progress. Earlier results below apply to their respective APKs.
+
+## Archived measurements for 0.11.0
+
+[Download R.Hit Preview 0.11.0](https://raw.githubusercontent.com/salbatro-p/R.Hit/ff62da6d08ec2b1dcd822a077a2ac0f33973ee28/dist/R.Hit.apk) · [Package checks](verification/0.11.0/package.txt) · [Clean rebuild and host checks](verification/0.11.0/host.txt) · [Feature coverage](FEATURES.md)
 
 Version code 13 contains 12,276,115 bytes. All 55 uncompressed entries matched a clean rebuild with a fresh dependency cache. The APK declares only microphone permission. The library checks cover 24 native binaries across four architectures. This is a test build with v2 and v3 signatures.
 
@@ -96,7 +133,7 @@ All 20 series in the [benchmark log](verification/0.11.0/benchmark.txt) had zero
 
 The [host suite](verification/0.11.0/host.txt) compares 1,860,521 stereo frames over six mixes, checks all channels of a 168,175-frame export against their corresponding stems and tests five offline Arabic and English layouts. Additional tests cover [184 delay scenarios](verification/0.11.0/probe.txt), [local pitch inference](verification/0.11.0/poly.txt) and [Linux audio routing](verification/0.11.0/bridge.txt). JACK reported a memory locking warning. Both isolated loopbacks completed without an overflow.
 
-### Android comparison and project transfer
+### Android comparison and project transfer in 0.11.0
 
 The [installed APKs](verification/0.11.0/installed.txt) on three disposable emulators matched the download byte for byte. Android 11 also had [both versions installed](verification/0.11.0/alongside.txt). The [comparison](verification/0.11.0/android-11-compare.txt) runs each APK's own mixer in its own ART process. Each process warms up once, then renders 98,304 stereo frames in 192 blocks three times. The median wall times below include rendering and copying the samples. They exclude the user interface, AudioTrack and physical audio devices.
 
@@ -107,7 +144,7 @@ The [installed APKs](verification/0.11.0/installed.txt) on three disposable emul
 
 Every pass matched the Java reference sample for sample. In a separate [project transfer](verification/0.11.0/android-11-transfer.txt), 0.10.0 wrote an archive with six tracks and two clips sharing one test recording. Preview restored the project with a fresh identifier and preserved the Arabic lyrics, trim points, positions and shared file. The 48,000-frame take and 480,000-frame stereo WAV matched byte for byte. This checks both APKs' archive code. It bypasses the file picker and uses a test save callback in place of SQLite. The [Android 11 editor suite](verification/0.11.0/android-11.txt) separately checks the database, offline WebView editor, microphone, mastering, export and Quick recorder.
 
-### Offline Android testing
+### Offline Android testing in 0.11.0
 
 Each accepted device run below checked airplane mode on, Wi-Fi and mobile data off, no default network and no remaining ADB reverse mappings at both ends. The routing tests temporarily used a local ADB connection. The 16 KiB runtime check is separate.
 

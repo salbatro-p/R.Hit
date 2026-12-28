@@ -7,6 +7,16 @@ final class PlaybackBudget {
     private String slowId;
     private long first;
 
+    // Only add headroom for local playback when both probe blocks were slow.
+    // Preserve the recording start and the short handoff to a desktop device.
+    static int primeFrames(boolean backing,boolean desktop,long firstNs,long secondNs){
+        if(backing)return Engine.BLOCK;
+        if(desktop)return 2*Engine.BLOCK;
+        long sustained=Math.min(firstNs,secondNs);
+        int blocks=sustained>=DEADLINE*3/4?6:sustained>=DEADLINE/2?4:2;
+        return blocks*Engine.BLOCK;
+    }
+
     void observe(String id,int blocks,int late,int underruns){
         // A single scheduling stall or a partial block at Stop is weak evidence.
         slowId=!id.isEmpty()&&blocks>=16&&underruns>=3&&late*20L>=blocks?id:null;

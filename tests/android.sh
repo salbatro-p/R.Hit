@@ -13,13 +13,39 @@ tmp=$(mktemp -d "$PWD/build/test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes" "$tmp/dex"
 "$bt/aapt2" link -I "$android" --manifest tests/AndroidManifest.xml -o "$tmp/test.apk"
-javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java tests/Smoke.java tests/NativeTest.java tests/Interruption.java tests/DesktopInput.java tests/PacketInput.java
-"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp"/classes/p/rhit/{Smoke,NativeTest,Interruption,DesktopInput,PacketInput}*.class
+javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java tests/Smoke.java tests/NativeTest.java tests/Interruption.java tests/DesktopInput.java tests/PacketInput.java tests/Upgrade.java
+"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp"/classes/p/rhit/{Smoke,NativeTest,Interruption,DesktopInput,PacketInput,Upgrade}*.class
 (cd "$tmp/dex" && zip -q ../test.apk classes.dex)
 "$bt/apksigner" sign --ks "$HOME/.android/rhit-debug.jks" --ks-pass pass:android "$tmp/test.apk"
 # Reuse an existing test installation only after checking both packages. A
 # test APK rebuild can change ZIP timestamps, so compare its DEX and manifest.
-if [[ "${RHIT_REUSE:-no}" == yes ]]; then
+if [[ -n "${RHIT_UPGRADE_APK:-}" ]]; then
+    [[ "${RHIT_OFFLINE:-no}" == yes && "${ANDROID_SERIAL:-}" == emulator-* && "$(adb shell getprop ro.kernel.qemu)" == 1 ]]
+    old=dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302
+    [[ "$(sha256sum "$RHIT_UPGRADE_APK" | cut -d ' ' -f1)" == "$old" ]]
+    echo "Previous preview SHA-256 $old"
+    verify_installed(){
+        local path
+        path=$(adb shell pm path p.rhit.preview | tr -d '\r' | sed -n 's/^package://p')
+        [[ -n "$path" && "$path" != *$'\n'* ]]
+        adb pull -q "$path" "$tmp/installed.apk"
+        cmp "$1" "$tmp/installed.apk"
+    }
+    if ! adb shell pm path p.rhit.preview | grep -q '^package:'; then
+        adb install --no-incremental --no-streaming "$RHIT_UPGRADE_APK"
+    fi
+    verify_installed "$RHIT_UPGRADE_APK"
+    adb install --no-incremental --no-streaming -r "$tmp/test.apk"
+    adb shell am instrument -w -e phase before p.rhit.preview.test/p.rhit.Upgrade | tee "$tmp/before"
+    grep -q 'RHIT UPGRADE before PASS' "$tmp/before"
+    adb install --no-incremental --no-streaming -r dist/R.Hit.apk
+    verify_installed dist/R.Hit.apk
+    adb shell am instrument -w -e phase after p.rhit.preview.test/p.rhit.Upgrade | tee "$tmp/after"
+    grep -q 'RHIT UPGRADE after PASS' "$tmp/after"
+    echo 'Installed APKs verified. Arabic project, 48000 exact PCM frames, trim, gain, undo and redo survived the update.'
+    echo 'RHIT UPGRADE PASS'
+    exit 0
+elif [[ "${RHIT_REUSE:-no}" == yes ]]; then
     for pkg in p.rhit.preview p.rhit.preview.test; do
         path=$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p')
         [[ -n "$path" && "$path" != *$'\n'* ]] || { echo "Missing single APK for $pkg"; exit 1; }

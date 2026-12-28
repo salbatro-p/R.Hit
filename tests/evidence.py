@@ -64,14 +64,22 @@ require('Backup and cleartext disabled' in package and
 cert = re.search(r'^Signing certificate SHA-256 ([a-f0-9]{64})$', package, re.MULTILINE)
 require(cert and cert[1] in (root/'docs/ENGINE.md').read_text(), 'Update the signing certificate')
 baseline = '263c789ff71433e4959b7fe3a6eedfd13ecbffb4d69619d9fb19c800a763eb61'
+previous = 'dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302'
 legacy = '21ecb09b62c1a877c3bdfb4687456bafe8d6dda31cda9f6e4d0053d62a96f6d0'
 require('p.rhit.preview' == ET.parse(root/'app/src/main/AndroidManifest.xml').getroot().attrib['package']
         and cert[1] != legacy and f'p.rhit {baseline}' in log('alongside')
         and f'p.rhit.preview {sha}' in log('alongside'), 'Missing separate preview installation')
+upgrade = android('android-11-upgrade', 11, 'UPGRADE ')
+require('Comparison APK signing certificate matches' in package
+        and cert[1] == 'e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa'
+        and 'Previous preview SHA-256 ' + previous in upgrade
+        and 'RHIT UPGRADE before PASS' in upgrade and 'RHIT UPGRADE after PASS' in upgrade
+        and 'Arabic project, 48000 exact PCM frames, trim, gain, undo and redo survived the update' in upgrade,
+        'Incomplete upgrade check')
 benchmark = log('benchmark')
 source = hashlib.sha256((root/'app/src/main/cpp/live.cpp').read_bytes()).hexdigest()
 require('new source SHA-256 ' + source in benchmark and sha in benchmark and
-        'old source SHA-256 3350fb4789452b16c2e9eed55d505c15b4d4aef165310411d8bef21fdb749290' in benchmark,
+        'old source SHA-256 d06d98444febdb671c168dad60ce852bb3a1f4b43e1d17b22483286c110b7f57' in benchmark,
         'Wrong benchmark source')
 sections = benchmark.split('Renderer ')[1:]
 require([section.splitlines()[0] for section in sections] == ['old','new','new','old'],
@@ -83,7 +91,7 @@ for section in sections:
         require(data and 0 < float(data[2]) <= float(data[1]) <= float(data[3]),
                 'Invalid host comparison for ' + kind)
 paired = android('android-11-compare', 11, 'MIX COMPARISON ')
-require('old APK SHA-256 ' + baseline in paired and 'new APK SHA-256 ' + sha in paired,
+require('old APK SHA-256 ' + previous in paired and 'new APK SHA-256 ' + sha in paired,
         'Wrong APKs in paired test')
 transfer = android('android-11-transfer', 11, 'PROJECT TRANSFER ')
 require('old APK SHA-256 ' + baseline in transfer and 'new APK SHA-256 ' + sha in transfer and
@@ -116,6 +124,12 @@ require(len(comparisons) == 6 and sum(int(n) for n, _ in comparisons) == 1860521
         all(int(delta) <= 1 for _, delta in comparisons), 'Live mix comparison incomplete')
 require('Input 446.00 Hz -> 440.02 Hz' in log('poly'), 'Missing local model comparison')
 memory = log('live-memory')
+for instrument in ('Keys', 'Bass'):
+    peak = re.search(rf'{instrument}: 128 pitches, 6533120 samples, maximum absolute error ([0-9.e+-]+)', memory)
+    require(peak and 0 <= float(peak[1]) < 1e-8, 'Missing oscillator comparison for ' + instrument)
+require('Kit scheduling: 125150 exact samples, overlapping drum order and noise verified' in memory,
+        'Invalid overlapping percussion schedule')
+require('Live start: 8 queue decisions passed, backing and desktop unchanged' in host, 'Missing startup queue checks')
 accuracy = re.search(r'Pad: 128 pitches, 5336064 samples, maximum absolute error ([0-9.e+-]+)', memory)
 require(accuracy and 0 <= float(accuracy[1]) < 1e-8, 'Missing pad accuracy check')
 require('Scheduling: 6 instruments, 93456 samples, note order and seeks verified' in memory
@@ -183,6 +197,9 @@ require('Live diagnostics and prepared display pass' in full, 'Missing diagnosti
 require('96 Android blocks with click and seek, max PCM error=0' in runtime, 'Missing 16 KiB comparison')
 for release in (8, 11, 15):
     stream = android(f'android-{release}-live', release, 'LIVE ')
+    queued = re.findall(r'Live queue at play=(\d+) frames', stream)
+    require(len(queued) == 2 and all(1024 <= int(n) <= 3072 and int(n) % 512 == 0 for n in queued),
+            'Invalid live startup queue')
     comparison = re.search(r'96 Android blocks with click and seek, max PCM error=(\d+) referenceNs=(\d+) nativeNs=(\d+)', stream)
     require(comparison and int(comparison[1]) <= 1 and min(map(int, comparison.group(2, 3))) > 0,
             'Missing Android sample comparison')
