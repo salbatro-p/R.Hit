@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# Bench the exact previously published test package and the preview. No installation.
+# Compare the published APKs on ART. Pass --transfer to check project migration.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ "${ANDROID_SERIAL:-}" == emulator-* && "$(adb shell getprop ro.kernel.qemu)" == 1 ]]
+case "${1:-}" in
+    "") harness=AndroidMixBench ;;
+    --transfer) harness=AndroidTransfer ;;
+    *) echo "Usage: $0 [--transfer]" >&2; exit 2 ;;
+esac
 bt="$ANDROID_HOME/build-tools/35.0.0"
 android="$ANDROID_HOME/platforms/android-35/android.jar"
 old="${RHIT_BASELINE_APK:?Set RHIT_BASELINE_APK to the 0.10.0 APK}"
@@ -27,8 +32,8 @@ dir=$(adb shell mktemp -d /data/local/tmp/rhit.XXXXXX)
 [[ "$dir" =~ ^/data/local/tmp/rhit\.[0-9a-zA-Z]{6}$ ]]
 trap 'adb shell rm -rf "$dir"; rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes" "$tmp/dex" "$tmp/files" "$tmp/files/old" "$tmp/files/new"
-javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java tests/AndroidMixBench.java
-"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp/classes/p/rhit/AndroidMixBench.class"
+javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lambda-stubs.jar" -cp 'build/litert.jar:build/litert-api.jar' -d "$tmp/classes" app/src/main/java/p/rhit/*.java "tests/$harness.java"
+"$bt/d8" --min-api 26 --lib "$android" --output "$tmp/dex" "$tmp/classes/p/rhit/$harness.class"
 (cd "$tmp/dex";zip -q ../files/check.jar classes.dex)
 for version in old new;do
     path="${!version}"
@@ -39,6 +44,20 @@ for version in old new;do
 done
 cmp "$tmp/old.json" "$tmp/new.json"
 adb push -q "$tmp/files/." "$dir/"
+if [[ $harness == AndroidTransfer ]]; then
+    for version in old new; do
+        app="$dir/$version"
+        adb shell "chmod 444 $dir/check.jar $app/base.apk $app/librhithost.so && export CLASSPATH=$app/base.apk:$dir/check.jar LD_LIBRARY_PATH=$app && app_process -Djava.library.path=$app /system/bin p.rhit.AndroidTransfer $dir $version" |tee "$tmp/output"
+        if [[ $version == old ]]; then
+            grep -q '^Original archive written' "$tmp/output"
+        else
+            grep -q '^Fresh identity, Arabic lyrics' "$tmp/output"
+        fi
+    done
+    echo 'RHIT PROJECT TRANSFER PASS'
+    check_offline
+    exit 0
+fi
 echo 'Shared demo. One warm-up and three timed passes per process.'
 for version in old new new old;do
     app="$dir/$version"

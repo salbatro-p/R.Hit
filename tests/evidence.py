@@ -85,6 +85,11 @@ for section in sections:
 paired = android('android-11-compare', 11, 'MIX COMPARISON ')
 require('old APK SHA-256 ' + baseline in paired and 'new APK SHA-256 ' + sha in paired,
         'Wrong APKs in paired test')
+transfer = android('android-11-transfer', 11, 'PROJECT TRANSFER ')
+require('old APK SHA-256 ' + baseline in transfer and 'new APK SHA-256 ' + sha in transfer and
+        'Original archive written, six tracks with two edits of a shared take' in transfer and
+        'Fresh identity, Arabic lyrics, clip timing, 48000 exact take frames and 480000 exact stereo WAV frames' in transfer,
+        'Incomplete project transfer between APKs')
 measurements = re.findall(
     r'Renderer (old|new)\nWall ns \[(\d+, \d+, \d+)\] thread CPU ns \[(\d+, \d+, \d+)\]\n'
     r'98304 frames, 192 blocks, exact PCM, medianNs=(\d+) cpuNs=(\d+)', paired)

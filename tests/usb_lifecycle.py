@@ -20,6 +20,7 @@ from android_bridge import adb, route
 
 
 def find(*labels):
+    packages = set()
     for _ in range(4):
         time.sleep(.6)
         # /dev/tty can drop the XML when adb runs without a terminal.
@@ -28,12 +29,14 @@ def find(*labels):
         if '<hierarchy' not in xml or '</hierarchy>' not in xml:
             continue
         tree = ET.fromstring(xml[xml.index('<hierarchy'):xml.index('</hierarchy>') + 12])
+        packages = {node.get('package') for node in tree.iter('node') if node.get('package')}
         for node in tree.iter('node'):
             label = node.get('text', '').lstrip('✓ ').strip()
             if (node.get('package') == 'p.rhit.preview' and label in labels and
                     node.get('enabled') == 'true' and (node.get('clickable') == 'true' or label == 'USB · JACK / PipeWire')):
                 return node
-    raise RuntimeError('Could not find enabled Android button ' + labels[0])
+    visible = ', '.join(sorted(packages)) or 'no readable hierarchy'
+    raise RuntimeError(f'Could not find enabled Android button {labels[0]} (visible packages: {visible})')
 
 
 def tap(*labels):
