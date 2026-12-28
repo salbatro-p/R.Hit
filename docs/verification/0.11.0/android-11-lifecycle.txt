@@ -1,0 +1,20 @@
+dist/R.Hit.apk: OK
+dc35336ad383dd4603174f4b24d1d07ca95b22cfbd5de39b65d8855dce3ed302  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Installed application matches dist/R.Hit.apk
+Visible controls selected Desktop from the microphone default
+Home closed the idle connection. No outgoing audio observed
+Explicit switch to microphone after resume. No automatic reconnection
+RHIT USB LIFECYCLE PASS
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
