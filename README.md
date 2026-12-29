@@ -1,18 +1,24 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
-[تحميل APK ‏0.10.0](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
-
 **[تحميل R.Hit Preview ‏0.11.2 · Download APK](https://raw.githubusercontent.com/salbatro-p/R.Hit/51824d76f586d17623d9e5e98c0f23bed9497545/dist/R.Hit.apk)** · [المصدر · Source](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.2) · [SHA-256](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/dist/SHA256SUMS) · [الاختبارات · Test results](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/ENGINE.md#evidence)
 
-تعمل هذه المعاينة دون إنترنت. تظهر أزرار الاستوديو فوق شريط التنقّل في [الوضع الأفقي](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-ar.png). نجح التحديث من 0.11.1 على محاكي أندرويد 8، ونجحت اختبارات التسجيل والتصدير في المحرّر الأصلي. ما زالت اختبارات الأجهزة الأخرى جارية.
+تعمل النسخة دون إنترنت وتطلب إذن الميكروفون فقط. نجح التحديث من 0.11.1 على محاكيات أندرويد 8 و11 و15. تحقّقنا من بقاء التسجيلات والتعديلات وسجل التراجع، ومن التسجيل وتصدير سبع صيغ. تظهر [أزرار الاستوديو في الوضع الأفقي](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-ar.png) فوق شريط التنقّل.
 
-The offline 0.11.2 test build keeps the studio controls visible [in landscape](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-en.png). Updating from 0.11.1, recording and seven native editor exports passed on the Android 8 emulator. Further Android tests are running. The signing key is for testing. Keep a project archive before updating.
+**قبل التثبيت** احتفظ بأرشيف المشروع. إذا كنت تستخدم 0.10.0، اتركها مثبّتة. تستخدم المعاينة حزمة ومفتاح اختبار مختلفين. انقل المشروع عبر أرشيف ZIP قابل للتعديل. يبقى سجلّ التراجع في 0.10.0.
 
-> **[تحميل R.Hit Preview ‏0.11.1](https://raw.githubusercontent.com/salbatro-p/R.Hit/f442be8d5d9776a70604aa4b6dc82647621e9ee7/dist/R.Hit.apk)** · [المصدر](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.1) · [بصمة الملف](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/dist/SHA256SUMS) · [نتائج الاختبارات](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/docs/ENGINE.md#evidence)
->
-> تعمل المعاينة دون إنترنت، ويمكن تثبيتها فوق المعاينة 0.11.0. حافظ التحديث على التسجيلات والتعديلات وسجل التراجع في اختبار أندرويد 11. إذا كنت تستخدم 0.10.0 **اتركها مثبّتة**. بسبب اختلاف مفتاح التوقيع، تُثبّت المعاينة بجانبها. صدّر أرشيف المشروع ثم استعده في المعاينة. يبقى سجل التراجع في التطبيق الأصلي. قد يتقطّع المزج الحي تحت الضغط. عندها جرّب «تجهيز المزيج والاستماع».
->
-> **R.Hit Preview 0.11.1** runs offline and updates Preview 0.11.0 in place. The Android 11 upgrade test preserved the recording, edits and undo history. The older 0.10.0 signing key is unavailable. Keep 0.10.0 installed and transfer an editable project ZIP to Preview. Undo history stays in 0.10.0. Live playback had underruns under load. Prepared playback from the cursor had none in the three emulator runs. [Device results and limitations](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/docs/ENGINE.md#offline-android-testing).
+حدث تقطّع في المزج الحي. لم تسجّل اختبارات التشغيل المسبَق من المؤشر انقطاعات. استخدم «تجهيز المزيج والاستماع» من التصدير عند الحاجة. استعاد محرّر أندرويد التسجيل بعد تعطّل WebView على محاكي أندرويد 15. ما زال الأداء على هاتف فعلي بحاجة إلى اختبار.
+
+**Offline Preview 0.11.2** requests only microphone access. Updates from 0.11.1 retained the recording, edits and undo history on Android 8, 11 and 15 emulators. Recording and seven export options passed. [Landscape layout](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-en.png) · [Feature coverage](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/FEATURES.md)
+
+**Before installing**, save an editable project ZIP. Preview is test-signed and updates 0.11.0 and 0.11.1 in place. Keep 0.10.0 installed. Its signing key is unavailable, so Preview uses a separate package. Restore the ZIP in Preview to transfer the recording and current edits. The original undo history stays in 0.10.0.
+
+Live playback had underruns. Prepared playback from the cursor had none in the three emulator runs. The Android 15 WebView renderer crashed during handoff. The native editor recovered the take. Physical phone performance is unverified.
+
+## نسخ سابقة · Earlier versions
+
+[0.11.1](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.1) · [نتائج الاختبارات · Test results](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/docs/ENGINE.md#evidence)
+
+[تحميل APK ‏0.10.0](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
 **0.10.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
