@@ -2,6 +2,12 @@
 
 [تحميل APK ‏0.10.0](https://github.com/salbatro-p/R.Hit/raw/main/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
+**[تحميل R.Hit Preview ‏0.11.2 · Download APK](https://raw.githubusercontent.com/salbatro-p/R.Hit/51824d76f586d17623d9e5e98c0f23bed9497545/dist/R.Hit.apk)** · [المصدر · Source](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.2) · [SHA-256](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/dist/SHA256SUMS) · [الاختبارات · Test results](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/ENGINE.md#evidence)
+
+تعمل هذه المعاينة دون إنترنت. تظهر أزرار الاستوديو فوق شريط التنقّل في [الوضع الأفقي](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-ar.png). نجح التحديث من 0.11.1 على محاكي أندرويد 8، ونجحت اختبارات التسجيل والتصدير في المحرّر الأصلي. ما زالت اختبارات الأجهزة الأخرى جارية.
+
+The offline 0.11.2 test build keeps the studio controls visible [in landscape](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-en.png). Updating from 0.11.1, recording and seven native editor exports passed on the Android 8 emulator. Further Android tests are running. The signing key is for testing. Keep a project archive before updating.
+
 > **[تحميل R.Hit Preview ‏0.11.1](https://raw.githubusercontent.com/salbatro-p/R.Hit/f442be8d5d9776a70604aa4b6dc82647621e9ee7/dist/R.Hit.apk)** · [المصدر](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.1) · [بصمة الملف](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/dist/SHA256SUMS) · [نتائج الاختبارات](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.1/docs/ENGINE.md#evidence)
 >
 > تعمل المعاينة دون إنترنت، ويمكن تثبيتها فوق المعاينة 0.11.0. حافظ التحديث على التسجيلات والتعديلات وسجل التراجع في اختبار أندرويد 11. إذا كنت تستخدم 0.10.0 **اتركها مثبّتة**. بسبب اختلاف مفتاح التوقيع، تُثبّت المعاينة بجانبها. صدّر أرشيف المشروع ثم استعده في المعاينة. يبقى سجل التراجع في التطبيق الأصلي. قد يتقطّع المزج الحي تحت الضغط. عندها جرّب «تجهيز المزيج والاستماع».
