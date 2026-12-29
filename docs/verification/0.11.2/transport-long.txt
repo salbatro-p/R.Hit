@@ -1,0 +1,31 @@
+5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486  dist/R.Hit.apk
+Recording display fixture: 48 characters, 240:59.87, 0.0 dBFS
+Using packaged assets
+ar 320 660 five controls verified in six display states, loop, click and reset taps passed
+ar 390 844 five controls verified in six display states, loop, click and reset taps passed
+ar 852 393 five controls verified in six display states, loop, click and reset taps passed
+ar 640 360 five controls verified in six display states, loop, click and reset taps passed
+ar 568 320 five controls verified in six display states, loop, click and reset taps passed
+ar 480 320 five controls verified in six display states, loop, click and reset taps passed
+ar 915 412 five controls verified in six display states, loop, click and reset taps passed
+ar 720 300 five controls verified in six display states, loop, click and reset taps passed
+ar 430 350 five controls verified in six display states, loop, click and reset taps passed
+ar 800 1160 five controls verified in six display states, loop, click and reset taps passed
+ar 471 300 five controls verified in six display states, loop, click and reset taps passed
+ar 531 320 five controls verified in six display states, loop, click and reset taps passed
+ar 844 280 five controls verified in six display states, loop, click and reset taps passed
+ar 400 280 five controls verified in six display states, loop, click and reset taps passed
+en 320 660 five controls verified in six display states, loop, click and reset taps passed
+en 390 844 five controls verified in six display states, loop, click and reset taps passed
+en 852 393 five controls verified in six display states, loop, click and reset taps passed
+en 640 360 five controls verified in six display states, loop, click and reset taps passed
+en 568 320 five controls verified in six display states, loop, click and reset taps passed
+en 480 320 five controls verified in six display states, loop, click and reset taps passed
+en 915 412 five controls verified in six display states, loop, click and reset taps passed
+en 720 300 five controls verified in six display states, loop, click and reset taps passed
+en 430 350 five controls verified in six display states, loop, click and reset taps passed
+en 800 1160 five controls verified in six display states, loop, click and reset taps passed
+en 471 300 five controls verified in six display states, loop, click and reset taps passed
+en 531 320 five controls verified in six display states, loop, click and reset taps passed
+en 844 280 five controls verified in six display states, loop, click and reset taps passed
+en 400 280 five controls verified in six display states, loop, click and reset taps passed

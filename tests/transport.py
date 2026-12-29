@@ -40,12 +40,34 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk, sync_playwright() as pw:
             page.set_viewport_size({'width': width, 'height': height})
             page.evaluate('window.scrollTo(0,0)')
             for state in ['', 'play', 'record', 'guide', 'prepare', 'review']:
-                page.evaluate('mode => {state=mode;draw()}', state)
+                page.evaluate("""mode => {
+                    state=mode;
+                    // Exercise a long timer and full-scale meter alongside a 48-character title.
+                    // This is a display fixture. No real-time duration is implied.
+                    const title=p.title;
+                    if(mode==='record'){
+                        p.title=(ar()?'مشروع مسجّل ':'Session ').repeat(7).slice(0,48);
+                        inputHistory=[32768,2,Array(128).fill(32768)];
+                        sec=14459.875; level=100;
+                    }else{
+                        inputHistory=null; sec=0; level=0;
+                    }
+                    draw();
+                    p.title=title;
+                }""", state)
                 problem = page.evaluate("""() => {
                     const rect=selector=>document.querySelector(selector).getBoundingClientRect();
                     const nav=rect('nav'),clock=rect('#timer'),status=rect('.status');
                     if(document.body.scrollWidth>innerWidth||scrollY)return 'page scrolled';
                     if(status.bottom>clock.top+1)return 'status covers timer';
+                    if(state==='record'){
+                        const timer=document.querySelector('#timer');
+                        if(timer.textContent!=='240:59.87'||timer.scrollWidth>timer.clientWidth+1)
+                            return 'long timer overflow';
+                        const peak=document.querySelector('#inputPeak');
+                        if(!peak.textContent.includes('0.0 dBFS')||peak.getBoundingClientRect().right>innerWidth)
+                            return 'missing or clipped full-scale reading';
+                    }
                     for(const action of ['play','record','loop','click','reset']){
                         const el=document.querySelector('.transport [data-a="'+action+'"]');
                         const b=el.getBoundingClientRect();
