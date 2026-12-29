@@ -1,5 +1,8 @@
 host rejected '0 incomplete archives rejected before save'
 host rejected 'ar 852 393 missing controls'
+android-11-touch rejected 'Captured en'
+android-11-touch rejected 'tap reset'
+android-11-touch rejected 'Recorded frames=0'
 android-11 rejected 'Skipped Android rotation'
 android-8-alone-previous-first rejected 'bc35336a'
 android-8-alone-current-repeat rejected 'swaps=0'
@@ -29,4 +32,4 @@ android-8-packets rejected 'desktop default'
 android-15-packets rejected 'USB loss allowed recording'
 android-8-live rejected 'max PCM error=9'
 android-15-reopen rejected 'changed PCM'
-Accepted baseline and rejected 31 damaged records
+Accepted baseline and rejected 34 damaged records

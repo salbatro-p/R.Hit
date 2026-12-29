@@ -5,6 +5,7 @@ android-11-compare verified
 android-11-transfer verified
 R.Hit 0.11.2 5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486
 android-11 verified
+android-11-touch verified
 android-11-lifecycle verified
 android-11-switch verified
 android-8-reopen verified

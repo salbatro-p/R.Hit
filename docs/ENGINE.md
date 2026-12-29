@@ -93,6 +93,10 @@ All three [installed copies](verification/0.11.2/installed.txt) matched the sign
 
 The [full editor run](verification/0.11.2/android-11.txt) checked five transport controls and the same project after rotation, in English and Arabic at 640 × 336 and 360 × 616. It recorded 286,208 frames and exercised the seven exports, plug-in rack, input denial, picker cancellation, pitch correction, clip editing and archive restore. The WebView demo logged **37 live output underruns** and zero with the prepared mix. The separate playback run below used the native editor. These are different runs under software emulation.
 
+The separate [screen tap test](../tests/transport-device.sh) compared the installed APK byte for byte with the distribution. It waited for the landscape WebView to paint and captured Android's display in [English](images/device-en.png) and [Arabic](images/device-ar.png) at 960 × 540 pixels, with a 640 × 336 CSS viewport. An initial attempt stopped at the foreground check while Android system dialogs were active. Once the dialogs cleared, the [repeat run](verification/0.11.2/android-11-touch.txt) passed with airplane mode on and no default network before and after the test.
+
+The test injected Android touchscreen events at the visible button centers in Arabic. With automatic preparation enabled, Play completed 480,000 frames with zero reported output underruns. Preparation took time on this emulator. The underrun count does not measure the wait before playback. The test tapped Return to start, checked the zero position, then tapped Record twice. A fifth track referenced a new 690,176-frame recording (14.38 seconds at 48 kHz). The test checked the track and frame count, not microphone fidelity. The separate browser test checks resetting from a nonzero position.
+
 [Overdubbing](verification/0.11.2/android-11-overdub.txt) raised timing warnings on both backing lengths even with zero output underruns. [Interruption recovery](verification/0.11.2/android-11-interruption.txt) recovered 263,168 frames. [Deliberate renderer termination](verification/0.11.2/android-11-loss.txt) recovered the saved mute in revision 3.
 
 | Offline desktop input | Captured frames | Complete markers |
@@ -136,7 +140,7 @@ These runs are separate from the results under load. Two attempts per version on
 
 ### Validation scope
 
-The [consistency check](verification/0.11.2/reports.txt) matched the signed APK against the three installed copies and checked the recorded results. The [negative tests](verification/0.11.2/negative.txt) rejected all 31 altered records. These scripts validate evidence after the runs. They do not execute the APK.
+The [consistency check](verification/0.11.2/reports.txt) matched the signed APK against the three installed copies and checked the recorded results. The [negative tests](verification/0.11.2/negative.txt) rejected all 34 altered records. These scripts validate evidence after the runs. They do not execute the APK.
 
 No physical ARM phone, wired microphone or USB audio interface was available. Round-trip acoustic latency, battery use, device temperature, accessibility with TalkBack and long continuous recording remain unverified. See the [feature inventory](FEATURES.md) for the capabilities and limits of this build.
 

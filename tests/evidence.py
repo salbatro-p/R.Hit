@@ -170,6 +170,18 @@ require('identical mix, shared takes, trim and timing warnings' in host,
 require(log('bridge').count('Stereo to mono graph loopback pass') == 2, 'Missing desktop check')
 print('R.Hit', version, sha)
 full = android('android-11', 11, '')
+touch = android('android-11-touch', 11, 'TOUCH ')
+require('Installed application matches dist/R.Hit.apk' in touch
+        and re.findall(r'^Captured (en|ar) 960x540 viewport \[640,336\]$', touch, re.M) == ['en', 'ar'],
+        'Missing installed landscape capture')
+taps = re.findall(r'^Screen tap (\w+) at (\d+),(\d+)$', touch, re.M)
+require([action for action, _, _ in taps] == ['play', 'reset', 'record', 'record']
+        and all(0 < int(x) < 960 and 0 < int(y) < 540 for _, x, y in taps)
+        and len(set(taps)) == 3 and taps[-2] == taps[-1],
+        'Incomplete Android touch sequence')
+require(re.search(r'^Demo frames=480000 underruns=\d+$', touch, re.M)
+        and re.search(r'^Recorded frames=[1-9]\d*$', touch, re.M),
+        'Incomplete touch playback or recording')
 lifecycle = android('android-11-lifecycle', 11, 'USB LIFECYCLE ')
 for phrase in ['Installed application matches dist/R.Hit.apk',
                'Visible controls selected Desktop from the microphone default',
