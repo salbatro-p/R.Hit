@@ -57,6 +57,8 @@ require(len(viewports) == 28 and len(widths['en']) == 14 and widths['ar'] == wid
         'Incomplete packaged transport tests')
 require(sha + '  dist/R.Hit.apk' in log('package') and 'All 55 APK entries match the rebuild' in ui
         and 'Host validation passed.' in ui, 'Missing host verification')
+require('Restore integrity: 6 incomplete archives rejected before save, failed commit cleaned up, original PCM unchanged' in ui,
+        'Missing archive integrity and rollback test')
 print('Packaged transport checked in 168 configurations')
 installs = log('installed').splitlines()
 expected = [('11', 4096), ('15', 4096), ('8.0.0', 4096)]

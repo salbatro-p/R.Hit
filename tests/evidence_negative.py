@@ -13,6 +13,8 @@ version = ET.parse(root / 'app/src/main/AndroidManifest.xml').getroot().attrib[
 # Each alteration must be rejected for its specific reason. An unrelated failure
 # (e.g. an inaccessible APK) or a missing test fixture should also fail the test.
 cases = [
+    ('host', '6 incomplete archives rejected before save', '0 incomplete archives rejected before save',
+     'Missing archive integrity and rollback test'),
     ('host', 'ar 852 393 five controls', 'ar 852 393 missing controls', 'Incomplete packaged transport tests'),
     ('android-11', 'Android rotation, five transport buttons', 'Skipped Android rotation', 'Missing Android rotation test'),
     ('android-8-alone-previous-first', 'dc35336a', 'bc35336a', 'has a different APK'),
