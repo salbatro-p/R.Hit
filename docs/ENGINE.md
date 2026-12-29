@@ -75,7 +75,21 @@ The [installed Android 8 package](verification/0.11.2/installed.txt) was pulled 
 
 The [mixer stress suite](verification/0.11.2/live-memory.txt) compared 1,771,228 native frames and 100,834 Java fallback frames without a single differing sample. A separate [paired benchmark](verification/0.11.2/benchmark.txt) used 0.11.0 as its baseline. The [delay detector](verification/0.11.2/probe.txt) recovered 80 synthetic signals to within nine frames and rejected 104 weak or ambiguous returns. The [pitch analysis](verification/0.11.2/poly.txt) and [JACK and PipeWire loopbacks](verification/0.11.2/bridge.txt) were run locally on Linux. They do not measure acoustic latency or a physical USB cable.
 
-Additional Android 0.11.2 runs are in progress. Each archived section below applies to its own APK.
+### Offline Android tests for 0.11.2
+
+The installed APKs use software emulation. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
+
+| Check | Android 8 | Android 11 | Android 15 |
+| --- | --- | --- | --- |
+| Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | Pending | Pending |
+| Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | Pending |
+| Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | Pending |
+| Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | Pending |
+| Force-stop while recording | Pending | Pending | Pending |
+| Recording with backing | Pending | Pending | Pending |
+| Reopen the saved recording | Pending | Pending | Pending |
+
+The results below belong to earlier builds.
 
 ## Archived measurements for 0.11.1
 
