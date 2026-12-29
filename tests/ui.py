@@ -126,6 +126,9 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             click('menu')
             click('routing')
             click('close')
+            # The optional native round trip must not be responsible for returning
+            # to the studio before the recording controls are exercised.
+            click('tab:0')
             fixture=root / 'build/tests/android-editor.json'
             if fixture.exists():
                 page.evaluate("""nativeDoc=>{
