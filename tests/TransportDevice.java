@@ -81,6 +81,21 @@ public final class TransportDevice extends Smoke {
         progress("Screen tap "+action+" at "+xy[0]+","+xy[1]);
     }
 
+    // Keep this deterministic signal check separate from the real transport taps.
+    private void meterFixture() throws Exception {
+        short[] data=new short[1024];
+        for(int i=0;i<512;i++)data[2*i+1]=(short)Math.round(16384*Math.cos(i*Math.PI/8));
+        for(int k=0;k<8;k++)studio.meter(data,512,2);
+        check("JSON.parse(Native.status(false))[2].length===0");
+        execute("act('tab:3')");
+        check("(()=>{const s=JSON.parse(Native.status(tab===3));"
+            +"if(s[1]!==50||s[2][13]!==92||s[2].length!==24)return false;"
+            +"bins=s[2];clock();const b=all('#spectrum i');"
+            +"return b[13].getBoundingClientRect().height>42&&b[1].getBoundingClientRect().height===0})()");
+        execute("bins=[];clock();act('tab:0')");
+        progress("WebView right-only fixture: hidden chart skipped, 50% peak, 92% band and correct bar heights");
+    }
+
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
@@ -90,6 +105,7 @@ public final class TransportDevice extends Smoke {
             awaitStudio();
             String original=execute("document.documentElement.lang");
             execute("act('demo')");
+            meterFixture();
             mainThread(()->studio.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             until("innerWidth>innerHeight");
             capture("en");capture("ar");

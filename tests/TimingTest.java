@@ -83,7 +83,7 @@ public final class TimingTest {
         JSONArray bins=new JSONArray(spectrum.read());
         int max=0;
         for(int i=0;i<bins.length();i++)max=Math.max(max,bins.getInt(i));
-        assert bins.length()==24&&max==100;
+        assert bins.length()==24&&max==99;
         spectrum.offer(new short[512],1);
         bins=new JSONArray(spectrum.read());
         for(int i=0;i<24;i++)assert bins.getInt(i)==0;

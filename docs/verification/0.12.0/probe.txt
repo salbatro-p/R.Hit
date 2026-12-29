@@ -1,0 +1,2 @@
+Filtered polarity, noise, echo and clock variation: 80/80 estimates, largest absolute error 9 frames
+Weak return rejected 80/80, near-equal reflections rejected 24/24

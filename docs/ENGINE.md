@@ -1,4 +1,4 @@
-# Engineering and verification · 0.11.2 preview
+# Engineering and verification · 0.12.0 preview
 
 ## Data flow
 
@@ -21,7 +21,7 @@ The local capture and mixing path never opens a desktop connection automatically
 
 Choose **Android editor** in the WebView menu or **More → WebView editor** on Android. Both load the most recently opened version from the same SQLite library. They share the audio engine, PCM sources and export code. A successful WebView launch clears the recovery preference. If Android reports a renderer loss, the activity stops transport, disconnects the optional bridge, discards the WebView and starts the native editor. If that editor also fails to initialize, Quick recorder is available as a last resort. Unsaved controls and transient playback state are not restored.
 
-The [native editor](images/native-android15.png) uses Android views. It supports recording, waveform navigation, clip editing, denoising, rhythm and pitch entry, local pitch analysis, lyrics, mixer controls, automation, bundled effects, level matching and all seven outputs. It locks edits during transport. The interactive staff, live spectrum, live mix override and custom slice ordering still use WebView. The native editor offers preset slice sequences. Both localized demo projects are generated from the same original patterns during the build.
+The [native editor](images/native-android15.png) uses Android views. It supports recording, waveform navigation, clip editing, denoising, rhythm and pitch entry, local pitch analysis, lyrics, mixer controls, automation, bundled effects, level matching and all seven outputs. It locks edits during transport. The interactive staff, live mix override and custom slice ordering still use WebView. The native editor offers preset slice sequences. Both localized demo projects are generated from the same original patterns during the build.
 
 ## Recording recovery
 
@@ -59,13 +59,43 @@ A separate [channel simulation](verification/0.11.1/probe.txt) exercises 184 det
 
 During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
-For unmonitored capture, the recorder requests at least 500 ms of input buffer capacity and continues to read 512 frames at a time. A wired live monitor uses the shorter buffer. Spectrum analysis now runs only when requested on the WebView bridge. The audio worker publishes a 512-frame snapshot without waiting for the display. Meter peaks, raw PCM writes and the recovery journal remain independent of the spectrum.
+For unmonitored capture, the recorder requests at least 500 ms of input buffer capacity and continues to read 512 frames at a time. A wired live monitor uses the shorter buffer. Spectrum analysis runs on demand in the WebView bridge or on a background worker for the native master view. The audio worker publishes at most 512 frames at a time without waiting for the display. Meter peaks, raw PCM writes and the recovery journal remain independent of the spectrum.
+
+## Stereo meters
+
+The output level follows the highest absolute sample across both channels, with peak decay between blocks. The microphone path is mono. This display is a sample meter. Use the separate loudness analysis for integrated LUFS and estimated intersample peaks.
+
+In both editors, the Export screen displays 24 frequency bands. The analyzer takes a 512-frame Hann-windowed snapshot at 48 kHz. Left and right feed the real and imaginary inputs of a single FFT. Conjugate pairs recover both spectra independently so a sound in one ear or two signals with opposite polarity remain visible. The height of each band follows the strongest channel and frequency in its range. The relative heights use −72 to 0 dBFS, with coherent gain compensation for a sinusoid centered on a bin. DC is omitted. The first bin is at 93.75 Hz. This short display window cannot distinguish separate deep bass pitches or catch every transient.
+
+The reader copies the latest block before doing the transform. If the reader is busy, the writer skips the display update. The native view allows one outstanding calculation and discards results from a prior transport session. The audio thread never waits for a chart draw.
 
 ## Evidence
 
+### 0.12.0 stereo monitoring
+
+The [signed preview](../dist/R.Hit.apk) is 12,288,403 bytes. SHA-256 `3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed`. The [packaging checks](verification/0.12.0/package.txt) confirmed APK v2 and v3 signatures, the same test certificate as 0.11.2, and microphone-only permissions. All 55 uncompressed APK entries matched the rebuild in the [host run](verification/0.12.0/host.txt).
+
+The [same 3 kHz tone](verification/0.12.0/stereo-compare.txt) on the right channel alone produced a zero-height bar in the previous implementation. With the [new analyzer](../app/src/main/java/p/rhit/DisplaySpectrum.java), the same half-scale signal reached 92% of the chart on the left, on the right and in both channels with reversed polarity. Run [the comparison](../tests/stereo-compare.sh) after the engine tests.
+
+The [stereo meter test](../tests/StereoMeterTest.java) compared 432 band values with independent direct Fourier calculations and exercised right-only, inverted, full-scale, silent and Nyquist inputs. It offered 100,000 alternating mono and stereo buffers while a reader checked for mixed snapshots. The [offline browser tests](../tests/ui.py) checked actual APK assets in five sizes and languages, including Arabic at 320 pixels wide. Known display inputs checked bar order, scaling and silence. The transport test covered 168 layout and state combinations.
+
+The [native stress suite](verification/0.12.0/live-memory.txt) reported zero differences across 1,771,228 native frames and 100,834 Java frames. Other checks covered [184 simulated delay responses](verification/0.12.0/probe.txt), [local pitch correction](verification/0.12.0/poly.txt), a [Linux mixer comparison](verification/0.12.0/benchmark.txt) and [JACK and PipeWire loopback](verification/0.12.0/bridge.txt). JACK could not lock the requested memory on this host. Both loopback checks passed. Linux timing results only describe this host.
+
+### Offline emulator checks
+
+On Android 8, the [update from 0.11.2](verification/0.12.0/android-8-upgrade.txt) preserved the Arabic project, all 48,000 test frames, trims, gain and revision history. The [native test](verification/0.12.0/android-8-native.txt) saved 45,568 frames and exercised noise reduction, the seven export writers, project restoration, prepared audio and Quick recorder. A right-only 3 kHz test signal went through the installed meter. The test checked the peak and band reported by the bridge, inspected pixels drawn by the Android view, checked an unrelated band remained empty, and checked that clearing the meter removed the signal. The prepared playback check independently confirmed that the real player supplied a spectrum block.
+
+The Android 8 image had [no installed WebView provider](verification/0.12.0/android-8-renderer.txt). The [handoff](verification/0.12.0/android-8-reopen.txt) reopened the native editor with 44,544 byte-identical audio frames and checked undo and redo. The WebView editor remained unavailable on this system image.
+
+These runs used emulated CPUs and synthetic microphone input. Physical microphone fidelity, acoustic round-trip latency, USB hardware, TalkBack, battery life and sustained ARM performance remain unverified.
+
+## Archived measurements for 0.11.2
+
+[Download Preview 0.11.2](https://raw.githubusercontent.com/salbatro-p/R.Hit/51824d76f586d17623d9e5e98c0f23bed9497545/dist/R.Hit.apk)
+
 ### 0.11.2 transport and accessibility
 
-The signed [APK](../dist/R.Hit.apk) is 12,284,307 bytes. SHA-256 `5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486`. [Package checks](verification/0.11.2/package.txt) verified signatures, the Preview certificate, the microphone-only permission list and the assets against source. Of the 55 entries, only the CSS, studio JavaScript, manifest and three signing metadata files differ from 0.11.1. The rebuild matched all 55 uncompressed entries.
+The signed [APK](https://raw.githubusercontent.com/salbatro-p/R.Hit/51824d76f586d17623d9e5e98c0f23bed9497545/dist/R.Hit.apk) is 12,284,307 bytes. SHA-256 `5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486`. [Package checks](verification/0.11.2/package.txt) verified signatures, the Preview certificate, the microphone-only permission list and the assets against source. Of the 55 entries, only the CSS, studio JavaScript, manifest and three signing metadata files differ from 0.11.1. The rebuild matched all 55 uncompressed entries.
 
 The [host suite](verification/0.11.2/host.txt) passed. A [fresh GitHub checkout](verification/0.11.2/public-checkout.txt) also passed signature, native symbol, offline navigation, transport and documentation checks without generated project fixtures. Chromium loaded the assets directly from the APK with networking disabled. The old layout clipped Play at 852 × 393. The updated [Arabic](images/landscape-ar.png) and [English](images/landscape-en.png) views leave the controls above the bottom navigation. The layout test exercised 14 viewport sizes in both languages at idle, during playback, recording, backing preparation, audio preparation and preview. It checked hit targets, labels and unavailable actions in 168 combinations. An additional 140 touch inputs verified both toggle directions for Loop and Metronome and a return to the start without scrolling. A [recording display test](verification/0.11.2/transport-long.txt) also supplied a 48-character project title, a 240:59.87 timer and a full-scale meter across all 28 size and language combinations. The four-hour value tests the layout only. Continuous recording at that duration is unverified. Labels were inspected programmatically. TalkBack has not been validated on a physical device.
 

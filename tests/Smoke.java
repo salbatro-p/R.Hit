@@ -478,6 +478,64 @@ public class Smoke extends Instrumentation {
                 (studio.lastStatic&&studio.bufferFrames!=120000)||
                 (!studio.lastPrepared&&studio.liveBlocks!=235))throw new IOException("Adaptive cursor range");
     }
+    // Inject a known right-only signal through Studio's real meter path while idle.
+    // Measure the native view pixels independently of the bridge's JSON.
+    void stereoMeter()throws Exception{
+        NativeStudio ui=studio.nativeStudio;
+        long deadline=SystemClock.elapsedRealtime()+90000;
+        boolean[] ready={false};
+        do{
+            mainThread(()->{
+                SpectrumView v=ui.analyzer;
+                if(v==null||v.getWidth()<100||v.getHeight()<32)return;
+                v.requestRectangleOnScreen(new android.graphics.Rect(0,0,v.getWidth(),v.getHeight()),true);
+                ready[0]=v.getLocalVisibleRect(new android.graphics.Rect());
+            });
+            if(!ready[0])SystemClock.sleep(200);
+        }while(!ready[0]&&SystemClock.elapsedRealtime()<deadline);
+        if(!ready[0])throw new IOException("Native spectrum is not visible");
+        short[] pcm=new short[1024];
+        for(int i=0;i<512;i++)pcm[i*2+1]=(short)Math.round(16384*Math.cos(i*Math.PI/8));
+        mainThread(()->{
+            if(ui.locked())throw new IOException("Busy meter test");
+            studio.level=0;
+            for(int k=0;k<8;k++)studio.meter(pcm,512,2);
+            if(studio.level!=.5)throw new IOException("Right channel peak");
+            ui.analyzer.refresh(studio.spectrum);
+        });
+        if(new JSONArray(ui.bridge.status(false)).getJSONArray(2).length()!=0)
+            throw new IOException("Hidden spectrum was sent to WebView");
+        JSONArray shown=new JSONArray(ui.bridge.status(true));
+        if(shown.getDouble(1)!=50||shown.getJSONArray(2).getInt(13)!=92)
+            throw new IOException("Bridge level or spectrum");
+        boolean[] drawn={false};
+        do{
+            mainThread(()->{
+                SpectrumView v=ui.analyzer;
+                int w=v.getWidth(),h=v.getHeight();
+                float margin=9*v.getResources().getDisplayMetrics().density;
+                android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);
+                try{
+                    android.graphics.Canvas c=new android.graphics.Canvas(bitmap);
+                    v.draw(c);
+                    int x=(int)(margin+(w-2*margin)*13.5/24),y=(int)(h*.43);
+                    int quiet=(int)(margin+(w-2*margin)*1.5/24);
+                    if(android.graphics.Color.green(bitmap.getPixel(quiet,y))>100)
+                        throw new IOException("False low band");
+                    if(android.graphics.Color.green(bitmap.getPixel(x,y))>100){
+                        ui.analyzer.refresh(null);
+                        v.draw(c);
+                        if(android.graphics.Color.green(bitmap.getPixel(x,y))>100)
+                            throw new IOException("Stale band after stop");
+                        drawn[0]=true;
+                    }
+                }finally{bitmap.recycle();}
+            });
+            if(!drawn[0])SystemClock.sleep(150);
+        }while(!drawn[0]&&SystemClock.elapsedRealtime()<deadline);
+        if(!drawn[0])throw new IOException("Missing native right channel band");
+        progress("Right-only 3 kHz fixture: 50% peak, 92% band, bridge visibility, native pixels and reset passed");
+    }
     void androidEditor()throws Exception {
         long until=SystemClock.elapsedRealtime()+180000;
         while(studio.nativeStudio==null&&SystemClock.elapsedRealtime()<until)SystemClock.sleep(200);
@@ -524,6 +582,7 @@ public class Smoke extends Instrumentation {
         if(!ui.p.getJSONArray("tracks").getJSONObject(4).getBoolean("mute"))throw new IOException("Source lost");
         press("tab3");
         progress("Native denoise and original take retention pass");
+        stereoMeter();
         doc=ui.p;
         for(String type:new String[]{"wav","loop","multi","stems","midi","pdf","project"}){
             ByteArrayOutputStream out=new ByteArrayOutputStream();
@@ -541,6 +600,9 @@ public class Smoke extends Instrumentation {
         }
         press("review");settled();
         if(studio.position<48000||!studio.lastPrepared)throw new IOException("Short native preview");
+        if(!studio.spectrum.copyTo(new int[DisplaySpectrum.BANDS]))
+            throw new IOException("Prepared playback bypassed native spectrum");
+        progress("Native prepared PCM reached the analyzer");
         progress("Native preview frames="+studio.position+" static="+studio.lastStatic+" underruns="+studio.underruns);
     }
     // Compare real input and the revision chain before and after the editor handoff.

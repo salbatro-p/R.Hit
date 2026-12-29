@@ -21,7 +21,7 @@ javac -source 8 -target 8 -Xlint:-options -bootclasspath "$android:$bt/core-lamb
 # test APK rebuild can change ZIP timestamps, so compare its DEX and manifest.
 if [[ -n "${RHIT_UPGRADE_APK:-}" ]]; then
     [[ "${RHIT_OFFLINE:-no}" == yes && "${ANDROID_SERIAL:-}" == emulator-* && "$(adb shell getprop ro.kernel.qemu)" == 1 ]]
-    old=fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302
+    old=5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486
     [[ "$(sha256sum "$RHIT_UPGRADE_APK" | cut -d ' ' -f1)" == "$old" ]]
     echo "Previous preview SHA-256 $old"
     verify_installed(){

@@ -38,6 +38,20 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
                 click('tab:'+str(i))
                 (root / 'build').mkdir(exist_ok=True)
                 page.screenshot(path=str(root / f'build/{locale}{width}-{i}.png'))
+            # Deterministic display input. DSP and device tests sample PCM independently.
+            assert page.evaluate("""()=>{
+                const bars=all('#spectrum i'), h=el=>el.getBoundingClientRect().height;
+                if(bars.length!==24 || !bars.every(el=>h(el)===0))return false;
+                const title=$('#spectrum').getAttribute('aria-label');
+                if (!title || ar()!==/[ا-ي]/.test(title) ||
+                    bars[0].getBoundingClientRect().left>=bars[23].getBoundingClientRect().left)return false;
+                bins=Array(24).fill(0); bins[13]=92; bins[23]=46; clock();
+                if(h(bars[13])<42 || Math.abs(h(bars[13])-2*h(bars[23]))>1 ||
+                   bars.some((bar,i)=>i!==13&&i!==23&&h(bar)>0))return false;
+                bins=[];clock();
+                return bars.every(el=>h(el)===0);
+            }""")
+            print(locale, width, '24 spectrum bars, zero baseline, frequency order and scaling passed')
             click('tab:1')
             click('step:62:1')
             assert page.evaluate("rev===2")

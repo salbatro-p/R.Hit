@@ -29,6 +29,7 @@ final class NativeStudio {
     private TextView timer,status,transport,record;
     private ProgressBar level;
     private View peaks;
+    volatile SpectrumView analyzer;
     boolean ar,backing,waiting,preview,starting,stopping,prepareBacking=true;
     private int rev,max,tab,index,bar,octave=4,monitor;
     private JSONArray clipboard;
@@ -167,7 +168,7 @@ final class NativeStudio {
     }
     void draw(boolean resetScroll)throws Exception{
         int y=resetScroll?0:scroll.getScrollY();
-        scroll.removeAllViews();nav.removeAllViews();strips.clear();
+        scroll.removeAllViews();nav.removeAllViews();strips.clear();analyzer=null;
         root.setLayoutDirection(ar?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR);
         LinearLayout body=column();body.setPadding(dp(16),dp(10),dp(16),dp(23));scroll.addView(body);
         LinearLayout top=row(body,0);
@@ -278,7 +279,8 @@ final class NativeStudio {
         timer.setText(fmt("%02d:%02d.%02d",cs/6000,cs/100%60,cs%100));
         transport.setText(running()?tr("Stop","إيقاف"):tr("Play","تشغيل"));
         record.setText(app.preparingBacking?tr("Cancel","إلغاء"):app.recording?tr("Save","حفظ"):desktopInput?tr("Record USB","تسجيل USB"):tr("Record","تسجيل"));
-        level.setProgress(running()?(int)(100*app.level):0);
+        level.setProgress(running()?(int)Math.round(100*app.level):0);
+        if(analyzer!=null)analyzer.refresh(running()?app.spectrum:null);
         for(TrackView s:strips){s.cursor=running()?last/48000.:position;s.invalidate();}
     }
     void stop(){if(running()){stopping=true;bridge.run("stop","{}");update();}}
@@ -735,6 +737,13 @@ final class NativeStudio {
     private void master(LinearLayout body){
         LinearLayout box=card(body);
         label(box,tr("Master","الماستر"),19,INK,0);
+        analyzer=add(box,new SpectrumView(app),dp(80),8);
+        analyzer.setBackground(bg(0xff151a3b,15));
+        analyzer.setTag("spectrum");
+        analyzer.setContentDescription(tr("Spectrum, louder channel per band, 94 Hz to 24 kHz",
+            "طيف الترددات، القناة الأعلى في كل نطاق، من 94 هرتز إلى 24 كيلوهرتز"));
+        TextView axis=label(box,"94 Hz     ·     −72 … 0 dBFS     ·     24 kHz",12,GRAY,5);
+        axis.setGravity(Gravity.CENTER);axis.setTextDirection(View.TEXT_DIRECTION_LTR);
         slider(box,p,"master",tr("Master gain","المستوى"),0,2,1);
         slider(box,p,"a","Bus A",0,1.5,1);slider(box,p,"b","Bus B",0,1.5,1);
         toggle(row(box,8),p,"limit",tr("Peak limiter","محدّد الذروة"));

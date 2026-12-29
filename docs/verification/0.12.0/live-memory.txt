@@ -1,0 +1,9 @@
+Java fallback sessions=2 frames=100834 differing samples=0 max PCM error=0
+Sanitized native sessions=36 frames=1771228 differing samples=0 max PCM error=0
+Bass: 128 pitches, 6533120 samples, maximum absolute error 1.43181660972e-10
+Keys: 128 pitches, 6533120 samples, maximum absolute error 6.78346268046e-14
+Kit scheduling: 125150 exact samples, overlapping drum order and noise verified
+Pad: 128 pitches, 5336064 samples, maximum absolute error 2.74254858407e-10
+Scheduling: 6 instruments, 93456 samples, note order and seeks verified
+Drums: 67584 exact samples across cache boundary, noise sequence unchanged
+64 lanes, 1024 simultaneous voices, 88392 stereo frames, 64-bit seeks, zero C++ new calls during rendering

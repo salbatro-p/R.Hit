@@ -106,7 +106,7 @@ public final class Studio extends Activity {
         if(pendingEngine!=null)pendingEngine.close();
     }
     volatile double level;
-    private volatile DisplaySpectrum spectrum=new DisplaySpectrum();
+    volatile DisplaySpectrum spectrum=new DisplaySpectrum();
     private int meterFrame;
 
     @Override public void onCreate(Bundle state) {
@@ -313,9 +313,9 @@ public final class Studio extends Activity {
         @JavascriptInterface public void setAdvance(int ms){
             if(ms>=0&&ms<=500)getPreferences(0).edit().putInt(ADVANCE,ms).apply();
         }
-        @JavascriptInterface public String status() {
+        @JavascriptInterface public String status(boolean showSpectrum) {
             InputMeter meter=inputMeter;
-            return "["+position+","+(int)(level*100)+","+spectrum.read()+","+(recording&&meter!=null?meter.status():"null")+"]";
+            return "["+position+","+(level*100)+","+(showSpectrum?spectrum.read():"[]")+","+(recording&&meter!=null?meter.status():"null")+"]";
         }
         @JavascriptInterface public void run(String what,String params) {
             try {
@@ -330,7 +330,7 @@ public final class Studio extends Activity {
                 if(busy || recording || playing) return;
                 pending=p;
                 position=Math.round(p.optDouble("sec",0)*SR);
-                edits=null; level=0; spectrum=new DisplaySpectrum();
+                edits=null; level=0; meterFrame=7; spectrum=new DisplaySpectrum();
                 switch(what) {
                     case "delay":
                         runOnUiThread(()->{
@@ -576,11 +576,11 @@ public final class Studio extends Activity {
             else fail(failure!=null?failure:new IOException("Recording unavailable"));
         });
     }
-    void meter(short[] samples,int n,int stride) {
-        double max=0;
-        for(int i=0;i<n;i++) max=Math.max(max,Math.abs((int)samples[i*stride])/32768.0);
-        level=Math.max(max,level*.92);
-        if(++meterFrame%8==0&&n>=512&&web!=null)spectrum.offer(samples,stride);
+    void meter(short[] samples,int n,int channels) {
+        level=Math.max(DisplaySpectrum.peak(samples,n,channels),level*.92);
+        if(++meterFrame%8!=0||n<DisplaySpectrum.SIZE)return;
+        NativeStudio editor=nativeStudio;
+        if(web!=null||(editor!=null&&editor.analyzer!=null))spectrum.offer(samples,channels);
     }
 
     // Store a short non-looping mix in one AudioTrack buffer. Once it starts

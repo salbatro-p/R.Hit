@@ -88,7 +88,7 @@ function clock(){
  if($('#meter'))$('#meter').style.width=level+'%';
  if(state==='record'&&$('#inputPeak')&&inputHistory)$('#inputPeak').textContent=(inputHistory[1]?T('Full scale','بلغ الحد الأقصى'):T('Input peak','ذروة الإدخال'))+' · '+dbfs(inputHistory[0]);
  if($('#db'))$('#db').textContent=(level?(20*Math.log10(level*.01)).toFixed(1):'−∞')+' dB';
- all('#spectrum i').forEach((el,i)=>el.style.height=(bins[i]||3)+'%');
+ all('#spectrum i').forEach((el,i)=>el.style.height=(bins[i]||0)+'%');
  all('.step.onbeat').forEach(el=>el.classList.remove('onbeat'));
  if(state)all('.s'+Math.floor(sec*p.bpm/15)).forEach(el=>el.classList.add('onbeat'));
 }
@@ -132,7 +132,7 @@ function tick(t){
  if(!state)return;
  if(t-started>=64){
     started=t;
-    if(window.Native)[sec,level,bins,inputHistory]=JSON.parse(Native.status());
+    if(window.Native)[sec,level,bins,inputHistory]=JSON.parse(Native.status(tab===3));
     sec/=48000;
     clock();ribbon(t);
  }
@@ -332,7 +332,7 @@ function exportsView(){
     state==='review'?T('Stop preview','إيقاف الاستماع'):
     p.loop?T('Prepare & listen to loop','تجهيز الحلقة والاستماع'):T('Prepare & listen to mix','تجهيز المزيج والاستماع');
  return label(T('Master','الماستر'))+`<div class="card">
- <div id="spectrum">${seq(24,()=>'<i></i>')}</div><div class="row"><small>93 Hz</small><small>24 kHz</small></div>
+ <div id="spectrum" dir="ltr" role="img" aria-label="${T('Spectrum, louder channel per band','طيف الترددات، القناة الأعلى في كل نطاق')}">${seq(24,()=>'<i></i>')}</div><div class="row" dir="ltr"><small>94 Hz</small><small>−72 … 0 dBFS</small><small>24 kHz</small></div>
  ${range('master',T('Master gain','مستوى الماستر'),p.master,0,2)}
  ${B('limit',T('Peak limiter','محدّد الذروة')+toggle(p.limit),'checkline')}
  ${B('analyze',I('spark',18)+T('Assist · target −1 dBFS','ضبط تلقائي · ‎−1 dBFS'),'pill primary full')}
@@ -436,8 +436,8 @@ function act(action){
  case 'tab':tab=n;draw();window.scrollTo(0,0);return;
  case 'menu':
    sheet('menu','R.Hit',item('projects','folder',T('Projects','المشاريع'))+item('rename','edit',T('Rename session','تغيير الاسم'))+
-    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.11.2'));return;
- case 'credits':sheet('credits','R.Hit · 0.11.2',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
+    item('native','sliders',T('Android editor','محرر أندرويد'),T('Edit without WebView','تحرير بدون WebView'))+item('quick','mic',T('Quick recorder','التسجيل السريع'),T('Native Android controls','أدوات أندرويد الأصلية'))+item('audio','sliders',T('Audio settings','إعدادات الصوت'),T('Timing and output underruns','التوقيت وانقطاعات الإخراج'))+item('import','save',T('Import WAV','استيراد WAV'),'16-bit PCM')+item('routing','chain','JACK / PipeWire',linked?'USB · 48 kHz':T('Connect over USB','الربط عبر USB'))+item('lang','globe',languages)+item('credits','book',T('Open-source notices','المصادر والتراخيص'),'R.Hit · 0.12.0'));return;
+ case 'credits':sheet('credits','R.Hit · 0.12.0',`<p>GPL-3.0-or-later · github.com/salbatro-p/R.Hit</p>${['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'].map((s,i)=>B('license:'+i,s,'pill pale')).join(' ')}<pre id="license"></pre>`);act('license:0');return;
  case 'license':{
    const request=new XMLHttpRequest(); request.open('GET','licenses/'+['CREDITS','GPL-3','MPL-2.0','BasicPitch','TensorFlowLite','manrope','noto-kufi-arabic','Zrythm','Native','Apache-2.0','LGPL-3','AGPL-3'][n]+'.txt');
    request.onload=()=>{if($('#license'))$('#license').textContent=request.responseText}; request.send();return;
