@@ -73,7 +73,7 @@ The [host suite](verification/0.11.2/host.txt) passed. A [fresh GitHub checkout]
 
 The [Android 8 update test](verification/0.11.2/android-8-upgrade.txt) installed Preview 0.11.2 over 0.11.1 in airplane mode with no default network. It recovered the Arabic project and compared 48,000 recorded PCM frames, gain, clip boundaries and both directions of the edit history.
 
-The [installed Android 8 package](verification/0.11.2/installed.txt) was pulled back from the emulator and matched the GitHub download. The [native editor](verification/0.11.2/android-8-native.txt) saved a 44,032-frame take, denoised it while retaining the original, tested the plug-in rack and wrote seven outputs covering WAV, loop, multichannel, stem archive, MIDI, PDF and editable project. Quick Recorder captured 24,576 frames and produced WAV and ZIP files. The emulator microphone was synthetic. This run exercised the Android editor. The WebView layout still needs the rotation test on Android.
+The [installed Android 8 package](verification/0.11.2/installed.txt) was pulled back from the emulator and matched the GitHub download. The [native editor](verification/0.11.2/android-8-native.txt) saved a 44,032-frame take, denoised it while retaining the original, tested the plug-in rack and wrote seven outputs covering WAV, loop, multichannel, stem archive, MIDI, PDF and editable project. Quick Recorder captured 24,576 frames and produced WAV and ZIP files. The emulator microphone was synthetic. This run exercised the Android editor.
 
 The [mixer stress suite](verification/0.11.2/live-memory.txt) compared 1,771,228 native frames and 100,834 Java fallback frames without a single differing sample. A separate [paired benchmark](verification/0.11.2/benchmark.txt) used 0.11.0 as its baseline. The [delay detector](verification/0.11.2/probe.txt) recovered 80 synthetic signals to within nine frames and rejected 104 weak or ambiguous returns. The [pitch analysis](verification/0.11.2/poly.txt) and [JACK and PipeWire loopbacks](verification/0.11.2/bridge.txt) were run locally on Linux. They do not measure acoustic latency or a physical USB cable.
 
@@ -89,19 +89,37 @@ A [separate 16 KiB page run](verification/0.11.2/android-15-runtime16.txt) used 
 
 All three [installed copies](verification/0.11.2/installed.txt) matched the signed download. Each update from 0.11.1 preserved all 48,000 audio frames and the Arabic text, clip boundaries, gain and undo history. On Android 11, [switching between editors](verification/0.11.2/android-11-switch.txt) preserved the project and MIDI changes. A channel edit survived reloading, undo and redo. Chromium logged code −1 during the switch. Android [recorded exit code 0](verification/0.11.2/android-11-switch-process.txt) for that renderer process. The second WebView opened and showed the saved channel edit.
 
+### Android 11 playback, recovery and desktop input
+
+The [full editor run](verification/0.11.2/android-11.txt) checked five transport controls and the same project after rotation, in English and Arabic at 640 × 336 and 360 × 616. It recorded 286,208 frames and exercised the seven exports, plug-in rack, input denial, picker cancellation, pitch correction, clip editing and archive restore. The WebView demo logged **37 live output underruns** and zero with the prepared mix. The separate playback run below used the native editor. These are different runs under software emulation.
+
+[Overdubbing](verification/0.11.2/android-11-overdub.txt) raised timing warnings on both backing lengths even with zero output underruns. [Interruption recovery](verification/0.11.2/android-11-interruption.txt) recovered 263,168 frames. [Deliberate renderer termination](verification/0.11.2/android-11-loss.txt) recovered the saved mute in revision 3.
+
+| Offline desktop input | Captured frames | Complete markers |
+| --- | ---: | ---: |
+| [JACK](verification/0.11.2/android-11-jack.txt) | 131,584 | 936 |
+| [PipeWire](verification/0.11.2/android-11-pipewire.txt) | 96,256 | 712 |
+| [PipeWire repeat](verification/0.11.2/android-11-pipewire-repeat.txt) | 97,280 | 664 |
+
+The three graph runs reported no unexpected samples, Android drops or companion overflows. [The visible controls test](verification/0.11.2/android-11-lifecycle.txt) switched from the microphone to Desktop, checked disconnection on Home, then returned to the microphone without reconnecting automatically. These runs used an ADB connection to a virtual device.
+
+The [paired Android 11 render comparison](verification/0.11.2/android-11-compare.txt) timed 98,304 frames with exact PCM. Median time decreased from 603.0 to 391.2 ms and from 601.9 to 392.9 ms in the opposite run order, comparing 0.11.0 to 0.11.2. This engine change shipped in 0.11.1. The [separate original app](verification/0.11.2/alongside.txt) remained installed, and its [editable archive](verification/0.11.2/android-11-transfer.txt) transferred across package IDs.
+
 ### Offline Android tests for 0.11.2
 
-The installed APKs use software emulation. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
+The test devices used software CPU emulation. Android 11 and 15 used a system timeout multiplier of 5 during startup due to system service timeouts. ADB returned to the ordinary shell before the app tests. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
 
 | Check | Android 8 | Android 11 | Android 15 |
 | --- | --- | --- | --- |
 | Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | [Pass](verification/0.11.2/android-11-upgrade.txt) | [Pass](verification/0.11.2/android-15-upgrade.txt) |
-| Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | [Pass](verification/0.11.2/android-15-native.txt) |
-| Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | [7 / 9 / 0](verification/0.11.2/android-15-live.txt) |
-| Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | [Pass](verification/0.11.2/android-15-packets.txt) |
-| Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | Pending | [Pass](verification/0.11.2/android-15-interruption.txt) |
-| Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | Pending | [Pass](verification/0.11.2/android-15-overdub.txt) |
-| Reopen the saved recording | [Native fallback](verification/0.11.2/android-8-reopen.txt) | Pending | [Native fallback](verification/0.11.2/android-15-reopen.txt) |
+| Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | [Pass](verification/0.11.2/android-11.txt) | [Pass](verification/0.11.2/android-15-native.txt) |
+| Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | [1 / 1 / 0](verification/0.11.2/android-11-live.txt) | [7 / 9 / 0](verification/0.11.2/android-15-live.txt) |
+| Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | [Pass](verification/0.11.2/android-11-packets.txt) | [Pass](verification/0.11.2/android-15-packets.txt) |
+| Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | [Pass](verification/0.11.2/android-11-interruption.txt) | [Pass](verification/0.11.2/android-15-interruption.txt) |
+| Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | [Pass](verification/0.11.2/android-11-overdub.txt) | [Pass](verification/0.11.2/android-15-overdub.txt) |
+| Reopen the saved recording | [Native fallback](verification/0.11.2/android-8-reopen.txt) | [WebView](verification/0.11.2/android-11-reopen.txt) | [Native fallback](verification/0.11.2/android-15-reopen.txt) |
+
+The Android 11 WebView rotation test passed in both languages and preserved the project revision.
 
 The results below belong to earlier builds.
 
