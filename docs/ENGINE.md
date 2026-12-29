@@ -87,13 +87,15 @@ On the Android 8 image, [WebView reported that no provider was installed](verifi
 
 A [separate 16 KiB page run](verification/0.11.2/android-15-runtime16.txt) used Android 15 x86_64 with the APK's code, libraries and model. It exercised the plug-in chain, ARA2 slice rendering, native PCM comparison and offline pitch inference. It did not install or launch the UI.
 
+All three [installed copies](verification/0.11.2/installed.txt) matched the signed download. Each update from 0.11.1 preserved all 48,000 audio frames and the Arabic text, clip boundaries, gain and undo history. On Android 11, [switching between editors](verification/0.11.2/android-11-switch.txt) preserved the project and MIDI changes. A channel edit survived reloading, undo and redo. Chromium logged code −1 during the switch. Android [recorded exit code 0](verification/0.11.2/android-11-switch-process.txt) for that renderer process. The second WebView opened and showed the saved channel edit.
+
 ### Offline Android tests for 0.11.2
 
 The installed APKs use software emulation. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
 
 | Check | Android 8 | Android 11 | Android 15 |
 | --- | --- | --- | --- |
-| Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | Pending | [Pass](verification/0.11.2/android-15-upgrade.txt) |
+| Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | [Pass](verification/0.11.2/android-11-upgrade.txt) | [Pass](verification/0.11.2/android-15-upgrade.txt) |
 | Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | [Pass](verification/0.11.2/android-15-native.txt) |
 | Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | [7 / 9 / 0](verification/0.11.2/android-15-live.txt) |
 | Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | [Pass](verification/0.11.2/android-15-packets.txt) |
