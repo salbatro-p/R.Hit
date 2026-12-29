@@ -81,19 +81,23 @@ The [Android 8 forced stop](verification/0.11.2/android-8-interruption.txt) left
 
 On the Android 8 image, [WebView reported that no provider was installed](verification/0.11.2/android-8-renderer.txt). The editor handoff reopened the 50,688-frame take in the native editor. Project identity, Arabic lyrics, unmodified recording bytes, undo and redo survived. [A separate launch after the failure](verification/0.11.2/android-8-recovery.txt) tested the saved editor choice, recording, processing, exports and playback. The graphical WebView editor did not run on this image.
 
+**Android 15 WebView failure.** The [provider log](verification/0.11.2/android-15-renderer.txt) shows SIGTRAP in the Chromium renderer while opening a saved 48,640-frame take. The native editor reopened the project. Its audio matched byte for byte, and the Arabic lyrics, undo and redo survived. [Recovery after relaunch](verification/0.11.2/android-15-recovery.txt) also passed. The WebView handoff failed. The [forced-stop test](verification/0.11.2/android-15-interruption.txt) recovered 227,328 frames. Long streamed backing produced a timing warning despite zero output underruns. The short backing test reported no timing warning.
+
+A [separate 16 KiB page run](verification/0.11.2/android-15-runtime16.txt) used Android 15 x86_64 with the APK's code, libraries and model. It exercised the plug-in chain, ARA2 slice rendering, native PCM comparison and offline pitch inference. It did not install or launch the UI.
+
 ### Offline Android tests for 0.11.2
 
 The installed APKs use software emulation. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
 
 | Check | Android 8 | Android 11 | Android 15 |
 | --- | --- | --- | --- |
-| Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | Pending | Pending |
-| Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | Pending |
-| Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | Pending |
-| Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | Pending |
-| Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | Pending | Pending |
-| Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | Pending | Pending |
-| Reopen the saved recording | [Native fallback](verification/0.11.2/android-8-reopen.txt) | Pending | Pending |
+| Update from 0.11.1 | [Pass](verification/0.11.2/android-8-upgrade.txt) | Pending | [Pass](verification/0.11.2/android-15-upgrade.txt) |
+| Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | [Pass](verification/0.11.2/android-15-native.txt) |
+| Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | [7 / 9 / 0](verification/0.11.2/android-15-live.txt) |
+| Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | [Pass](verification/0.11.2/android-15-packets.txt) |
+| Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | Pending | [Pass](verification/0.11.2/android-15-interruption.txt) |
+| Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | Pending | [Pass](verification/0.11.2/android-15-overdub.txt) |
+| Reopen the saved recording | [Native fallback](verification/0.11.2/android-8-reopen.txt) | Pending | [Native fallback](verification/0.11.2/android-15-reopen.txt) |
 
 The results below belong to earlier builds.
 

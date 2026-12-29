@@ -1,0 +1,30 @@
+dist/R.Hit.apk: OK
+5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Previous preview SHA-256 fd883aeeb8b601b8221ef333506e015b9e0bbbc825eb61fdbf6d46afa0f61302
+test.apk: 1 file pushed, 0 skipped. 98.9 MB/s (45483 bytes in 0.000s)
+Performing Push Install
+Success
+RHIT UPGRADE before PASS
+
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 22.4 MB/s (12284307 bytes in 0.524s)
+Performing Push Install
+Success
+RHIT UPGRADE after PASS
+
+Installed APKs verified. Arabic project, 48000 exact PCM frames, trim, gain, undo and redo survived the update.
+RHIT UPGRADE PASS
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
