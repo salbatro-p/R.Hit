@@ -103,7 +103,7 @@ The results below belong to earlier builds.
 
 ## Archived measurements for 0.11.1
 
-[Download R.Hit Preview 0.11.1](../dist/R.Hit.apk) · [Package checks](verification/0.11.1/package.txt) · [Rebuild and host checks](verification/0.11.1/host.txt) · [Feature coverage](FEATURES.md)
+[Download R.Hit Preview 0.11.1](https://raw.githubusercontent.com/salbatro-p/R.Hit/f442be8d5d9776a70604aa4b6dc82647621e9ee7/dist/R.Hit.apk) · [Package checks](verification/0.11.1/package.txt) · [Rebuild and host checks](verification/0.11.1/host.txt) · [Feature coverage](FEATURES.md)
 
 Version code 14 contains 12,284,307 bytes. All 55 entries matched a separate rebuild after decompression. The APK requests only microphone permission. Checks cover 24 libraries across four architectures, including 16 KiB segment alignment on both 64-bit targets. The package `p.rhit.preview` has the same v2 and v3 test signing certificate as Preview 0.11.0. This is independent of the original `p.rhit` package.
 
@@ -134,25 +134,86 @@ All 20 series matched the Java output sample for sample. The [host suite](verifi
 
 [Sanitizer and allocation tests](verification/0.11.1/live-memory.txt) exercised 128 pitches and 6,533,120 samples per instrument for Keys and Bass, plus 5,336,064 pad samples. The largest absolute waveform error was below 3 × 10⁻¹⁰. All 125,150 overlapping drum samples matched the direct path. The tests also covered 36 randomized native mixes, two Java fallback sessions, 64-bit seeks and 1,024 simultaneous voices with zero C++ allocations during rendering. Additional checks covered [local pitch analysis](verification/0.11.1/poly.txt), [184 delay scenarios](verification/0.11.1/probe.txt) and [Linux desktop routing](verification/0.11.1/bridge.txt).
 
-### Offline Android testing
+### Android comparison and project transfer
 
-These results are for the signed 0.11.1 APK. Additional Android tests are running. Earlier measurements below apply only to their respective APKs.
+All three [installed copies](verification/0.11.1/installed.txt) matched the published APK byte for byte. For the [Android 11 upgrade](verification/0.11.1/android-11-upgrade.txt), the old Preview saved a one-second PCM file, Arabic text and two project revisions. Android installed 0.11.1 over 0.11.0. The same database, file, clip position and trims were available afterwards. Changing revisions restored the two different gain values. Undo and redo remained available.
 
-| Offline test | Android 8 x86 | Android 15 x86_64 |
-| --- | --- | --- |
-| Native editor, recording, saved project and export | [Pass](verification/0.11.1/android-8-native.txt) | [Pass](verification/0.11.1/android-15-native.txt) |
-| Live playback, output underruns during demo / live edit / prepared cursor | [4 / 2 / 0](verification/0.11.1/android-8-live.txt) | [39 / 23 / 0](verification/0.11.1/android-15-live.txt) |
-| Desktop packet loss and recovery | [Pass](verification/0.11.1/android-8-packets.txt) | [Pass](verification/0.11.1/android-15-packets.txt) |
-| Interruption during recording | [Pass](verification/0.11.1/android-8-interruption.txt) | [Incomplete run](verification/0.11.1/android-15-interruption-incomplete.txt), [repeat passed](verification/0.11.1/android-15-interruption.txt) |
-| Overdub | [Pass](verification/0.11.1/android-8-overdub.txt) | [Pass](verification/0.11.1/android-15-overdub.txt) |
+The original 0.10.0 app [remained installed separately](verification/0.11.1/alongside.txt). The [archive test](verification/0.11.1/android-11-transfer.txt) runs its writer and the 0.11.1 reader in separate processes. Both edits of a shared clip, Arabic lyrics, 48,000 recorded frames and a 480,000-frame WAV matched. Archives carry the current revision only. This test exercises the file format directly and uses a test callback during import.
 
-Both emulators used software CPU emulation. The forced live runs had real buffer underruns under load. The prepared cursor test had none in these runs. That does not establish uninterrupted playback on a phone. The Android 8 [WebView failure](verification/0.11.1/android-8-renderer.txt) led to the native editor, where [reopening](verification/0.11.1/android-8-reopen.txt) and [recovery](verification/0.11.1/android-8-recovery.txt) passed. A separate Android 15 [16 KiB page check](verification/0.11.1/android-15-runtime16.txt) covers library loading, processing and model execution only.
+The [Android 11 comparison](verification/0.11.1/android-11-compare.txt) runs each APK in its own ART process. The median time covers 98,304 stereo frames in 192 blocks, including copying samples, with one warm-up followed by three timed passes. Every pass matched Java exactly. The test excludes AudioTrack and the screen.
 
-The [three installed APKs](verification/0.11.1/installed.txt) matched the signed package. On Android 11, an [in-place update from 0.11.0](verification/0.11.1/android-11-upgrade.txt) kept all 48,000 PCM frames, the Arabic text, trims, gain, undo and redo. The separate 0.10.0 installation stayed [alongside Preview](verification/0.11.1/alongside.txt). The [archive transfer](verification/0.11.1/android-11-transfer.txt), [packet](verification/0.11.1/android-11-packets.txt) and [interruption](verification/0.11.1/android-11-interruption.txt) tests passed. [Rendering 98,304 frames](verification/0.11.1/android-11-compare.txt) took 24.8% and 30.8% less time in the paired emulator runs. The [live test](verification/0.11.1/android-11-live.txt) still recorded 73 / 22 / 0 output underruns under load.
+| Run order | 0.11.0 | 0.11.1 | Reduction in render time |
+| --- | ---: | ---: | ---: |
+| 0.11.0 first | 1,354.0 ms | 1,018.0 ms | 24.8% |
+| 0.11.1 first | 1,384.5 ms | 958.0 ms | 30.8% |
 
-The [first Android 11 WebView test](verification/0.11.1/android-11-full-initial.txt) failed. The app opened the Android editor with the saved renderer failure preference. The [Android 11 overdub run](verification/0.11.1/android-11-overdub-incomplete.txt) and [Android 15 handoff](verification/0.11.1/android-15-reopen-incomplete.txt) stopped before a result. Neither counts as a pass.
+### Offline Android testing in 0.11.1
 
-On a short landscape display, the fixed tabs can cover the lower transport buttons in 0.11.1. Scroll the studio or use portrait. A regression test reproduced this with the packaged Arabic interface at 852 × 393.
+The offline wrapper verified airplane mode on, Wi-Fi and mobile data off, no default network and no ADB reverse mappings before and after each accepted run. Desktop checks temporarily created a local ADB mapping. These tests ran on software CPU emulators. The Android 11 and 15 images were configured with a system timeout multiplier of 5 during startup because system services timed out. ADB returned to the ordinary shell user before testing. Application timeouts and test limits were unchanged.
+
+The first two playback runs forced live mixing. The first used the ten-second demo. The second started at 0.5 seconds and applied one edit. Queue counts are frames queued at play. Late blocks exceeded their render deadline. Underruns count times Android exhausted queued audio. They can occur even if mixing usually finishes on time. The last column gives the mode and underrun count for a separate adaptive playback from the cursor with the metronome.
+
+| Emulator | Queue | Late / 938 | Underruns | Edited queue | Late / 891 | Edited underruns | Adaptive mode / underruns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| [Android 8](verification/0.11.1/android-8-live.txt) | 3072 | 142 | 4 | 1024 | 48 | 2 | Prepared / 0 |
+| [Android 11](verification/0.11.1/android-11-live.txt) | 1024 | 276 | 73 | 1024 | 190 | 22 | Prepared / 0 |
+| [Android 15](verification/0.11.1/android-15-live.txt) | 3072 | 420 | 39 | 2048 | 331 | 23 | Prepared / 0 |
+
+The separate [Android 11 editor run](verification/0.11.1/android-11.txt) reported 17 underruns during live playback and 0 with a prepared mix. Background load varies. A lower render time does not guarantee uninterrupted audio on a phone.
+
+### Saving and reopening recordings
+
+Each interruption run force-stopped the app during microphone capture, compared the surviving prefix, checked the next restart for duplicates and forced a database rollback before retrying the save. The handoff tests checked project identity, Arabic lyrics, the full saved PCM, undo and redo. The last two columns report the variation in the difference between the playhead and microphone counters and whether R.Hit displayed a timing warning. This variation is not a measurement of acoustic latency.
+
+| Emulator | Recovered frames | Handoff frames | Short backing / warning | Streamed backing / warning |
+| --- | ---: | ---: | ---: | ---: |
+| [Android 8](verification/0.11.1/android-8-overdub.txt) | [107,520](verification/0.11.1/android-8-interruption.txt) | [57,856](verification/0.11.1/android-8-reopen.txt) | 202.7 ms / true | 77.3 ms / false |
+| [Android 11](verification/0.11.1/android-11-overdub.txt) | [292,864](verification/0.11.1/android-11-interruption.txt) | [42,496](verification/0.11.1/android-11-reopen.txt) | 117.0 ms / false | 2,852.9 ms / true |
+| [Android 15](verification/0.11.1/android-15-overdub.txt) | [202,752](verification/0.11.1/android-15-interruption.txt) | [45,056](verification/0.11.1/android-15-reopen.txt) | 202.7 ms / true | 493.3 ms / true |
+
+The [Android 8 editor](verification/0.11.1/android-8-native.txt) and [Android 15 editor](verification/0.11.1/android-15-native.txt) exercised recording, denoising with the original preserved, LV2, CLAP, VST3, ARA2 and Quick recorder. All three Android versions exercised stereo WAV, loop WAV, multichannel WAV, stems, MIDI, score PDF and project ZIP export.
+
+* Android 8 lacked a [WebView provider](verification/0.11.1/android-8-renderer.txt). The saved take remained accessible in the native editor [after relaunch](verification/0.11.1/android-8-recovery.txt).
+* Android 11 exercised both editors. The [two-way handoff](verification/0.11.1/android-11-switch.txt) preserved MIDI and channel edits. After [deliberate renderer termination](verification/0.11.1/android-11-loss.txt), the native editor recovered revision 3 and the saved mute.
+* The [Android 15 WebView renderer](verification/0.11.1/android-15-renderer.txt) crashed during handoff. The saved take reopened in the native editor. The [next launch](verification/0.11.1/android-15-recovery.txt) retained the fallback. WebView-specific tools were unavailable on this image.
+* The [Android 15 runtime check with 16 KiB pages](verification/0.11.1/android-15-runtime16.txt) tested the APK libraries and local model separately. It excluded UI and microphone access.
+
+### Desktop and USB input
+
+All three disconnect tests saved 81,920 exact samples and excluded a partial packet. They preserved the original project and required a deliberate microphone selection to resume recording. See [Android 8](verification/0.11.1/android-8-packets.txt), [Android 11](verification/0.11.1/android-11-packets.txt) and [Android 15](verification/0.11.1/android-15-packets.txt).
+
+| Android 11 desktop input | Captured frames | Complete markers |
+| --- | ---: | ---: |
+| [JACK](verification/0.11.1/android-11-jack.txt) | 99,328 | 728 |
+| [PipeWire](verification/0.11.1/android-11-pipewire.txt) | 135,168 | 656 |
+| [PipeWire repeat](verification/0.11.1/android-11-pipewire-repeat.txt) | 96,256 | 800 |
+
+No unexpected samples, Android drops, missing output blocks or companion overflows were observed. The recordings retained their 250 ms placement through undo and redo. JACK reported a memory-lock warning. These results use virtual ADB transport.
+
+### Limits of the run
+
+Phone latency, battery consumption, sustained heat, ARM performance, acoustic loopback and physical USB devices still need hardware testing. The [feature inventory](FEATURES.md) distinguishes supported workflows and remaining limitations.
+
+### Isolated Android 8 playback
+
+Only the Android 8 emulator was running during [this comparison](../tests/live-upgrade.sh). It played the same packaged demo twice per APK. First came 0.11.0 and then an in-place update to 0.11.1. Both passes on each build included a live edit and a cursor start with a click track. The emulated AudioTrack counted output underruns. A late processing block can still reach the output in time if there is enough sound queued.
+
+| Build and run | Demo late blocks | Demo underruns | Edit late blocks | Edit underruns | Cursor mode / underruns |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [0.11.0 first](verification/0.11.1/android-8-alone-previous-first.txt) | 68 | 7 | 81 | 4 | Prepared / 0 |
+| [0.11.0 repeat](verification/0.11.1/android-8-alone-previous-repeat.txt) | 39 | 1 | 18 | 2 | Prepared / 0 |
+| [0.11.1 first](verification/0.11.1/android-8-alone-current-first.txt) | 36 | 1 | 16 | 1 | Prepared / 0 |
+| [0.11.1 repeat](verification/0.11.1/android-8-alone-current-repeat.txt) | 24 | 3 | 12 | 1 | Prepared / 0 |
+
+These runs are separate from the results under load. Two attempts per version on one virtual device cannot establish a phone latency guarantee.
+
+### Initial failures and interrupted runs
+
+The [initial Android 11 launch](verification/0.11.1/android-11-full-initial.txt) opened the native editor with the saved failure preference. The subsequent editor switch explicitly retried WebView. The full run then passed. The [first visible USB connection test](verification/0.11.1/android-11-lifecycle-initial.txt) failed to find More while Android showed a launcher timeout dialog. The offline packet test is separate.
+
+The cloud environment stopped during [Android 11 overdub](verification/0.11.1/android-11-overdub-incomplete.txt), [Android 15 interruption](verification/0.11.1/android-15-interruption-incomplete.txt) and [Android 15 handoff](verification/0.11.1/android-15-reopen-incomplete.txt). The tests above use completed repeats. The original partial runs receive no credit.
+
+On short landscape displays the fixed tabs can cover Play and Record in 0.11.1. Scroll the studio or use portrait. The [0.11.2 test build](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.2) updates this layout.
 
 ## Archived measurements for 0.11.0
 

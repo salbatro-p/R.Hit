@@ -42,13 +42,13 @@ The live mixer now computes sustained keyboard and bass notes in shorter steps a
 
 عند الإيقاف يحفظ التطبيق كل كتل الصوت الكاملة التي استلمها حتى تلك اللحظة. إذا امتلأت ذاكرة الإدخال، يضع التطبيق صمتاً بطول الصوت المفقود ليبقى التوقيت صحيحاً. افتح المقطع لمراجعة موضع أول فجوة في التسجيل الأصلي والمدة الإجمالية للصمت المُضاف. إذا انقطع الاتصال أثناء التسجيل، ابحث في المشاريع عن **تسجيل مستعاد**.
 
-## المزج الحي في 0.11.1
+## المزج الحي في 0.11.2
 
 يخفّف هذا الإصدار العبء على المعالج عند تشغيل نوتات متزامنة. يجمع المحرّك حسابات النوتات بين تغيّرات العزف، ويُسرّع توليد صوت آلة Pad، ويعيد استخدام الجزء الثابت من بداية أصوات الطبول. راجع [مقارنة زمن المزج ودقّة الصوت](docs/ENGINE.md#evidence). تظلّ التسجيلات والمؤثرات والإضافات ضمن مسار الصوت. أثناء الاستماع في محرّر WebView يمكن تغيير مستوى مسار أو كتمه. تعرض **إعدادات الصوت** متوسط مدة حساب الكتلة وعدد الكتل المتأخرة وعدد التعديلات المطبّقة. يشير «انقطاعات الإخراج» إلى مرات نفاد الصوت من مخزن أندرويد، وقد تتأخر كتلة من دون نفاد المخزن.
 
-إذا تكرر التقطّع، افتح **التصدير** واضغط **تجهيز المزيج والاستماع** أو **تجهيز الحلقة والاستماع**. يسبق التشغيلَ انتظارٌ قصير لحساب الصوت. للاستماع التلقائي، أوقف «المزج الحي دائماً» في محرّر WebView. إذا تبقّت 30 ثانية أو أقل وكان المزج بطيئاً، يمكن للتطبيق تجهيز المقطع من موضع المؤشّر قبل بدء التشغيل. يتطلّب ذلك مساحة تخزين كافية، وإيقاف التكرار والتسجيل والربط بالحاسوب. قد يتقطّع الصوت عند فرض المزج الحي. [نتائج الاختبار وحدوده](docs/ENGINE.md#offline-android-testing).
+إذا تكرر التقطّع، افتح **التصدير** واضغط **تجهيز المزيج والاستماع** أو **تجهيز الحلقة والاستماع**. يسبق التشغيلَ انتظارٌ قصير لحساب الصوت. للاستماع التلقائي، أوقف «المزج الحي دائماً» في محرّر WebView. إذا تبقّت 30 ثانية أو أقل وكان المزج بطيئاً، يمكن للتطبيق تجهيز المقطع من موضع المؤشّر قبل بدء التشغيل. يتطلّب ذلك مساحة تخزين كافية، وإيقاف التكرار والتسجيل والربط بالحاسوب. قد يتقطّع الصوت عند فرض المزج الحي. [نتائج الاختبار وحدوده](docs/ENGINE.md#offline-android-tests-for-0112).
 
-إذا تعذّر تشغيل WebView، يفتح التطبيق محرّر أندرويد. يحتوي المحرّران على المشاريع المحفوظة نفسها داخل النسخة الواحدة. [نتائج استعادة المشاريع](docs/ENGINE.md#offline-android-testing).
+إذا تعذّر تشغيل WebView، يفتح التطبيق محرّر أندرويد. يحتوي المحرّران على المشاريع المحفوظة نفسها داخل النسخة الواحدة. [نتائج استعادة المشاريع](docs/ENGINE.md#offline-android-tests-for-0112).
 
 ## ضبط توقيت التسجيل
 
@@ -135,9 +135,9 @@ The **installed APK works offline**. It includes the instruments, native effects
 
 The input uses a bounded queue for complete USB packets. Stop drains received packets to the file. If the queue overflows, the clip shows the first gap in the source recording and the total duration replaced by silence. A disconnected capture with saved audio appears as a separate recovery project. The [USB guide](bridge/README.md) covers setup and what the counters measure. Recording on the phone works without the companion.
 
-**Live playback in 0.11.1** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. If you hear gaps, choose **Prepare & listen to mix** or **Prepare & listen to loop** in Export. This adds a wait before playback while the app renders the audio.
+**Live playback in 0.11.2** uses a native double-precision mixer. WebView audio settings show the mean block time, late blocks, applied edits and output underruns. If you hear gaps, choose **Prepare & listen to mix** or **Prepare & listen to loop** in Export. This adds a wait before playback while the app renders the audio.
 
-For automatic preparation, leave **Always mix live** off in WebView. When mixing runs slowly and at most 30 seconds remain, either editor can prepare audio from the cursor, including the metronome. This needs free cache space and local playback with looping, recording and desktop routing off. Forced live playback can still underrun. [Device measurements and editor recovery](docs/ENGINE.md#offline-android-testing).
+For automatic preparation, leave **Always mix live** off in WebView. When mixing runs slowly and at most 30 seconds remain, either editor can prepare audio from the cursor, including the metronome. This needs free cache space and local playback with looping, recording and desktop routing off. Forced live playback can still underrun. [Device measurements and editor recovery](docs/ENGINE.md#offline-android-tests-for-0112).
 
 **Overdubbing offline** now defaults to preparing the backing mix before starting the microphone. Select **Play tracks while recording** and leave **Prepare backing first** enabled. Wait for the input meter. Use headphones to prevent acoustic bleed. Capture continues after the backing ends. Disable preparation for immediate live mixing. Connected desktop audio continues to use the live path.
 
