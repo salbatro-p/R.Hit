@@ -182,7 +182,7 @@ The [Android 8 editor](verification/0.11.1/android-8-native.txt) and [Android 15
 
 ### Desktop and USB input
 
-All three disconnect tests saved 81,920 exact samples and excluded a partial packet. They preserved the original project and required a deliberate microphone selection to resume recording. See [Android 8](verification/0.11.1/android-8-packets.txt), [Android 11](verification/0.11.1/android-11-packets.txt) and [Android 15](verification/0.11.1/android-15-packets.txt).
+All three disconnect tests saved 81,920 exact samples and excluded a partial packet. They preserved the original project and required a deliberate microphone selection to resume recording. See [Android 8](verification/0.11.1/android-8-packets.txt), [Android 11](verification/0.11.1/android-11-packets.txt) and [Android 15](verification/0.11.1/android-15-packets.txt). The [Android 11 button test](verification/0.11.1/android-11-lifecycle.txt) verified that going Home closed an idle connection without sending audio and resuming did not silently reconnect.
 
 | Android 11 desktop input | Captured frames | Complete markers |
 | --- | ---: | ---: |
@@ -211,7 +211,7 @@ These runs are separate from the results under load. Two attempts per version on
 
 ### Initial failures and interrupted runs
 
-The [initial Android 11 launch](verification/0.11.1/android-11-full-initial.txt) opened the native editor with the saved failure preference. The subsequent editor switch explicitly retried WebView. The full run then passed. The [first visible USB connection test](verification/0.11.1/android-11-lifecycle-initial.txt) failed to find More while Android showed a launcher timeout dialog. The offline packet test is separate.
+The [initial Android 11 launch](verification/0.11.1/android-11-full-initial.txt) opened the native editor with the saved failure preference. The subsequent editor switch explicitly retried WebView. The full run then passed. The [first visible USB connection test](verification/0.11.1/android-11-lifecycle-initial.txt) failed to find More while Android showed a launcher timeout dialog. After waiting for the system dialog on a fresh boot, [the repeat](verification/0.11.1/android-11-lifecycle.txt) selected Desktop, closed the idle connection on Home and required an explicit microphone selection after resume. The [record audit](verification/0.11.1/reports111.txt) checked the saved observations. The [negative test](verification/0.11.1/negative111.txt) rejected all 28 deliberately altered records.
 
 The cloud environment stopped during [Android 11 overdub](verification/0.11.1/android-11-overdub-incomplete.txt), [Android 15 interruption](verification/0.11.1/android-15-interruption-incomplete.txt) and [Android 15 handoff](verification/0.11.1/android-15-reopen-incomplete.txt). The tests above use completed repeats. The original partial runs receive no credit.
 
