@@ -79,6 +79,8 @@ The [Android 8 forced stop](verification/0.11.2/android-8-interruption.txt) left
 
 [Overdub testing](verification/0.11.2/android-8-overdub.txt) kept the microphone on a separate track and preserved trim, undo and redo. Both the short prepared backing and the longer streaming backing had zero output underruns. **Both takes also raised timing warnings.** The virtual input and output positions varied by 10,624 and 23,680 frames. These ranges describe the virtual device. Acoustic latency still requires a physical loopback test. The app rejected the inconsistent calibration signal and restored the original delay preference after testing.
 
+On the Android 8 image, [WebView reported that no provider was installed](verification/0.11.2/android-8-renderer.txt). The editor handoff reopened the 50,688-frame take in the native editor. Project identity, Arabic lyrics, unmodified recording bytes, undo and redo survived. [A separate launch after the failure](verification/0.11.2/android-8-recovery.txt) tested the saved editor choice, recording, processing, exports and playback. The graphical WebView editor did not run on this image.
+
 ### Offline Android tests for 0.11.2
 
 The installed APKs use software emulation. Microphone input is synthetic. Each linked run verified airplane mode, Wi-Fi and mobile data off, and no default network before and after testing. The three output underrun counts in each playback cell come from the demo, a live edit and the adaptive cursor start respectively. A completed run with nonzero underruns can have audible gaps.
@@ -91,7 +93,7 @@ The installed APKs use software emulation. Microphone input is synthetic. Each l
 | Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | Pending |
 | Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | Pending | Pending |
 | Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | Pending | Pending |
-| Reopen the saved recording | Pending | Pending | Pending |
+| Reopen the saved recording | [Native fallback](verification/0.11.2/android-8-reopen.txt) | Pending | Pending |
 
 The results below belong to earlier builds.
 

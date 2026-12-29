@@ -1,0 +1,13 @@
+12-29 00:02:03.535 W/RHit    ( 3486): Using Android editor after renderer failure
+12-29 00:03:10.708 W/RHit    ( 3600): Using Android editor after renderer failure
+12-29 00:03:46.487 W/RHit    ( 3712): Using Android editor after renderer failure
+12-29 00:04:01.966 W/RHit    ( 3762): Using Android editor after renderer failure
+12-29 00:04:10.973 W/RHit    ( 3800): Using Android editor after renderer failure
+12-29 00:04:42.869 W/RHit    ( 3907): Using Android editor after renderer failure
+12-29 00:05:50.902 W/RHit    ( 4038): Using Android editor after renderer failure
+12-29 00:05:58.142 E/WebViewFactory( 4038): android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-29 00:05:58.144 E/RHit    ( 4038): android.util.AndroidRuntimeException: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-29 00:05:58.144 E/RHit    ( 4038): Caused by: android.webkit.WebViewFactory$MissingWebViewPackageException: Failed to load WebView provider: No WebView installed
+12-29 00:05:58.302 W/RHit    ( 4038): Using Android editor after renderer failure
+12-29 00:06:27.327 W/RHit    ( 4148): Using Android editor after renderer failure
+12-29 00:06:29.807 W/RHit    ( 4148): Using Android editor after renderer failure
