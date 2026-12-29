@@ -67,13 +67,17 @@ For unmonitored capture, the recorder requests at least 500 ms of input buffer c
 
 The signed [APK](../dist/R.Hit.apk) is 12,284,307 bytes. SHA-256 `5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486`. [Package checks](verification/0.11.2/package.txt) verified signatures, the Preview certificate, the microphone-only permission list and the assets against source. Of the 55 entries, only the CSS, studio JavaScript, manifest and three signing metadata files differ from 0.11.1. The rebuild matched all 55 uncompressed entries.
 
-The [host suite](verification/0.11.2/host.txt) passed. Chromium loaded the assets directly from the APK with networking disabled. The old layout clipped Play at 852 × 393. The updated [Arabic](images/landscape-ar.png) and [English](images/landscape-en.png) views leave the controls above the bottom navigation. The layout test exercised 14 viewport sizes in both languages at idle, during playback, recording, backing preparation, audio preparation and preview. It checked hit targets, labels and unavailable actions in 168 combinations. An additional 140 touch inputs verified both toggle directions for Loop and Metronome and a return to the start without scrolling. Labels were inspected programmatically. TalkBack has not been validated on a physical device.
+The [host suite](verification/0.11.2/host.txt) passed. A [fresh GitHub checkout](verification/0.11.2/public-checkout.txt) also passed signature, native symbol, offline navigation, transport and documentation checks without generated project fixtures. Chromium loaded the assets directly from the APK with networking disabled. The old layout clipped Play at 852 × 393. The updated [Arabic](images/landscape-ar.png) and [English](images/landscape-en.png) views leave the controls above the bottom navigation. The layout test exercised 14 viewport sizes in both languages at idle, during playback, recording, backing preparation, audio preparation and preview. It checked hit targets, labels and unavailable actions in 168 combinations. An additional 140 touch inputs verified both toggle directions for Loop and Metronome and a return to the start without scrolling. Labels were inspected programmatically. TalkBack has not been validated on a physical device.
 
 The [Android 8 update test](verification/0.11.2/android-8-upgrade.txt) installed Preview 0.11.2 over 0.11.1 in airplane mode with no default network. It recovered the Arabic project and compared 48,000 recorded PCM frames, gain, clip boundaries and both directions of the edit history.
 
 The [installed Android 8 package](verification/0.11.2/installed.txt) was pulled back from the emulator and matched the GitHub download. The [native editor](verification/0.11.2/android-8-native.txt) saved a 44,032-frame take, denoised it while retaining the original, tested the plug-in rack and wrote seven outputs covering WAV, loop, multichannel, stem archive, MIDI, PDF and editable project. Quick Recorder captured 24,576 frames and produced WAV and ZIP files. The emulator microphone was synthetic. This run exercised the Android editor. The WebView layout still needs the rotation test on Android.
 
 The [mixer stress suite](verification/0.11.2/live-memory.txt) compared 1,771,228 native frames and 100,834 Java fallback frames without a single differing sample. A separate [paired benchmark](verification/0.11.2/benchmark.txt) used 0.11.0 as its baseline. The [delay detector](verification/0.11.2/probe.txt) recovered 80 synthetic signals to within nine frames and rejected 104 weak or ambiguous returns. The [pitch analysis](verification/0.11.2/poly.txt) and [JACK and PipeWire loopbacks](verification/0.11.2/bridge.txt) were run locally on Linux. They do not measure acoustic latency or a physical USB cable.
+
+The [Android 8 forced stop](verification/0.11.2/android-8-interruption.txt) left 169,472 frames. The recovered project included the verified prefix, clip position, trims, lyrics and the source revision. A second launch found no duplicate. In a separate simulated SQLite failure the original PCM survived rollback, and retrying saved one revision.
+
+[Overdub testing](verification/0.11.2/android-8-overdub.txt) kept the microphone on a separate track and preserved trim, undo and redo. Both the short prepared backing and the longer streaming backing had zero output underruns. **Both takes also raised timing warnings.** The virtual input and output positions varied by 10,624 and 23,680 frames. These ranges describe the virtual device. Acoustic latency still requires a physical loopback test. The app rejected the inconsistent calibration signal and restored the original delay preference after testing.
 
 ### Offline Android tests for 0.11.2
 
@@ -85,8 +89,8 @@ The installed APKs use software emulation. Microphone input is synthetic. Each l
 | Editor, recording and exports | [Pass](verification/0.11.2/android-8-native.txt) | Pending | Pending |
 | Output underruns | [3 / 2 / 0](verification/0.11.2/android-8-live.txt) | Pending | Pending |
 | Packet loss and disconnection | [Pass](verification/0.11.2/android-8-packets.txt) | Pending | Pending |
-| Force-stop while recording | Pending | Pending | Pending |
-| Recording with backing | Pending | Pending | Pending |
+| Force-stop while recording | [Pass](verification/0.11.2/android-8-interruption.txt) | Pending | Pending |
+| Recording with backing | [Pass](verification/0.11.2/android-8-overdub.txt) | Pending | Pending |
 | Reopen the saved recording | Pending | Pending | Pending |
 
 The results below belong to earlier builds.
