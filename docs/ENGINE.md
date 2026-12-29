@@ -121,6 +121,25 @@ The test devices used software CPU emulation. Android 11 and 15 used a system ti
 
 The Android 11 WebView rotation test passed in both languages and preserved the project revision.
 
+### Isolated Android 8 playback
+
+Only the Android 8 emulator was running during [this comparison](../tests/live-upgrade.sh). It played the same packaged demo twice per APK. First came 0.11.0 and then an in-place update to 0.11.2. Both passes on each build included a live edit and a cursor start with a click track. The emulated AudioTrack counted output underruns. A late processing block can still reach the output in time if there is enough sound queued.
+
+| Build and run | Demo late blocks | Demo underruns | Edit late blocks | Edit underruns | Cursor mode / underruns |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [0.11.0 first](verification/0.11.2/android-8-alone-previous-first.txt) | 177 | 7 | 19 | 4 | Prepared / 0 |
+| [0.11.0 repeat](verification/0.11.2/android-8-alone-previous-repeat.txt) | 179 | 8 | 40 | 12 | Prepared / 0 |
+| [0.11.2 first](verification/0.11.2/android-8-alone-current-first.txt) | 102 | 5 | 8 | 2 | Prepared / 0 |
+| [0.11.2 repeat](verification/0.11.2/android-8-alone-current-repeat.txt) | 78 | 3 | 26 | 1 | Prepared / 0 |
+
+These runs are separate from the results under load. Two attempts per version on one virtual device cannot establish a phone latency guarantee.
+
+### Validation scope
+
+The [consistency check](verification/0.11.2/reports.txt) matched the signed APK against the three installed copies and checked the recorded results. The [negative tests](verification/0.11.2/negative.txt) rejected all 31 altered records. These scripts validate evidence after the runs. They do not execute the APK.
+
+No physical ARM phone, wired microphone or USB audio interface was available. Round-trip acoustic latency, battery use, device temperature, accessibility with TalkBack and long continuous recording remain unverified. See the [feature inventory](FEATURES.md) for the capabilities and limits of this build.
+
 The results below belong to earlier builds.
 
 ## Archived measurements for 0.11.1

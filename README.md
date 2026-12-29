@@ -13,11 +13,13 @@
 
 ## نسخة المعاينة 0.11.2
 
+شملت [اختبارات هذه الحزمة](docs/ENGINE.md#offline-android-tests-for-0112) التحديث من 0.11.1 دون إنترنت على محاكيات أندرويد 8 و11 و15. احتفظت النسخ الثلاث بالصوت والتعديلات وسجل التراجع. تعذّر تشغيل WebView على أندرويد 8 وتعطّل محرّكه على أندرويد 15، ففُتح المحرّر الأصلي واستعاد التسجيل. سجّلت الاختبارات انقطاعات عند فرض المزج الحي. لم تُسجّل انقطاعات عند تجهيز الصوت من المؤشّر. يحتاج الأداء على الهواتف الفعلية إلى اختبار منفصل.
+
 في الوضع الأفقي يظهر المؤقّت بجانب أزرار التشغيل والتسجيل لتبقى الأزرار في متناول اليد دون تمرير. تتغيّر تسميات قارئ الشاشة بالعربية والإنجليزية مع حالة التسجيل والتجهيز. تتحقق [اختبارات الواجهة](tests/transport.py) من ظهور الأزرار ومواضع اللمس داخل ملفات التطبيق الموقّع.
 
 ![واجهة التسجيل الأفقية بالعربية من ملفات التطبيق](docs/images/landscape-ar.png)
 
-The WebView studio now places the timer beside the controls on short landscape screens. Arabic and English screen reader labels follow recording and preparation. See the [0.11.2 checks and remaining tests](docs/ENGINE.md#evidence). The recordings, audio engine and native Android editor use the same formats and code as 0.11.1.
+The WebView studio now places the timer beside the controls on short landscape screens. Arabic and English screen reader labels follow recording and preparation. See the [0.11.2 checks and limitations](docs/ENGINE.md#evidence). The recordings, audio engine and native Android editor use the same formats and code as 0.11.1.
 
 
 تستعمل المعاينة **0.11.2** حزمة المعاينة السابقة 0.11.1 ومفتاحها التجريبي نفسه. يمكن تثبيتها فوق 0.11.1. إذا كنت تستخدم [R.Hit 0.10.0](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk)، فاتركه مثبّتاً. يعمل **R.Hit Preview** بجانبه بمفتاح وحزمة مختلفين. صدّر أرشيف المشروع من 0.10.0 واستعده في المعاينة لنسخ آخر نسخة من المشروع وتسجيلاتها. يبقى سجلّ التراجع في التطبيق الأصلي.
@@ -165,7 +167,7 @@ adb shell am start -n p.rhit.preview/p.rhit.Studio
 
 Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SUMS**. The default signing key is generated in the local Android home, outside Git. For a private distribution build, provide a single-key keystore through `RHIT_KEYSTORE` and set `RHIT_PASSWORD` securely in the build environment. Never commit key material. The APK in this tree uses the test key. Verify it from the repository root with `sha256sum -c dist/SHA256SUMS` and Android's `apksigner verify --verbose dist/R.Hit.apk`.
 
-The full Android matrix is pending. Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects 17 altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
+Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects 17 altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
 
 After the host suite, run `tests/live-benchmark.sh` in a clone with the 0.11.0 Git history. Use the following commands on a disposable offline emulator selected by `ANDROID_SERIAL`. Start with Preview 0.11.1 installed or no Preview installation. The in-place upgrade test creates a project in 0.11.0, replaces that package with 0.11.1, and checks both saved revisions and the recording. The other two commands run the published APK code in separate Android processes. They compare render time against 0.11.0 and check archive transfer from the original 0.10.0 package.
 

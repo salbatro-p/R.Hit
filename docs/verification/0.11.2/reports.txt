@@ -1,0 +1,74 @@
+Packaged transport checked in 168 configurations
+3 installed APK hashes match
+android-11-upgrade verified
+android-11-compare verified
+android-11-transfer verified
+R.Hit 0.11.2 5010544bab5f7efe8bae1f5917e59b58db7c12b42b55818ee2fdd1faad12a486
+android-11 verified
+android-11-lifecycle verified
+android-11-switch verified
+android-8-reopen verified
+Checking the saved recording after WebView loss on Android 8
+android-11-reopen verified
+android-11-loss verified
+android-15-reopen verified
+Checking the saved recording after WebView loss on Android 15
+android-8-native verified
+android-8-recovery verified
+android-15-native verified
+android-15-recovery verified
+android-15-runtime16 verified
+android-8-live verified
+Unedited demo native=true blocks=938 late=93 totalRenderNs=4588448530 worstNs=53736740 queue=5193 underruns=3 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=49 totalRenderNs=3195010550 worstNs=41170920 queue=3462 underruns=2 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-11-live verified
+Unedited demo native=true blocks=938 late=115 totalRenderNs=5139957060 worstNs=51391460 queue=2132 underruns=1 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=56 totalRenderNs=3655173470 worstNs=41852610 queue=2132 underruns=1 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-15-live verified
+Unedited demo native=true blocks=938 late=258 totalRenderNs=8392573440 worstNs=72136070 queue=12288 underruns=7 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=138 totalRenderNs=5468114200 worstNs=54575320 queue=12288 underruns=9 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-8-alone-previous-first verified
+Unedited demo native=true blocks=938 late=177 totalRenderNs=6870518370 worstNs=52365280 queue=12288 underruns=7 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=19 totalRenderNs=2665449940 worstNs=25700240 queue=7789 underruns=4 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-8-alone-previous-repeat verified
+Unedited demo native=true blocks=938 late=179 totalRenderNs=6923068200 worstNs=85742040 queue=12288 underruns=8 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=40 totalRenderNs=3291831980 worstNs=53742890 queue=12288 underruns=12 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-8-alone-current-first verified
+Unedited demo native=true blocks=938 late=102 totalRenderNs=5042011650 worstNs=95430610 queue=11683 underruns=5 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=8 totalRenderNs=2132495740 worstNs=48269170 queue=3462 underruns=2 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+android-8-alone-current-repeat verified
+Unedited demo native=true blocks=938 late=78 totalRenderNs=4773587210 worstNs=166965190 queue=5193 underruns=3 swaps=0 position=480000
+Playback with live edit native=true blocks=891 late=26 totalRenderNs=2707359370 worstNs=64530470 queue=2308 underruns=1 swaps=1 position=480000
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+Live demo, 480000 frames, 37 reported underruns
+Prepared demo, 480000 frames, 0 reported underruns
+android-8-interruption verified
+android-8-packets verified
+android-11-interruption verified
+android-11-packets verified
+android-15-interruption verified
+android-15-packets verified
+android-8-overdub verified
+Backing frames=48000 playhead=48000 input=75776 static=true underruns=0 active range 221.3 ms, warning=true
+Backing frames=612000 playhead=124416 input=149504 static=false underruns=0 active range 493.3 ms, warning=true
+  Final output and input counts differ by -522.7 ms. These are separate counters, not hardware latency.
+android-11-overdub verified
+Backing frames=48000 playhead=48000 input=73216 static=true underruns=0 active range 230.7 ms, warning=true
+Backing frames=612000 playhead=372871 input=157184 static=false underruns=0 active range 4260.3 ms, warning=true
+  Final output and input counts differ by +4493.5 ms. These are separate counters, not hardware latency.
+android-15-overdub verified
+Backing frames=48000 playhead=48000 input=80896 static=true underruns=0 active range 260.0 ms, warning=false
+Backing frames=612000 playhead=196928 input=150016 static=false underruns=0 active range 1044.0 ms, warning=true
+  Final output and input counts differ by +977.3 ms. These are separate counters, not hardware latency.
+android-11-jack verified
+Desktop input frames=131584 probe blocks offered=131 complete markers=936 unexpected samples=0 Android drops=0 companion overflow blocks=0
+android-11-pipewire verified
+Desktop input frames=96256 probe blocks offered=104 complete markers=712 unexpected samples=0 Android drops=0 companion overflow blocks=0
+android-11-pipewire-repeat verified
+Desktop input frames=97280 probe blocks offered=93 complete markers=664 unexpected samples=0 Android drops=0 companion overflow blocks=0
