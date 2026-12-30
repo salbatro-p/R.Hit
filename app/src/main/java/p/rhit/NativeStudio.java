@@ -403,7 +403,7 @@ final class NativeStudio {
                         tr("Off","إيقاف"),tr("Dry · wired only","أصلي · سماعات سلكية"),tr("Live mono tune · wired only","ضبط نغمة مباشر · سماعات سلكية")},m->monitor=m);
                     break;
                 case 1:app.openRecorder(false);break;
-                case 2:app.unlink();app.openEditor();break;
+                case 2:app.openEditor();break;
                 case 3:ar=!ar;app.getPreferences(0).edit().putBoolean("nativeArabic",ar).apply();draw(true);break;
                 case 5:usbPanel=true;draw(true);break;
                 case 4:
@@ -530,7 +530,10 @@ final class NativeStudio {
         label(clip,tr("Clip position","موضع المقطع"),18,INK,0);
         strips.add(add(clip,new TrackView(app,p,t,BLUE,x->{if(!locked()){position=x;update();}}),dp(92),8));
         label(clip,fmt("%.3f – %.3f s     ·     +%.3f s",t.getDouble("trim"),t.getDouble("end"),t.getDouble("at")),14,GRAY,8);
-        if(t.optBoolean("checkTiming"))label(clip,tr("Timing varied during capture. Check this take against the backing.",
+        if(t.optBoolean("checkTiming"))label(clip,t.optInt("timingChecks",3)<3?
+            tr("Too few timing readings. Check this take against the backing.",
+               "قياسات التوقيت غير كافية. راجع موضع المقطع مع المرافقة."):
+            tr("Timing varied during capture. Check this take against the backing.",
             "تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة."),14,RED,8);
         if(t.optLong("desktopMissing")>0){
             double gap=t.optLong("desktopFirstGap")/48000.;

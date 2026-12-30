@@ -1,0 +1,26 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Installed application matches dist/R.Hit.apk
+Visible controls selected Desktop from the microphone default
+Home closed the idle connection. No outgoing audio observed
+Traceback (most recent call last):
+  File "tests/usb_lifecycle.py", line 128, in <module>
+    main()
+  File "tests/usb_lifecycle.py", line 120, in main
+    exercise(server)
+  File "tests/usb_lifecycle.py", line 91, in exercise
+    tap('Use microphone', 'استعمل الميكروفون')
+  File "tests/usb_lifecycle.py", line 43, in tap
+    node = find(*labels)
+           ^^^^^^^^^^^^^
+  File "tests/usb_lifecycle.py", line 39, in find
+    raise RuntimeError(f'Could not find enabled Android button {labels[0]} (visible packages: {visible})')
+RuntimeError: Could not find enabled Android button Use microphone (visible packages: android)

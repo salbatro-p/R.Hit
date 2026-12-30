@@ -1,0 +1,28 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Ready: RHit, 48000 Hz. Connect from the R.Hit menu.
+Separate receive and return clients connected
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+Installed application matches dist/R.Hit.apk
+Desktop input frames=106496 probe blocks offered=95 complete markers=624 unexpected samples=0 Android drops=0
+USB blocks=208 peak=31 missing=0 output drops=0
+Stored left-channel probe, frame count, 250 ms position, undo and redo verified
+RHIT DESKTOP INPUT PASS
+
+Test relay discarded blocks: 0
+Disconnected. Overflow blocks: 0
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

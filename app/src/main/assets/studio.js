@@ -271,7 +271,9 @@ const range=(key,name,value,min=0,max=1,step=.01)=>`<label class="range"><span>$
 function clip(t){
  return `<div class="card clip">${preview({...t,at:0,end:t.frames/48000,trim:0}).replace('0 0 160 38','0 0 '+(160*t.frames/48000/duration())+' 38')}
  ${t.desktopMissing>0?'<p class="usbGap">'+T('USB input gap at ','فجوة في إدخال USB عند ')+(Number(t.desktopFirstGap)/48000).toFixed(3)+' s · '+T('Total silence inserted ','إجمالي الصمت المُضاف ')+(Number(t.desktopMissing)*512/48).toFixed(1)+' ms</p>':''}
- ${t.checkTiming?'<p>'+T('Timing varied during capture. Check this take against the backing.','تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة.')+'</p>':''}
+ ${t.checkTiming?'<p>'+(t.timingChecks<3?
+ T('Too few timing readings. Check this take against the backing.','قياسات التوقيت غير كافية. راجع موضع المقطع مع المرافقة.'):
+ T('Timing varied during capture. Check this take against the backing.','تغيّر التوقيت أثناء التسجيل. راجع موضع المقطع مع المرافقة.'))+'</p>':''}
  ${t.samplePeak==null?'':'<small>'+T('Source peak','ذروة المصدر')+' · '+dbfs(t.samplePeak)+(t.fullScale>0?' · '+Number(t.fullScale)+T(' full-scale samples',' عينة عند الحد الأقصى'):'')+'</small>'}
  ${range('at',T('Place at · s','البداية · ث'),t.at,0,duration(),.01)}
  ${range('trim',T('Trim start · s','قص البداية · ث'),t.trim,0,t.frames/48000,.001)}

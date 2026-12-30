@@ -13,8 +13,16 @@ final class PlaybackBudget {
         if(backing)return Engine.BLOCK;
         if(desktop)return 2*Engine.BLOCK;
         long sustained=Math.min(firstNs,secondNs);
-        int blocks=sustained>=DEADLINE*3/4?6:sustained>=DEADLINE/2?4:2;
+        int blocks=sustained>=DEADLINE*3/4?6:sustained>=DEADLINE*2/5?4:2;
         return blocks*Engine.BLOCK;
+    }
+
+    // On a constrained output path, let the worker fill more of the existing
+    // AudioTrack capacity before a scheduling stall. The start threshold stays
+    // small. Never change recording or companion latency for this optimization.
+    static int reserve(int primed,int current,int capacity){
+        if(primed<=2*Engine.BLOCK)return current;
+        return Math.min(capacity,Math.max(current,2*primed));
     }
 
     void observe(String id,int blocks,int late,int underruns){
@@ -24,11 +32,12 @@ final class PlaybackBudget {
 
     boolean prepare(String id,int block,long ns){
         // The caller only probes while output is still queued. Ignore the
-        // excess cost of a single stall and reserve 25% for I/O and scheduling.
+        // cost of a single stall. Reserve half a block for I/O and scheduling
+        // if both render calls consumed at least half the deadline.
         if(block==1){first=Math.min(ns,DEADLINE);return false;}
         if(block!=2)return false;
         boolean retry=id.equals(slowId);
         slowId=null;
-        return retry||first+Math.min(ns,DEADLINE)>=DEADLINE*3/2;
+        return retry || Math.min(first,ns)>=DEADLINE/2;
     }
 }

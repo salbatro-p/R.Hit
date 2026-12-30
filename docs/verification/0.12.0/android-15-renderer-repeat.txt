@@ -1,0 +1,7 @@
+12-30 06:38:15.306 I/WebViewFactory( 2719): Loading com.android.webview version 124.0.6367.219 (code 636771907)
+12-30 06:40:26.926 F/DEBUG   ( 2845): pid: 2845, tid: 2862, name: CrRendererMain  >>> com.android.webview:sandboxed_process1:org.chromium.content.app.SandboxedProcessService1:0 <<<
+12-30 06:40:26.940 F/DEBUG   ( 2845): signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr --------
+12-30 06:40:26.942 F/DEBUG   ( 2845):       #00 pc 00000000017971cc  /product/app/webview/webview.apk!libwebviewchromium.so (offset 0x7428000) (BuildId: 68dabd72c6088238cbfc9a5fbfe211f916771df5)
+12-30 06:40:28.622 E/chromium( 2719): [ERROR:aw_browser_terminator.cc(154)] Renderer process (2845) crash detected (code 5).
+12-30 06:40:28.762 W/RHit    ( 2719): Renderer lost. Opening Android editor
+12-30 06:40:30.050 W/RHit    ( 2719): Using Android editor after renderer failure

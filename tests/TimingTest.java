@@ -33,7 +33,13 @@ public final class TimingTest {
         assert PlaybackBudget.primeFrames(false,false,slow,medium)==4*block;
         assert PlaybackBudget.primeFrames(false,false,slow,slow)==6*block;
         System.out.println("Live start: 8 queue decisions passed, backing and desktop unchanged");
+        assert PlaybackBudget.reserve(2*block,2*block,24*block)==2*block;
+        assert PlaybackBudget.reserve(4*block,2*block,24*block)==8*block;
+        assert PlaybackBudget.reserve(6*block,2*block,8*block)==8*block;
+        assert PlaybackBudget.reserve(6*block,18*block,24*block)==18*block;
         PlaybackBudget budget=new PlaybackBudget();
+        assert !budget.prepare("a",1,medium)&&budget.prepare("a",2,medium);
+        assert !budget.prepare("a",1,medium)&&!budget.prepare("a",2,fast);
         assert !budget.prepare("a",1,130_000_000)&&!budget.prepare("a",2,700_000);
         assert !budget.prepare("a",1,9_000_000)&&budget.prepare("a",2,9_000_000);
         assert !budget.prepare("a",1,1_000_000)&&!budget.prepare("a",2,1_000_000);
@@ -66,6 +72,20 @@ public final class TimingTest {
         for(int i=0;i<echo.length;i++)echo[i]+=twin[i];
         require(-1,echo);
         System.out.println("Delay probe: 11 known responses, 9 rejection cases passed");
+        OverdubClock shortTake=new OverdubClock();
+        for(int pairs=0;pairs<3;pairs++){
+            JSONObject sparse=new JSONObject();
+            shortTake.annotate(sparse,0);
+            assert sparse.getInt("timingChecks")==pairs && sparse.getBoolean("checkTiming");
+            shortTake.observe(2048*(pairs+1),2048*(pairs+1)-1024,48000);
+        }
+        assert !shortTake.warning()&&shortTake.count==3;
+        assert OverdubClock.FIRST==2048 && OverdubClock.next(2048)==4096 && OverdubClock.next(49152)==57344;
+        // A late first callback can leave no active playhead sample at all.
+        OverdubClock lateStart=new OverdubClock();
+        lateStart.observe(8192,48000,48000);
+        assert lateStart.count==0 && lateStart.warning();
+        System.out.println("Overdub checks: early sampling, missing playhead and fewer than three pairs warn before mixing");
         OverdubClock clock=new OverdubClock();
         clock.observe(8192,0,96000);
         for(int i=1;i<=3;i++)clock.observe(8192*i,8192*i-2310,96000);

@@ -390,9 +390,11 @@ public class Smoke extends Instrumentation {
             if(doc.getJSONArray("tracks").length()!=2)throw new IOException("Missing dry track");
             JSONObject take=doc.getJSONArray("tracks").getJSONObject(1);
             OverdubClock clock=studio.backingClock;
-            if(clock==null||clock.count<1||(bars>1&&clock.count<3)||take.getInt("timingChecks")!=clock.count||
+            if(clock==null||clock.count<3||take.getInt("timingChecks")!=clock.count||
                 take.getLong("timingRange")!=clock.spread()||take.getBoolean("checkTiming")!=(clock.warning()||studio.underruns>0))
-                throw new IOException("Active timing observations");
+                throw new IOException("Active timing observations for "+bars+" bars, observed="
+                    +(clock==null?"none":clock.count+"/"+clock.spread()+"/"+(clock.warning()||studio.underruns>0))
+                    +", saved="+take.opt("timingChecks")+"/"+take.opt("timingRange")+"/"+take.opt("checkTiming"));
             progress("Active pairs="+clock.count+" lastOutput="+clock.output+" lastInput="+clock.input+
                 " rangeFrames="+clock.spread()+" warning="+take.getBoolean("checkTiming"));
             if(take.getDouble("at")!=(bars==1?0:.25)||take.getDouble("trim")!=(bars==1?.017:.03))
@@ -624,7 +626,17 @@ public class Smoke extends Instrumentation {
         if(original.length<76800||original.length!=clip.getLong("frames")*2||studio.library.head(id)!=2)
             throw new IOException("Invalid initial take");
         progress("Before opening WebView, saved "+original.length/2+" frames in revision 2");
+        NativeStudio before=studio.nativeStudio;
+        int starts=studio.webStarts;
         mainThread(studio::openEditor);
+        if(studio.editorBlock!=EditorPolicy.Reason.NONE){
+            if(studio.nativeStudio!=before||studio.web!=null||studio.webStarts!=starts)
+                throw new IOException("Blocked handoff changed the active editor");
+            mainThread(studio::openEditor);
+            if(studio.nativeStudio!=before||studio.web!=null||studio.webStarts!=starts)
+                throw new IOException("Repeated handoff started the incompatible renderer");
+            progress("Blocked two handoffs before WebView construction: "+studio.editorBlock+", same editor and take");
+        }
         JSONObject reopened;
         boolean ready=false;
         try{awaitStudio();ready=true;}
@@ -645,7 +657,8 @@ public class Smoke extends Instrumentation {
             if(studio.library.head(id)!=1||studio.nativeStudio.p.getJSONArray("tracks").length()!=0)
                 throw new IOException("Undo lost");
             press("redo");
-            progress("Recording reopened in native editor after WebView failure");
+            progress(studio.editorBlock==EditorPolicy.Reason.NONE?"Recording reopened in native editor after WebView failure":
+                    "Recording stayed open in the native editor without launching WebView");
         }
         if(testLoss){
             if(android.os.Build.VERSION.SDK_INT<29)throw new IOException("Requires Android 10");

@@ -186,9 +186,40 @@ public final class Studio extends Activity {
         quick=new QuickRecorder(this,failure);
     }
 
+    private String currentProvider="";
+    EditorPolicy.Reason editorBlock=EditorPolicy.Reason.NONE;
+    int webStarts;
+
     void openEditor(){
+        // Query the installed package without constructing a WebView or dropping
+        // the current editor, cursor or USB connection on a rejected handoff.
+        android.content.pm.PackageInfo provider=null;
+        try{provider=WebView.getCurrentWebViewPackage();}
+        catch(RuntimeException | LinkageError failure){
+            android.util.Log.w("RHit","Provider lookup failed",failure);
+        }
+        String name=provider==null?null:provider.packageName;
+        String version=provider==null?null:provider.versionName;
+        long installed=provider==null?0:provider.lastUpdateTime;
+        SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        editorBlock=EditorPolicy.check(Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS[0],
+                name,version,installed,prefs.getString("failedProvider",""));
+        if(editorBlock!=EditorPolicy.Reason.NONE){
+            android.util.Log.w("RHit","Keeping Android editor before WebView startup: "+editorBlock);
+            if(nativeStudio==null)openNative(true);
+            else {
+                prefs.edit().putBoolean("rendererFailed",true).apply();
+                String msg=nativeStudio.ar?"تعذّر تشغيل WebView. حدّثه ثم أعد المحاولة. مشروعك مفتوح هنا.":
+                        "WebView is unavailable. Update it to retry. Your project is still open here.";
+                android.widget.Toast.makeText(this,msg,android.widget.Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        currentProvider=EditorPolicy.key(name,version,installed);
+        unlink();
         nativeStudio=null;quick=null;
         try{
+            webStarts++;
             web=new WebView(this);
             web.setBackgroundColor(Color.rgb(244,245,250));
             web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -210,6 +241,7 @@ public final class Studio extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
                 if(view==web && !isDestroyed()){
+                    if(detail.didCrash())getPreferences(MODE_PRIVATE).edit().putString("failedProvider",currentProvider).apply();
                     android.util.Log.w("RHit","Renderer lost. Opening Android editor");
                     openNative(true);
                 }
@@ -219,7 +251,7 @@ public final class Studio extends Activity {
                 if(view==web && url.equals(HOME+"index.html")) {
                     view.evaluateJavascript("!!document.querySelector('.hero')",ready->{
                         if(view==web && "true".equals(ready))
-                            getPreferences(MODE_PRIVATE).edit().remove("rendererFailed").remove("useNative").apply();
+                            getPreferences(MODE_PRIVATE).edit().remove("rendererFailed").remove("failedProvider").remove("useNative").apply();
                     });
                 }
             }
@@ -512,7 +544,7 @@ public final class Studio extends Activity {
                     preparingBacking=false;
                     send("recording",null);
                     int untilCheck=SR;
-                    long nextSample=8192;
+                    long nextSample=OverdubClock.FIRST;
                     while(recording || source!=null) {
                         if(source!=null&&!recording)source.input.stop();
                         int n=source!=null?source.input.read(samples):mic.read(samples,0,samples.length);
@@ -528,7 +560,7 @@ public final class Studio extends Activity {
                         position+=n;
                         if(guide!=null&&capture.frames>=nextSample){
                             guide.observe(clock,capture.frames);
-                            nextSample+=8192;
+                            nextSample=OverdubClock.next(nextSample);
                         }
                         if(monitor!=null&&recording)monitor.write(samples,n);
                         meter(samples,n,1);
@@ -770,8 +802,9 @@ public final class Studio extends Activity {
                     // This is still live playback. Only queue extra frames when
                     // sustained rendering cost leaves little time for Android.
                     primeTarget=PlaybackBudget.primeFrames(backing,link!=null,liveMixNs-elapsed,elapsed);
-                    if(primeTarget>bufferFrames){
-                        output.setBufferSizeInFrames(Math.min(primeTarget,output.getBufferCapacityInFrames()));
+                    int reserve=PlaybackBudget.reserve(primeTarget,bufferFrames,output.getBufferCapacityInFrames());
+                    if(reserve>bufferFrames){
+                        output.setBufferSizeInFrames(reserve);
                         bufferFrames=output.getBufferSizeInFrames();
                     }
                 }
@@ -801,7 +834,9 @@ public final class Studio extends Activity {
                         output.play();primed=true;
                     }
                 }
-                int missed=output.getUnderrunCount();
+                // Avoid a binder/JNI query for every 10.67 ms block. Final
+                // diagnostics always sample the counter again after draining.
+                int missed=(liveBlocks&3)==0?output.getUnderrunCount():underruns;
                 if(missed>underruns) {
                     underruns=missed;
                     int capacity=output.getBufferCapacityInFrames();

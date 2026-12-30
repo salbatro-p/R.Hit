@@ -201,6 +201,10 @@ with ZipFile(root / 'dist/R.Hit.apk') as apk:
             click('lane:1')
             message = 'تغيّر التوقيت' if locale=='ar' else 'Timing varied'
             assert message in page.locator('.clip').inner_text()
+            page.evaluate('track().timingChecks=0; draw()')
+            sparse = 'قياسات التوقيت غير كافية' if locale=='ar' else 'Too few timing readings'
+            assert sparse in page.locator('.clip').inner_text() and message not in page.locator('.clip').inner_text()
+            print(locale, width, 'sparse timing warning passed')
             assert page.locator('[data-key=trim]').is_visible()
             assert page.locator('[data-a=cutClip]').is_visible()
             click('tab:0')
