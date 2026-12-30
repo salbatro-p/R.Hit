@@ -47,9 +47,13 @@ public final class TransportDevice extends Smoke {
         check("p.tracks.length===4 && !state && !busy && !modal && scrollY===0");
         Bitmap b=getUiAutomation().takeScreenshot();
         if(b==null||b.getWidth()<=b.getHeight())throw new IOException("Missing landscape screenshot");
+        progress("Captured "+lang+" "+b.getWidth()+"x"+b.getHeight()+" viewport "+execute("[innerWidth,innerHeight]"));
+        save(lang,b);
+    }
+
+    private void save(String lang,Bitmap b) throws IOException {
         ByteArrayOutputStream png=new ByteArrayOutputStream();
         if(!b.compress(Bitmap.CompressFormat.PNG,100,png))throw new IOException("Cannot encode screen");
-        progress("Captured "+lang+" "+b.getWidth()+"x"+b.getHeight()+" viewport "+execute("[innerWidth,innerHeight]"));
         b.recycle();
         String encoded=Base64.encodeToString(png.toByteArray(),Base64.NO_WRAP);
         for(int i=0;i<encoded.length();i+=16384)
@@ -96,11 +100,86 @@ public final class TransportDevice extends Smoke {
         progress("WebView right-only fixture: hidden chart skipped, 50% peak, 92% band and correct bar heights");
     }
 
+    private boolean nativeMeter;
+
+    @Override public void onCreate(Bundle params){
+        nativeMeter="yes".equals(params.getString("nativeMeter"));
+        super.onCreate(params);
+    }
+
+    /** Capture the Android compositor while AudioTrack is advancing through the bundled demo. */
+    private void nativePlayback() throws Exception {
+        org.json.JSONObject song;
+        try(java.io.BufferedReader input=new java.io.BufferedReader(new java.io.InputStreamReader(
+                studio.getAssets().open("demo-ar.json"),"UTF-8"))){
+            song=new org.json.JSONObject(input.readLine());
+        }
+        String id=java.util.UUID.randomUUID().toString();
+        studio.library.save(song.put("id",id).toString());
+        mainThread(()->{
+            studio.openNative(false);
+            if(!studio.nativeStudio.p.getString("id").equals(id))throw new IOException("Demo load failed");
+            studio.nativeStudio.ar=true;
+        });
+        press("tab3");
+        android.app.UiAutomation screen=getUiAutomation();
+        int[] rect=new int[4];
+        long end=SystemClock.elapsedRealtime()+180000;
+        do{
+            SystemClock.sleep(200);
+            mainThread(()->{
+                SpectrumView chart=studio.nativeStudio.analyzer;
+                if(chart==null||!chart.hasWindowFocus()||chart.getWidth()==0)return;
+                android.graphics.Rect region=new android.graphics.Rect(0,0,chart.getWidth(),chart.getHeight());
+                chart.requestRectangleOnScreen(region,true);
+                if(!chart.getGlobalVisibleRect(region)||region.height()!=chart.getHeight())return;
+                chart.getLocationOnScreen(rect);
+                rect[2]=chart.getWidth();
+                rect[3]=chart.getHeight();
+            });
+        }while(rect[2]==0&&SystemClock.elapsedRealtime()<end);
+        if(rect[2]==0)throw new IOException("Native chart obscured");
+        press("review");
+        boolean captured=false;
+        while(SystemClock.elapsedRealtime()<end){
+            SystemClock.sleep(300);
+            long before=studio.position;
+            if(!studio.playing)break;
+            if(before<12000||!studio.lastPrepared)continue;
+            Bitmap shot=screen.takeScreenshot();
+            if(shot==null)continue;
+            if(studio.position==before)SystemClock.sleep(90);
+            if(!studio.playing||studio.position<=before){shot.recycle();continue;}
+            float margin=9*studio.getResources().getDisplayMetrics().density;
+            int count=0;
+            for(int i=0;i<24;i++){
+                int x=(int)(rect[0]+margin+(rect[2]-2*margin)*(i+.5)/24);
+                int y=(int)(rect[1]+rect[3]*.7);
+                int pixel=shot.getPixel(x,y);
+                if(android.graphics.Color.green(pixel)>110&&android.graphics.Color.blue(pixel)>185
+                        &&android.graphics.Color.red(pixel)<180)count++;
+            }
+            if(count>=3){
+                progress("Android master screenshot during prepared playback, frames="+before+".."+studio.position
+                    +", bars above threshold="+count+", size="+shot.getWidth()+"x"+shot.getHeight());
+                save("spectrum",shot);captured=true;break;
+            }
+            shot.recycle();
+        }
+        settled();
+        if(!captured||studio.position!=480000)throw new IOException("Incomplete prepared spectrum check");
+        progress("Native demo frames="+studio.position+" underruns="+studio.underruns);
+    }
+
     @Override public void onStart(){
         Bundle result=new Bundle();
         try{
             studio=(Studio)startActivitySync(new Intent(getTargetContext(),Studio.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setAction("p.rhit.NATIVE"));
+            if(nativeMeter){
+                nativePlayback();
+                result.putString("stream","RHIT SPECTRUM PASS\n");finish(-1,result);return;
+            }
             mainThread(studio::openEditor);
             awaitStudio();
             String original=execute("document.documentElement.lang");
@@ -122,7 +201,7 @@ public final class TransportDevice extends Smoke {
             if(!original.equals(execute("document.documentElement.lang")))execute("act('lang')");
             result.putString("stream","RHIT TOUCH PASS\n");finish(-1,result);
         }catch(Throwable error){
-            result.putString("stream","RHIT TOUCH FAIL "+android.util.Log.getStackTraceString(error)+"\n");
+            result.putString("stream",(nativeMeter?"RHIT SPECTRUM FAIL ":"RHIT TOUCH FAIL ")+android.util.Log.getStackTraceString(error)+"\n");
             finish(0,result);
         }
     }

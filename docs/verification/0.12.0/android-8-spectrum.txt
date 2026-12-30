@@ -1,0 +1,24 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+8.0.0
+x86
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Installed application matches dist/R.Hit.apk
+test.apk: 1 file pushed, 0 skipped. 350.0 MB/s (41387 bytes in 0.000s)
+Performing Push Install
+Success
+Android master screenshot during prepared playback, frames=65664..85248, bars above threshold=13, size=540x960
+Native demo frames=480000 underruns=0
+RHIT SPECTRUM PASS
+
+Screen capture device-spectrum.png SHA256=d35b7a4ed55b41be769e49b443b3d3a010ab8d55eb249cbafbb95bc1287fea5d
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

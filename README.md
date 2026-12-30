@@ -15,6 +15,8 @@
 
 شغّل المزيج وافتح **تصدير** في أيّ من المحرّرين. يعرض الرسم 24 نطاقاً من الترددات. يمثّل ارتفاع كل عمود القناة الأعلى في ذلك النطاق. يبقى الصوت المنقول بالكامل إلى اليمين ظاهراً، ويعود الرسم إلى الصفر عند الإيقاف. يعمل التحليل على الهاتف بلا إنترنت.
 
+[لقطة من المحرّر أثناء التشغيل · Android playback screenshot](docs/images/device-spectrum.png) · [سجلّ الاختبار دون إنترنت · Offline run](docs/verification/0.12.0/android-8-spectrum.txt)
+
 **Stereo metering in Preview 0.12.0** fixes an output meter that could miss audio panned fully right. Play the project and open **Export** in either editor. Each of the 24 bars follows the louder channel in its frequency range. For integrated loudness and estimated true peak, choose **Measure loudness**. [How the meter works](docs/ENGINE.md#stereo-meters) · [Verification and limits](docs/ENGINE.md#evidence).
 
 **ملاحظة لأندرويد 15** تعطّل WebView على المحاكي أثناء فتح المشروع. استعاد محرّر أندرويد التسجيل كاملاً مع الكلمات وسجلّ التراجع. إذا واجهت المشكلة فتابع العمل في محرّر أندرويد. [نتائج الاختبار](docs/ENGINE.md#android-15-webview-and-recovery).
@@ -180,6 +182,8 @@ RHIT_BASELINE_APK=build/original-0.10.0.apk tests/mixer-compare.sh --transfer
 ```
 
 The published test-signed packages require matching instrumentation signatures for the in-place test. A locally generated key cannot update an installed build signed with a different key. The archive comparison bypasses the system file picker and checks both the shared recording and the full exported WAV byte for byte.
+
+On a disposable offline emulator with the matching test-signed APK installed, run `tests/transport-device.sh --native-meter`. It opens the bundled Arabic project as a new copy, starts prepared playback in the Android editor and captures the spectrum while the playback position advances. A successful run writes `build/device-spectrum.png` and prints its SHA-256. No WebView is required.
 
 On a disposable offline Android 11 emulator with a working WebView, set `ANDROID_SERIAL` and install your locally test-signed `dist/R.Hit.apk` with its matching test key available. Run `tests/transport-device.sh` to exercise the installed landscape controls. It grants microphone access, creates a demo project and a recording, and writes [English](docs/images/device-en.png) and [Arabic](docs/images/device-ar.png) screenshots to `build/device-{en,ar}.png`. The script checks that the installed app matches the local APK before running. Use `--compile-only` to check the instrumentation package without touching a device.
 

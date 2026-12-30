@@ -40,21 +40,30 @@ adb pull -q "$path" "$temp/installed.apk"
 cmp dist/R.Hit.apk "$temp/installed.apk"
 echo 'Installed application matches dist/R.Hit.apk'
 adb install --no-incremental --no-streaming -r "$temp/test.apk"
-adb shell pm grant p.rhit.preview android.permission.RECORD_AUDIO
-adb shell am instrument -w -e offline yes p.rhit.preview.touch/p.rhit.TransportDevice > "$temp/result"
+native=no
+target=TOUCH
+if [[ "${1:-}" == --native-meter ]];then
+    native=yes
+    target=SPECTRUM
+else
+    adb shell pm grant p.rhit.preview android.permission.RECORD_AUDIO
+fi
+adb shell am instrument -w -e offline yes -e nativeMeter "$native" p.rhit.preview.touch/p.rhit.TransportDevice > "$temp/result"
 grep -v '^RHIT_PNG ' "$temp/result" | cut -c1-256
-verify_offline
-python3 - "$temp/result" <<'PY'
+python3 - "$temp/result" "$target" <<'PY'
 from pathlib import Path
-import base64, re, sys
+import base64, hashlib, re, sys
 log=Path(sys.argv[1]).read_text()
-for lang in ('en','ar'):
+for lang in (('spectrum',) if sys.argv[2]=='SPECTRUM' else ('en','ar')):
     chunks=re.findall(r'^RHIT_PNG '+lang+r' ([A-Za-z0-9+/=]+)$',log,flags=re.MULTILINE)
     if chunks:
         png=base64.b64decode(''.join(chunks),validate=True)
         assert png.startswith(b'\x89PNG\r\n\x1a\n') and png.endswith(b'IEND\xaeB`\x82')
-        Path(f'build/device-{lang}.png').write_bytes(png)
-    elif 'RHIT TOUCH PASS' in log:
+        path=Path(f'build/device-{lang}.png')
+        path.write_bytes(png)
+        print(f'Screen capture {path.name} SHA256={hashlib.sha256(png).hexdigest()}')
+    elif f'RHIT {sys.argv[2]} PASS' in log:
         raise SystemExit('Missing screen capture '+lang)
 PY
-grep -qx 'RHIT TOUCH PASS' "$temp/result"
+verify_offline
+grep -qx "RHIT $target PASS" "$temp/result"
