@@ -1,0 +1,3 @@
+12-30 10:23:04.161 W/RHit    ( 3002): Using Android editor after renderer failure
+12-30 10:23:11.557 W/RHit    ( 3002): Keeping Android editor before WebView startup: MISSING
+12-30 10:23:11.690 W/RHit    ( 3002): Keeping Android editor before WebView startup: MISSING

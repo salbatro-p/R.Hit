@@ -1,0 +1,24 @@
+dist/R.Hit.apk: OK
+3d6a4ef5a9c549dd622e686f637801376064f4eef9bd61139c0b778c886c7669  dist/R.Hit.apk
+8.0.0
+x86
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Reused installation. Application bytes, test DEX and test manifest match.
+Before opening WebView, saved 46592 frames in revision 2
+Blocked two handoffs before WebView construction: MISSING, same editor and take
+Recording stayed open in the native editor without launching WebView
+Project identity, Arabic lyrics, byte-identical PCM, undo and redo verified
+RHIT REOPEN PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

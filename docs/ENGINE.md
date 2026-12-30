@@ -85,6 +85,10 @@ The [timing tests](../tests/TimingTest.java) check zero, one and two usable play
 
 The [host verification](verification/0.12.1/host.txt) compared all 55 entries with an independent build, checked 168 combinations of screen size, language and transport state, and exercised synthetic microphone input up to five minutes. [Sanitizer runs](verification/0.12.1/live-memory.txt) compared 1,771,228 native frames and 100,834 Java fallback frames with zero differing samples. Further checks covered [pitch correction](verification/0.12.1/poly.txt), [delay estimation](verification/0.12.1/probe.txt), [stereo displays](verification/0.12.1/stereo-compare.txt), a [Linux mixer comparison](verification/0.12.1/benchmark.txt) and [JACK and PipeWire loopback](verification/0.12.1/bridge.txt). These are host tests. They cannot establish Android microphone latency, playback stability or sustained thermal performance.
 
+### Offline device checks in 0.12.1
+
+The [Android 8 upgrade](verification/0.12.1/android-8-upgrade.txt) compared both installed APKs, retained all 48,000 audio frames and verified the Arabic project, trim, gain and undo history. With no provider installed, [two successive requests](verification/0.12.1/android-8-renderer.txt) to switch editors stayed in the same Android editor. The [take verification](verification/0.12.1/android-8-reopen.txt) checked the WebView construction count, editor identity, 46,592 byte-identical frames, lyrics, undo and redo. Both runs confirmed airplane mode, disabled Wi-Fi and mobile data and no default network before and after the test.
+
 ## Archived measurements for 0.12.0
 
 ### 0.12.0 stereo monitoring
