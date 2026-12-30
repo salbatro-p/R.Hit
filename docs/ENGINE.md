@@ -95,6 +95,28 @@ Android 8 reported [three live output underruns](verification/0.12.0/android-8-l
 
 On Android 15 the [offline upgrade](verification/0.12.0/android-15-upgrade.txt) passed. An [initial native run](verification/0.12.0/android-15-native-incomplete.txt) reached Quick recorder after the spectrum and export checks. The cloud session ended before the final result and offline check, so this trace is incomplete. A [second interrupted run](verification/0.12.0/android-15-native-second-incomplete.txt) verified the displayed right-channel signal with a 39,936-frame recording saved earlier in the test. It also lacks the final result. A separate [16 KiB runtime test](verification/0.12.0/android-15-runtime16.txt) ran the APK code and libraries under ART, compared 96 audio blocks against the reference with zero PCM error and ran local pitch inference. It did not install or launch the interface.
 
+### Android installations and editor checks
+
+The [three installed copies](verification/0.12.0/installed.txt) matched the distribution byte for byte. The [Android 11 upgrade](verification/0.12.0/android-11-upgrade.txt) also preserved the 48,000 recorded frames and undo history. R.Hit 0.10.0 and Preview remained [installed side by side](verification/0.12.0/alongside.txt). The [editable archive transfer](verification/0.12.0/android-11-transfer.txt) produced a fresh project with the same Arabic lyrics and clip timing. All 48,000 input frames and 480,000 stereo mix frames matched.
+
+* **Android 11.** The [WebView editor](verification/0.12.0/android-11.txt) captured 536,576 frames and passed the Arabic and English rotation, local pitch analysis, spectral cleanup, project restoration and seven export checks. The [native editor](verification/0.12.0/android-11-native.txt) saved 42,496 frames. [Switching editors](verification/0.12.0/android-11-switch.txt) preserved edits in both directions. A [reopened recording](verification/0.12.0/android-11-reopen.txt) retained 47,616 frames. [Deliberate renderer termination](verification/0.12.0/android-11-loss.txt) recovered the mute edit and all 43,520 original audio frames.
+* **Android 11 touch input.** The [test](verification/0.12.0/android-11-touch.txt) confirmed the 50% peak and 92% band for a right-only signal, then tapped Play, Reset, Record and Stop. The demo finished 480,000 frames with zero reported underruns. The new recording held 347,648 frames. The [Arabic](images/device-ar.png) and [English](images/device-en.png) landscape screenshots came from Android's display. The test log contains their PNG hashes.
+* **Android 15.** The [completed native run](verification/0.12.0/android-15-native.txt) saved 70,144 frames and exercised all seven exports. The [native relaunch](verification/0.12.0/android-15-recovery.txt) saved 41,984 more frames in a separate test. Both passed the prepared spectrum, plugin, denoise, Quick recorder and postflight connectivity checks. The two interrupted runs above do not count toward those results.
+* **Interrupted sessions.** After force-stop, [Android 11](verification/0.12.0/android-11-interruption.txt) recovered 255,488 frames and [Android 15](verification/0.12.0/android-15-interruption.txt) recovered 199,680. On [Android 11](verification/0.12.0/android-11-packets.txt) and [Android 15](verification/0.12.0/android-15-packets.txt), disconnecting partway through a packet preserved 81,920 complete samples without switching to the microphone.
+* **Desktop input.** The [JACK test](verification/0.12.0/android-11-jack.txt) and [two](verification/0.12.0/android-11-pipewire.txt) [PipeWire](verification/0.12.0/android-11-pipewire-repeat.txt) tests captured 106,496, 106,496 and 114,688 frames. No unexpected samples, missing packets, Android drops or companion overflow were reported. This used a test relay over adb. The [first resume test](verification/0.12.0/android-11-lifecycle-first.txt) saw only the Android system window when it tried to select the microphone. Home had already closed the idle connection. The test did not establish why the app controls were unavailable on resume.
+
+### Playback and recording limits
+
+Each row shows reported AudioTrack underruns while playing the same demo, without and with a live edit, followed by prepared audio from the cursor. The Android 11 and 15 emulators shared the host. Their clocks and load varied.
+
+| Android | Forced live | Live edit | Prepared from cursor |
+| --- | ---: | ---: | ---: |
+| [8](verification/0.12.0/android-8-live.txt) | 3 | 3 | 0 |
+| [11](verification/0.12.0/android-11-live.txt) | 54 | 33 | 0 |
+| [15](verification/0.12.0/android-15-live.txt) | 6 | 2 | 0 |
+
+The initial [Android 11 overdub](verification/0.12.0/android-11-overdub-first.txt) failed its timing observation check after saving a 74,752-frame take. The trace did not distinguish missing observations from a mismatch in saved metadata. The [Android 15 overdub](verification/0.12.0/android-15-overdub.txt) passed and flagged timing variation in the longer take. Zero reported output underruns do not guarantee microphone alignment.
+
 ### Isolated playback on Android 8
 
 The [isolated comparison](../tests/live-upgrade.sh) played the same packaged ten-second demo twice in each version on one Android 8 emulator. No other emulator was running. The table gives the number of output underruns reported by AudioTrack. The last column started partway through the demo with a click track and automatically prepared the audio.
@@ -114,6 +136,7 @@ On a new read-only boot of the Android 15 x86_64 image, the emulator requested t
 
 * The [independent page](verification/0.12.0/android-15-provider.txt) timed out after 120 seconds. This [control](../tests/provider/Page.java) loads static local HTML without JavaScript, app assets, or the R.Hit bridge. A timeout alone cannot identify a crash.
 * The [app handoff](verification/0.12.0/android-15-reopen.txt) saved 43,520 microphone frames before opening WebView. The [renderer log](verification/0.12.0/android-15-renderer.txt) shows SIGTRAP in Chromium at the same library offset as [0.11.2](verification/0.11.2/android-15-renderer.txt). Changing the requested virtual CPU did not restore WebView. This result leaves the trigger undetermined.
+* A separate boot using the default max CPU profile reproduced [the same crash](verification/0.12.0/android-15-renderer-repeat.txt) at offset `0x17971cc`. The [second handoff](verification/0.12.0/android-15-reopen-repeat.txt) recovered a different recording with 47,104 byte-identical frames.
 * **WebView handoff failed. Native recovery passed.** R.Hit reopened the saved project in the Android editor. The test checked project identity, Arabic lyrics, byte-identical audio, undo and redo. For a device that repeatedly loses its renderer, continue in the Android editor. R.Hit remembers the failure locally.
 
 These runs used emulated CPUs and synthetic microphone input. Physical microphone fidelity, acoustic round-trip latency, USB hardware, TalkBack, battery life and sustained ARM performance remain unverified.

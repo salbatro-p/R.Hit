@@ -1,0 +1,33 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+11
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Installed application matches dist/R.Hit.apk
+test.apk: 1 file pushed, 0 skipped. 153.9 MB/s (41387 bytes in 0.000s)
+Performing Push Install
+Success
+Loaded WebView after 19869 ms from Activity start
+WebView right-only fixture: hidden chart skipped, 50% peak, 92% band and correct bar heights
+Captured en 960x540 viewport [640,336]
+Captured ar 960x540 viewport [640,336]
+Screen tap play at 193,282
+Demo frames=480000 underruns=0
+Screen tap reset at 105,282
+Screen tap record at 295,282
+Screen tap record at 295,282
+Recorded frames=347648
+RHIT TOUCH PASS
+
+Screen capture device-en.png SHA256=e47276152da575166a0a067511fc2dac073630added1fd1ab01893a5ba8b9e8c
+Screen capture device-ar.png SHA256=543049ea21a2c2855cff9233ace017f46f8acddc4f472c6715d38a9346ddc724
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

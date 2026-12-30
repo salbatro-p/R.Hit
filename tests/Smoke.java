@@ -392,7 +392,9 @@ public class Smoke extends Instrumentation {
             OverdubClock clock=studio.backingClock;
             if(clock==null||clock.count<1||(bars>1&&clock.count<3)||take.getInt("timingChecks")!=clock.count||
                 take.getLong("timingRange")!=clock.spread()||take.getBoolean("checkTiming")!=(clock.warning()||studio.underruns>0))
-                throw new IOException("Active timing observations");
+                throw new IOException("Active timing observations for "+bars+" bars, observed="
+                    +(clock==null?"none":clock.count+"/"+clock.spread()+"/"+(clock.warning()||studio.underruns>0))
+                    +", saved="+take.opt("timingChecks")+"/"+take.opt("timingRange")+"/"+take.opt("checkTiming"));
             progress("Active pairs="+clock.count+" lastOutput="+clock.output+" lastInput="+clock.input+
                 " rangeFrames="+clock.spread()+" warning="+take.getBoolean("checkTiming"));
             if(take.getDouble("at")!=(bars==1?0:.25)||take.getDouble("trim")!=(bars==1?.017:.03))

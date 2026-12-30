@@ -36,6 +36,9 @@ def find(*labels):
                     node.get('enabled') == 'true' and (node.get('clickable') == 'true' or label == 'USB · JACK / PipeWire')):
                 return node
     visible = ', '.join(sorted(packages)) or 'no readable hierarchy'
+    # A system dialog and an app layout failure both hide the expected control.
+    focus = adb('shell', 'dumpsys window | grep mCurrentFocus')
+    print(f'Window at failure: {focus}', flush=True)
     raise RuntimeError(f'Could not find enabled Android button {labels[0]} (visible packages: {visible})')
 
 
