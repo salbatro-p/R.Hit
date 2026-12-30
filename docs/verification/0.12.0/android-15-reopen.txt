@@ -1,0 +1,28 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+15
+x86_64
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+dist/R.Hit.apk: 1 file pushed, 0 skipped. 9.0 MB/s (12288403 bytes in 1.302s)
+Performing Push Install
+Success
+test.apk: 1 file pushed, 0 skipped. 257.9 MB/s (45483 bytes in 0.000s)
+Performing Push Install
+Success
+Before opening WebView, saved 43520 frames in revision 2
+Recording reopened in native editor after WebView failure
+Project identity, Arabic lyrics, byte-identical PCM, undo and redo verified
+RHIT REOPEN PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

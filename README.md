@@ -17,6 +17,10 @@
 
 **Stereo metering in Preview 0.12.0** fixes an output meter that could miss audio panned fully right. Play the project and open **Export** in either editor. Each of the 24 bars follows the louder channel in its frequency range. For integrated loudness and estimated true peak, choose **Measure loudness**. [How the meter works](docs/ENGINE.md#stereo-meters) · [Verification and limits](docs/ENGINE.md#evidence).
 
+**ملاحظة لأندرويد 15** تعطّل WebView على المحاكي أثناء فتح المشروع. استعاد محرّر أندرويد التسجيل كاملاً مع الكلمات وسجلّ التراجع. إذا واجهت المشكلة فتابع العمل في محرّر أندرويد. [نتائج الاختبار](docs/ENGINE.md#android-15-webview-and-recovery).
+
+**Android 15** · On the tested emulator, switching to WebView crashed the system renderer. The native editor recovered the full take and the revision history. [Recovery report](docs/ENGINE.md#android-15-webview-and-recovery).
+
 تستعمل المعاينة **0.12.0** حزمة المعاينة السابقة 0.11.2 ومفتاحها التجريبي نفسه. يمكن تثبيتها فوق 0.11.2. إذا كنت تستخدم [R.Hit 0.10.0](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk)، فاتركه مثبّتاً. يعمل **R.Hit Preview** بجانبه بمفتاح وحزمة مختلفين. صدّر أرشيف المشروع من 0.10.0 واستعده في المعاينة لنسخ آخر نسخة من المشروع وتسجيلاتها. يبقى سجلّ التراجع في التطبيق الأصلي.
 
 منذ الإصدار 0.11.1 انخفض وقت توليد أصوات المفاتيح والباس والطبول. إذا استغرق حساب أوّل كتلتين من الصوت وقتاً طويلاً، يجهّز التطبيق ما يصل إلى ست كتل قبل بدء الاستماع المحلي. قد تتأخر بداية الصوت وسماع التعديلات قليلاً. لم يتغيّر توقيت بدء المرافقة أثناء التسجيل. [نتائج الاختبارات وحدودها](docs/ENGINE.md#evidence).

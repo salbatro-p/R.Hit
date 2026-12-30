@@ -93,6 +93,14 @@ Android 8 reported [three live output underruns](verification/0.12.0/android-8-l
 
 On Android 15 the [offline upgrade](verification/0.12.0/android-15-upgrade.txt) passed. An [initial native run](verification/0.12.0/android-15-native-incomplete.txt) reached Quick recorder after the spectrum and export checks. The cloud session ended before the final result and offline check, so this trace is incomplete. A separate [16 KiB runtime test](verification/0.12.0/android-15-runtime16.txt) ran the APK code and libraries under ART, compared 96 audio blocks against the reference with zero PCM error and ran local pitch inference. It did not install or launch the interface.
 
+### Android 15 WebView and recovery
+
+On a new read-only boot of the Android 15 x86_64 image, the emulator requested the Haswell-noTSX CPU profile instead of the earlier max profile. This was software emulation and several requested CPU features were unavailable. Both tests used Android System WebView 124.0.6367.219 in airplane mode, with Wi-Fi and mobile data off and no default route.
+
+* The [independent page](verification/0.12.0/android-15-provider.txt) timed out after 120 seconds. This [control](../tests/provider/Page.java) loads static local HTML without JavaScript, app assets, or the R.Hit bridge. A timeout alone cannot identify a crash.
+* The [app handoff](verification/0.12.0/android-15-reopen.txt) saved 43,520 microphone frames before opening WebView. The [renderer log](verification/0.12.0/android-15-renderer.txt) shows SIGTRAP in Chromium at the same library offset as [0.11.2](verification/0.11.2/android-15-renderer.txt). Changing the requested virtual CPU did not restore WebView. This result leaves the trigger undetermined.
+* **WebView handoff failed. Native recovery passed.** R.Hit reopened the saved project in the Android editor. The test checked project identity, Arabic lyrics, byte-identical audio, undo and redo. For a device that repeatedly loses its renderer, continue in the Android editor. R.Hit remembers the failure locally.
+
 These runs used emulated CPUs and synthetic microphone input. Physical microphone fidelity, acoustic round-trip latency, USB hardware, TalkBack, battery life and sustained ARM performance remain unverified.
 
 ## Archived measurements for 0.11.2
