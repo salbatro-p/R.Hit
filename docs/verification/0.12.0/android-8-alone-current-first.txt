@@ -1,0 +1,27 @@
+dist/R.Hit.apk: OK
+3807a3db86fddf8723e6dfc4c7d41f2525deb8b6887483b847be03245be94eed  dist/R.Hit.apk
+8.0.0
+x86
+4096
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none
+Performing Push Install
+Success
+Performing Push Install
+Success
+96 Android blocks with click and seek, max PCM error=0 referenceNs=1807817620 nativeNs=250719800
+Unedited demo native=true blocks=938 late=49 totalRenderNs=3701774710 worstNs=80639560 queue=2308 underruns=1 swaps=0 position=480000
+Live queue at play=1024 frames
+Playback with live edit native=true blocks=891 late=14 totalRenderNs=2226014180 worstNs=97937850 queue=2308 underruns=1 swaps=1 position=480000
+Live queue at play=1024 frames
+Adaptive cursor with click frames=480000 prepared=true static=true queue=120000 underruns=0
+RHIT LIVE PASS
+
+Airplane / Wi-Fi / mobile data / default route
+1
+0
+0
+Active default network: none

@@ -91,7 +91,20 @@ The [public checkout](verification/0.12.0/public-checkout.txt) passed package ve
 
 Android 8 reported [three live output underruns](verification/0.12.0/android-8-live.txt) both before and during the live edit test. Playback from the cursor used a prepared mix and reported zero underruns. The [longer overdub](verification/0.12.0/android-8-overdub.txt) raised a timing warning even with no reported underruns. This limits what the playback figures tell us about alignment during recording.
 
-On Android 15 the [offline upgrade](verification/0.12.0/android-15-upgrade.txt) passed. An [initial native run](verification/0.12.0/android-15-native-incomplete.txt) reached Quick recorder after the spectrum and export checks. The cloud session ended before the final result and offline check, so this trace is incomplete. A separate [16 KiB runtime test](verification/0.12.0/android-15-runtime16.txt) ran the APK code and libraries under ART, compared 96 audio blocks against the reference with zero PCM error and ran local pitch inference. It did not install or launch the interface.
+On Android 15 the [offline upgrade](verification/0.12.0/android-15-upgrade.txt) passed. An [initial native run](verification/0.12.0/android-15-native-incomplete.txt) reached Quick recorder after the spectrum and export checks. The cloud session ended before the final result and offline check, so this trace is incomplete. A [second interrupted run](verification/0.12.0/android-15-native-second-incomplete.txt) verified the displayed right-channel signal with a 39,936-frame recording saved earlier in the test. It also lacks the final result. A separate [16 KiB runtime test](verification/0.12.0/android-15-runtime16.txt) ran the APK code and libraries under ART, compared 96 audio blocks against the reference with zero PCM error and ran local pitch inference. It did not install or launch the interface.
+
+### Isolated playback on Android 8
+
+The [isolated comparison](../tests/live-upgrade.sh) played the same packaged ten-second demo twice in each version on one Android 8 emulator. No other emulator was running. The table gives the number of output underruns reported by AudioTrack. The last column started partway through the demo with a click track and automatically prepared the audio.
+
+| Version and order | Live | Live with one edit | Prepared from cursor |
+| --- | ---: | ---: | ---: |
+| [0.11.0 first](verification/0.12.0/android-8-alone-previous-first.txt) | 12 | 6 | 0 |
+| [0.11.0 repeat](verification/0.12.0/android-8-alone-previous-repeat.txt) | 6 | 3 | 0 |
+| [0.12.0 first](verification/0.12.0/android-8-alone-current-first.txt) | 1 | 1 | 0 |
+| [0.12.0 repeat](verification/0.12.0/android-8-alone-current-repeat.txt) | 3 | 5 | 0 |
+
+Live playback still missed deadlines in both versions. The new run with five underruns after an edit also shows the variability between trials. The engine changed between these versions, including an optimization shipped in 0.11.1. Two trials cannot isolate the meter's cost or predict a phone's performance.
 
 ### Android 15 WebView and recovery
 
