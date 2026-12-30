@@ -1,5 +1,23 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
+**[تحميل R.Hit Preview ‏0.12.0 · Download APK](https://raw.githubusercontent.com/salbatro-p/R.Hit/5308ac999b22c777e847c9cac9d3ebb6347df985/dist/R.Hit.apk)** · [المصدر · Source](https://github.com/salbatro-p/R.Hit/tree/preview-0.12.0) · [SHA-256](https://github.com/salbatro-p/R.Hit/blob/preview-0.12.0/dist/SHA256SUMS) · [الاختبارات · Test results](https://github.com/salbatro-p/R.Hit/blob/preview-0.12.0/docs/ENGINE.md#evidence) · [حالة الميزات · Feature coverage](https://github.com/salbatro-p/R.Hit/blob/preview-0.12.0/docs/FEATURES.md)
+
+يعمل الاستوديو دون إنترنت ويطلب إذن الميكروفون فقط. شغّل المزيج وافتح **تصدير** لمشاهدة طيف الصوت في 24 نطاقاً في كلا المحرّرين. أصلحنا خللاً كان يُخفي الإشارة الموجّهة بالكامل إلى القناة اليمنى.
+
+احفظ أرشيف ZIP قابلاً للتعديل قبل التثبيت. تستعمل المعاينة مفتاح اختبار وتُثبَّت فوق 0.11.2. إذا كنت تستعمل 0.10.0، فاتركها مثبّتة واستعد الأرشيف في المعاينة. يبقى سجلّ التراجع في التطبيق الأصلي.
+
+على محاكي أندرويد 15، تعطّل WebView عند فتح المشروع واستعاد محرّر أندرويد التسجيل والتعديلات. سُجّلت انقطاعات أثناء المزج الحي على المحاكي. إذا سمعت تقطّعاً، اختر **تجهيز المزيج والاستماع**. لم نختبر الأداء على هاتف فعلي.
+
+**Offline Preview 0.12.0** requests microphone access only. Start playback and open **Export** in either editor to see the 24-band analyzer. The output meter and spectrum now register audio panned fully right.
+
+Save an editable ZIP before updating. This test-signed APK updates 0.11.2 in place. If you use 0.10.0, keep it installed and restore the ZIP in Preview. Undo history stays in the original app.
+
+On the Android 15 emulator, WebView crashed while reopening a project. The native editor recovered the audio and edits. Live mixing had underruns in emulation. Try prepared playback in **Export** if you hear gaps. Physical device performance is unverified.
+
+[لقطة أثناء التشغيل على أندرويد 8 · Android 8 playback screenshot](https://github.com/salbatro-p/R.Hit/blob/preview-0.12.0/docs/images/device-spectrum.png) · [سجلّ الاختبار · Offline playback log](https://github.com/salbatro-p/R.Hit/blob/preview-0.12.0/docs/verification/0.12.0/android-8-spectrum.txt)
+
+## المعاينة السابقة · Previous preview
+
 **[تحميل R.Hit Preview ‏0.11.2 · Download APK](https://raw.githubusercontent.com/salbatro-p/R.Hit/51824d76f586d17623d9e5e98c0f23bed9497545/dist/R.Hit.apk)** · [المصدر · Source](https://github.com/salbatro-p/R.Hit/tree/preview-0.11.2) · [SHA-256](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/dist/SHA256SUMS) · [الاختبارات · Test results](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/ENGINE.md#evidence)
 
 تعمل النسخة دون إنترنت وتطلب إذن الميكروفون فقط. نجح التحديث من 0.11.1 على محاكيات أندرويد 8 و11 و15. تحقّقنا من بقاء التسجيلات والتعديلات وسجل التراجع، ومن التسجيل وتصدير سبع صيغ. تظهر [أزرار الاستوديو في الوضع الأفقي](https://github.com/salbatro-p/R.Hit/blob/preview-0.11.2/docs/images/landscape-ar.png) فوق شريط التنقّل.
