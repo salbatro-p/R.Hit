@@ -1,0 +1,4 @@
+before DisplaySpectrum.java SHA-256 930dc8e2abb3c37b00e85be2d8f8a9259e7e405cb066201c7f51ff00688c4cf7
+Peak bar (%), left only=100, right only=0, opposite polarity=100
+after DisplaySpectrum.java SHA-256 1106ccb95f37257c403c456cd58bf0fe5420c4392d7968e6fc4180d65184ccb5
+Peak bar (%), left only=92, right only=92, opposite polarity=92

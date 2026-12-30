@@ -1,4 +1,4 @@
-# Engineering and verification · 0.12.0 preview
+# Engineering and verification · 0.12.1 preview
 
 ## Data flow
 
@@ -20,6 +20,8 @@ The local capture and mixing path never opens a desktop connection automatically
 ### Editing without WebView
 
 Choose **Android editor** in the WebView menu or **More → WebView editor** on Android. Both load the most recently opened version from the same SQLite library. They share the audio engine, PCM sources and export code. A successful WebView launch clears the recovery preference. If Android reports a renderer loss, the activity stops transport, disconnects the optional bridge, discards the WebView and starts the native editor. If that editor also fails to initialize, Quick recorder is available as a last resort. Unsaved controls and transient playback state are not restored.
+
+Before opening a WebView, R.Hit checks the installed provider. If Android reports no package, the current provider crashed on this installation, or Android 15 x86_64 uses the affected AOSP WebView 124.0.6367.219, the project stays in the Android editor. The check runs before releasing native controls or disconnecting an active USB link. After a renderer crash the device stores the package name, version and installation timestamp locally. Switching providers or installing an update allows a new attempt through **More → WebView editor**. A process that Android terminated without a crash is eligible for manual retry. The version-specific exception does not affect ARM phones. A crash of the installed provider on any architecture still activates the local check.
 
 The [native editor](images/native-android15.png) uses Android views. It supports recording, waveform navigation, clip editing, denoising, rhythm and pitch entry, local pitch analysis, lyrics, mixer controls, automation, bundled effects, level matching and all seven outputs. It locks edits during transport. The interactive staff, live mix override and custom slice ordering still use WebView. The native editor offers preset slice sequences. Both localized demo projects are generated from the same original patterns during the build.
 
@@ -57,7 +59,7 @@ The [detector](../app/src/main/java/p/rhit/DelayProbe.java) computes normalized 
 
 A separate [channel simulation](verification/0.11.1/probe.txt) exercises 184 deterministic cases. Run `tests/probe.sh` with a JDK. In 80 cases the signal had variable gain, alternating polarity, a low-pass filter, Gaussian noise, a secondary reflection and clock variation of up to ±120 ppm. The largest absolute error was nine frames (0.1875 ms). All 80 weak responses and 24 near-equal reflections were rejected. These figures describe synthetic signals.
 
-During prepared overdubs the recorder samples the playhead after every 8,192 input frames. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
+During prepared overdubs the recorder checks the playhead every 2,048 input frames for roughly the first second and every 8,192 frames after that. With fewer than three valid pairs the clip editor asks the user to check the alignment because measurements are insufficient. It ignores the interval before output starts and observations after playback ends. A counter reversal, a spread over 4,800 frames (100 ms) across at least three valid observations or a reported underrun flags the take for review. The output cursor is now sampled before stopping the microphone. The range describes counter variation during capture. It cannot give a calibrated offset. The absence of a warning cannot prove alignment, particularly for a short clip.
 
 For unmonitored capture, the recorder requests at least 500 ms of input buffer capacity and continues to read 512 frames at a time. A wired live monitor uses the shorter buffer. Spectrum analysis runs on demand in the WebView bridge or on a background worker for the native master view. The audio worker publishes at most 512 frames at a time without waiting for the display. Meter peaks, raw PCM writes and the recovery journal remain independent of the spectrum.
 
@@ -70,6 +72,20 @@ In both editors, the Export screen displays 24 frequency bands. The analyzer tak
 The reader copies the latest block before doing the transform. If the reader is busy, the writer skips the display update. The native view allows one outstanding calculation and discards results from a prior transport session. The audio thread never waits for a chart draw.
 
 ## Evidence
+
+### 0.12.1 offline reliability
+
+The [signed test APK](../dist/R.Hit.apk) has SHA-256 `3d6a4ef5a9c549dd622e686f637801376064f4eef9bd61139c0b778c886c7669`. It is 12,288,403 bytes, with version code 17. The [package and ABI checks](verification/0.12.1/package.txt) cover the signing certificate, microphone-only permission, packaged assets, native entry points and all four architectures.
+
+The [editor policy](../app/src/main/java/p/rhit/EditorPolicy.java) prevents an unsafe handoff while keeping the current project open. A [host test](../tests/EditorPolicyTest.java) distinguishes a missing provider, the failing Android 15 combination, unaffected packages and architectures, crash memory and updates. This changes the app's behavior. Android System WebView is a separate installed component.
+
+For adaptive local playback of up to 30 seconds without looping, [the playback budget](../app/src/main/java/p/rhit/PlaybackBudget.java) now prepares the audio when both initial blocks consume at least half a block period. It retains the previous protection against repeated starvation. A single slow render with a fast second block is insufficient. When rendering live, a sustained high cost can reserve additional space inside the existing AudioTrack. Recording and desktop routing keep their startup thresholds. Forced live playback can still miss deadlines on an overloaded device.
+
+The [timing tests](../tests/TimingTest.java) check zero, one and two usable playhead pairs, stable readings, and a first observation after a short backing has already ended. The [signed UI tests](verification/0.12.1/ui.txt) distinguish insufficient timing information from measured variation in both languages. Neither message estimates acoustic latency.
+
+The [host verification](verification/0.12.1/host.txt) compared all 55 entries with an independent build, checked 168 combinations of screen size, language and transport state, and exercised synthetic microphone input up to five minutes. [Sanitizer runs](verification/0.12.1/live-memory.txt) compared 1,771,228 native frames and 100,834 Java fallback frames with zero differing samples. Further checks covered [pitch correction](verification/0.12.1/poly.txt), [delay estimation](verification/0.12.1/probe.txt), [stereo displays](verification/0.12.1/stereo-compare.txt), a [Linux mixer comparison](verification/0.12.1/benchmark.txt) and [JACK and PipeWire loopback](verification/0.12.1/bridge.txt). These are host tests. They cannot establish Android microphone latency, playback stability or sustained thermal performance.
+
+## Archived measurements for 0.12.0
 
 ### 0.12.0 stereo monitoring
 

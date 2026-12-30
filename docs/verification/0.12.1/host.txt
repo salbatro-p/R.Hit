@@ -1,0 +1,157 @@
+dist/R.Hit.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signing certificate SHA-256 e3e3a11a5bb85aa8b4f135bd4f41dc1ac6a274a53a9cb913f47b300cd47fc0fa
+Comparison APK signing certificate matches
+Packaged version and API levels match source. Backup and cleartext disabled.
+arm64-v8a 6 native libraries present, architecture verified
+armeabi-v7a 6 native libraries present, architecture verified
+x86_64 6 native libraries present, architecture verified
+x86 6 native libraries present, architecture verified
+All assets match source. Microphone only. No key or recording files packaged.
+arm64-v8a all JNI and plug-in entry points found, 610 strong imports resolved by symbol name at API 26
+armeabi-v7a all JNI and plug-in entry points found, 584 strong imports resolved by symbol name at API 26
+x86_64 all JNI and plug-in entry points found, 591 strong imports resolved by symbol name at API 26
+x86 all JNI and plug-in entry points found, 588 strong imports resolved by symbol name at API 26
+.cache/DPF-Plugins.tar.gz: OK
+.cache/clap.tar.gz: OK
+.cache/ARA_API.tar.gz: OK
+.cache/ARA_Examples.tar.gz: OK
+.cache/ARA_Library.tar.gz: OK
+Note: app/src/main/java/p/rhit/Studio.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+All 55 APK entries match the rebuild
+.cache/json.jar: OK
+Editor selection passed: missing provider, incompatible build, crash memory, provider changes and working ARM builds
+Desktop jitter: 96 takes, 90974 slots, 4885 forced overflow slots, all samples verified
+Desktop capture: full 256-packet drain, wrap, 7 middle gaps and 1 trailing gap preserved
+Desktop capture: 8388608 concurrent samples match, stop, restart and disconnect passed
+PitchNet passband and anti-alias tests pass
+DSP pan / fades / gate / mono pitch pass
+Demo loudness and 4x peak: {"lufs":-17.428261984360415,"peak":-3.2159033272233866}
+Preview PCM matches export. Rewind and cancellation pass
+Stereo / loop / 4-channel WAV / stems / MIDI pass, peak=22282
+PCM import / trim / offset / mute pass
+Graph routing / denoise pass. Noise RMS 298.7, tone amplitude 8005.9
+Automation pass. Host: 30s audio rendered in 0.359s.
+Prepared backing matches live PCM at frame 18377 with and without click. Loop isolation, partial queue, seek, cancellation and scratch cleanup pass.
+Live start: 8 queue decisions passed, backing and desktop unchanged
+Playback budget: sustained load, isolated stall and project history passed
+Delay probe: 11 known responses, 9 rejection cases passed
+Overdub checks: early sampling, missing playhead and fewer than three pairs warn before mixing
+Concurrent counter range and on-demand spectrum passed
+Stereo peak, silence, right-only, opposite polarity, Nyquist and 432 direct DFT band comparisons passed
+100000 alternating mono/stereo offers, coherent snapshots and source-buffer reuse passed
+Input meter: 13 lengths through 5 min, irregular blocks, rail counts, visible history, all source peaks and partial PCM rejection pass
+All 168175 frames of every multichannel lane match the individual stems, including muted and non-solo lanes
+MIDI readback: Arabic lyrics, pitches, channels, timing, durations and velocities pass
+Restore integrity: 6 incomplete archives rejected before save, failed commit cleaned up, original PCM unchanged
+Project ZIP round-trip: identical mix, shared takes, trim and timing warnings, Arabic lyrics and failure cleanup pass
+Both localized demos match WebView PCM. Native patterns, quantize, split, fit, lyrics and ZIP audio round trip pass.
+5 min, 14,400,000 input frames, 57,600,044 stereo WAV bytes. Loop, archive restore and 300 signal checks passed.
+Invalid and truncated WAV, oversized export and reversed loop rejected
+ 4 tracks · 10 s rendered in 0.210 s · p99 1.39 ms · worst 4.54 ms
+16 tracks · 10 s rendered in 0.177 s · p99 0.56 ms · worst 1.90 ms
+32 tracks · 10 s rendered in 0.207 s · p99 0.53 ms · worst 2.47 ms
+64 tracks · 10 s rendered in 0.341 s · p99 0.87 ms · worst 5.09 ms
+.cache/clap.tar.gz: OK
+.cache/ARA_API.tar.gz: OK
+.cache/ARA_Examples.tar.gz: OK
+.cache/ARA_Library.tar.gz: OK
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+low difference 2730.1342668906864
+force difference 165.39553525900143
+verb difference 782.9211632063203
+chain difference 1079.37155830382
+ARA2 slice render pass
+112.0 Hz input, target 110.00 Hz, strongest 110.00 Hz, amplitude 0.400
+216.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+224.0 Hz input, target 220.00 Hz, strongest 220.00 Hz, amplitude 0.400
+266.0 Hz input, target 261.63 Hz, strongest 261.63 Hz, amplitude 0.400
+436.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+446.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+450.0 Hz input, target 440.00 Hz, strongest 440.00 Hz, amplitude 0.400
+655.0 Hz input, target 659.26 Hz, strongest 659.16 Hz, amplitude 0.399
+873.0 Hz input, target 880.00 Hz, strongest 880.20 Hz, amplitude 0.399
+24 tracks: 10 s in 1.729 s, p99 6.90 ms, worst 20.59 ms, 5/938 over block duration
+24 tracks: 10 s in 1.209 s, p99 4.04 ms, worst 4.99 ms, 0/938 over block duration
+24 tracks: 10 s in 1.333 s, p99 5.07 ms, worst 18.39 ms, 2/938 over block duration
+Live 24 tracks: 480000 frames, max PCM error=0, total 1.271 s, p99 4.51 ms, worst 9.99 ms, late 0/938
+Demo live compare: 480000 frames, differing samples=0, max PCM error=0
+Demo Java pass 1: 198.03 ms for 10 s
+Demo JNI pass 1: 25.02 ms for 10 s
+Demo Java pass 2: 116.37 ms for 10 s
+Demo JNI pass 2: 29.98 ms for 10 s
+Demo Java pass 3: 138.12 ms for 10 s
+Demo JNI pass 3: 20.00 ms for 10 s
+Click and seeks live compare: 400000 frames, differing samples=0, max PCM error=0
+Live 64 tracks: 480000 frames, max PCM error=0, total 0.396 s, p99 4.10 ms, worst 23.99 ms, late 2/938
+Loop boundaries live compare: 520000 frames, differing samples=0, max PCM error=0
+Oscillators, automation and limiter live compare: 320000 frames, differing samples=0, max PCM error=0
+PCM, pitch, gate and plug-ins live compare: 93000 frames, differing samples=0, max PCM error=0
+Solo and fades live compare: 47521 frames, differing samples=0, max PCM error=0
+lufs R.Hit -17.428 FFmpeg -17.4
+peak R.Hit -3.216 FFmpeg -3.2
+en 393 24 spectrum bars, zero baseline, frequency order and scaling passed
+en 393 sparse timing warning passed
+en 393 offline pass
+ar 390 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 390 sparse timing warning passed
+ar 390 offline pass
+ar 320 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 320 sparse timing warning passed
+ar 320 offline pass
+en 852 24 spectrum bars, zero baseline, frequency order and scaling passed
+en 852 sparse timing warning passed
+en 852 offline pass
+ar 800 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 800 sparse timing warning passed
+ar 800 offline pass
+Using packaged assets
+ar 320 660 five controls verified in six display states, loop, click and reset taps passed
+ar 390 844 five controls verified in six display states, loop, click and reset taps passed
+ar 852 393 five controls verified in six display states, loop, click and reset taps passed
+ar 640 360 five controls verified in six display states, loop, click and reset taps passed
+ar 568 320 five controls verified in six display states, loop, click and reset taps passed
+ar 480 320 five controls verified in six display states, loop, click and reset taps passed
+ar 915 412 five controls verified in six display states, loop, click and reset taps passed
+ar 720 300 five controls verified in six display states, loop, click and reset taps passed
+ar 430 350 five controls verified in six display states, loop, click and reset taps passed
+ar 800 1160 five controls verified in six display states, loop, click and reset taps passed
+ar 471 300 five controls verified in six display states, loop, click and reset taps passed
+ar 531 320 five controls verified in six display states, loop, click and reset taps passed
+ar 844 280 five controls verified in six display states, loop, click and reset taps passed
+ar 400 280 five controls verified in six display states, loop, click and reset taps passed
+en 320 660 five controls verified in six display states, loop, click and reset taps passed
+en 390 844 five controls verified in six display states, loop, click and reset taps passed
+en 852 393 five controls verified in six display states, loop, click and reset taps passed
+en 640 360 five controls verified in six display states, loop, click and reset taps passed
+en 568 320 five controls verified in six display states, loop, click and reset taps passed
+en 480 320 five controls verified in six display states, loop, click and reset taps passed
+en 915 412 five controls verified in six display states, loop, click and reset taps passed
+en 720 300 five controls verified in six display states, loop, click and reset taps passed
+en 430 350 five controls verified in six display states, loop, click and reset taps passed
+en 800 1160 five controls verified in six display states, loop, click and reset taps passed
+en 471 300 five controls verified in six display states, loop, click and reset taps passed
+en 531 320 five controls verified in six display states, loop, click and reset taps passed
+en 844 280 five controls verified in six display states, loop, click and reset taps passed
+en 400 280 five controls verified in six display states, loop, click and reset taps passed
+Host validation passed. Android and desktop routing are separate integration tests.

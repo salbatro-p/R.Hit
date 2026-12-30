@@ -1,0 +1,29 @@
+dist/R.Hit.apk: OK
+3d6a4ef5a9c549dd622e686f637801376064f4eef9bd61139c0b778c886c7669  dist/R.Hit.apk
+old source SHA-256 d06d98444febdb671c168dad60ce852bb3a1f4b43e1d17b22483286c110b7f57
+new source SHA-256 02e8e2d6d262a75c83a0d391c8264f4c136101313ba156fcb2d9d6f92578119e
+Linux host. 3 warm-up and 15 timed passes per mix, including output copy.
+Renderer old
+mix 480000 frames, median 37.154 ms, range 31.496 to 58.956 ms, differing samples=0, max PCM error=0
+keys 480000 frames, median 15.144 ms, range 11.221 to 27.023 ms, differing samples=0, max PCM error=0
+kit 480000 frames, median 10.876 ms, range 7.580 to 14.600 ms, differing samples=0, max PCM error=0
+bass 480000 frames, median 9.609 ms, range 8.710 to 14.906 ms, differing samples=0, max PCM error=0
+pad 480000 frames, median 12.721 ms, range 11.049 to 25.636 ms, differing samples=0, max PCM error=0
+Renderer new
+mix 480000 frames, median 18.597 ms, range 16.416 to 37.574 ms, differing samples=0, max PCM error=0
+keys 480000 frames, median 7.666 ms, range 7.112 to 8.876 ms, differing samples=0, max PCM error=0
+kit 480000 frames, median 7.970 ms, range 6.197 to 12.886 ms, differing samples=0, max PCM error=0
+bass 480000 frames, median 5.464 ms, range 5.350 to 9.752 ms, differing samples=0, max PCM error=0
+pad 480000 frames, median 10.094 ms, range 9.529 to 22.927 ms, differing samples=0, max PCM error=0
+Renderer new
+mix 480000 frames, median 19.862 ms, range 17.665 to 24.515 ms, differing samples=0, max PCM error=0
+keys 480000 frames, median 7.187 ms, range 6.884 to 11.946 ms, differing samples=0, max PCM error=0
+kit 480000 frames, median 7.480 ms, range 5.453 to 40.420 ms, differing samples=0, max PCM error=0
+bass 480000 frames, median 6.532 ms, range 5.259 to 9.732 ms, differing samples=0, max PCM error=0
+pad 480000 frames, median 10.094 ms, range 9.535 to 12.795 ms, differing samples=0, max PCM error=0
+Renderer old
+mix 480000 frames, median 34.297 ms, range 31.442 to 37.351 ms, differing samples=0, max PCM error=0
+keys 480000 frames, median 15.066 ms, range 13.472 to 39.809 ms, differing samples=0, max PCM error=0
+kit 480000 frames, median 11.312 ms, range 10.607 to 13.786 ms, differing samples=0, max PCM error=0
+bass 480000 frames, median 9.301 ms, range 8.857 to 12.274 ms, differing samples=0, max PCM error=0
+pad 480000 frames, median 10.413 ms, range 9.783 to 14.771 ms, differing samples=0, max PCM error=0

@@ -1,0 +1,15 @@
+en 393 24 spectrum bars, zero baseline, frequency order and scaling passed
+en 393 sparse timing warning passed
+en 393 offline pass
+ar 390 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 390 sparse timing warning passed
+ar 390 offline pass
+ar 320 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 320 sparse timing warning passed
+ar 320 offline pass
+en 852 24 spectrum bars, zero baseline, frequency order and scaling passed
+en 852 sparse timing warning passed
+en 852 offline pass
+ar 800 24 spectrum bars, zero baseline, frequency order and scaling passed
+ar 800 sparse timing warning passed
+ar 800 offline pass

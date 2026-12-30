@@ -1,8 +1,8 @@
 # R.Hit · استوديو تسجيل وموسيقى لأندرويد
 
-[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/preview-0.12.0/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
+[تحميل APK التجريبي](https://github.com/salbatro-p/R.Hit/raw/preview-0.12.1/dist/R.Hit.apk) · [بصمة SHA-256](dist/SHA256SUMS) · [حالة ميزات الجدول](docs/FEATURES.md) · [نتائج الاختبارات](docs/ENGINE.md#evidence) · [المصادر والرخص](app/src/main/assets/licenses/CREDITS.txt)
 
-**0.12.0** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
+**0.12.1** تجربة محلية بالعربية والإنجليزية تبدأ بمؤقت كبير وزر تسجيل واحد. انتقل من المسار إلى الآلة أو الموجة، ثم اضبط المزج وصدّر العمل. لا يحتاج التطبيق إلى حساب أو إذن إنترنت.
 
 <p align="center">
 <img width="24%" alt="شاشة التسجيل" src="docs/images/ar-0.png">
@@ -10,6 +10,14 @@
 <img width="24%" alt="المزج" src="docs/images/ar-2.png">
 <img width="24%" alt="التصدير" src="docs/images/ar-3.png">
 </p>
+
+## إصلاحات 0.12.1
+
+يتحقّق التطبيق من WebView قبل فتح المشروع. إذا كان غير متاح أو سبق أن تعطّل الإصدار المثبّت، يبقى المشروع مفتوحاً في محرّر أندرويد. بعد تحديث WebView، اختر **المزيد ← محرر WebView** لإعادة المحاولة.
+
+عند التسجيل مع المرافقة، يأخذ التطبيق قياسات أسرع في الثانية الأولى. إذا كانت القراءات غير كافية، تظهر ملاحظة في محرّر المقطع. استمع إلى المقطع مع المرافقة قبل تغيير موضعه.
+
+**Preview 0.12.1** checks WebView compatibility before switching editors. After a provider crash, the Android editor remains available offline. Update the provider and select **More → WebView editor** to try again. Short takes now get earlier timing checks and a separate warning when there is insufficient data. Adaptive playback prepares demanding short passages sooner. [Verification and limits](docs/ENGINE.md#evidence)
 
 ## مستوى الصوت والطيف في 0.12.0
 
@@ -23,11 +31,11 @@
 
 **Android 15** · On the tested emulator, switching to WebView crashed the system renderer. The native editor recovered the full take and the revision history. [Recovery report](docs/ENGINE.md#android-15-webview-and-recovery).
 
-تستعمل المعاينة **0.12.0** حزمة المعاينة السابقة 0.11.2 ومفتاحها التجريبي نفسه. يمكن تثبيتها فوق 0.11.2. إذا كنت تستخدم [R.Hit 0.10.0](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk)، فاتركه مثبّتاً. يعمل **R.Hit Preview** بجانبه بمفتاح وحزمة مختلفين. صدّر أرشيف المشروع من 0.10.0 واستعده في المعاينة لنسخ آخر نسخة من المشروع وتسجيلاتها. يبقى سجلّ التراجع في التطبيق الأصلي.
+تستعمل المعاينة **0.12.1** حزمة المعاينة السابقة 0.12.0 ومفتاحها التجريبي نفسه. يمكن تثبيتها فوق 0.12.0. إذا كنت تستخدم [R.Hit 0.10.0](https://github.com/salbatro-p/R.Hit/raw/617c1c8b67807af1ea656d7d4f6525945f533cc5/dist/R.Hit.apk)، فاتركه مثبّتاً. يعمل **R.Hit Preview** بجانبه بمفتاح وحزمة مختلفين. صدّر أرشيف المشروع من 0.10.0 واستعده في المعاينة لنسخ آخر نسخة من المشروع وتسجيلاتها. يبقى سجلّ التراجع في التطبيق الأصلي.
 
 منذ الإصدار 0.11.1 انخفض وقت توليد أصوات المفاتيح والباس والطبول. إذا استغرق حساب أوّل كتلتين من الصوت وقتاً طويلاً، يجهّز التطبيق ما يصل إلى ست كتل قبل بدء الاستماع المحلي. قد تتأخر بداية الصوت وسماع التعديلات قليلاً. لم يتغيّر توقيت بدء المرافقة أثناء التسجيل. [نتائج الاختبارات وحدودها](docs/ENGINE.md#evidence).
 
-**Preview 0.12.0** uses the same package and test certificate as Preview 0.11.2. Install it over that version. The older 0.10.0 package has a separate library. Its previous test signing key is unavailable. Keep 0.10.0 installed and transfer projects using their editable archives. An archive carries the current revision and recordings. Undo history stays in 0.10.0.
+**Preview 0.12.1** uses the same package and test certificate as Preview 0.12.0. Install it over that version. The older 0.10.0 package has a separate library. Its previous test signing key is unavailable. Keep 0.10.0 installed and transfer projects using their editable archives. An archive carries the current revision and recordings. Undo history stays in 0.10.0.
 
 Since 0.11.1 the live mixer computes sustained keyboard and bass notes in shorter steps and groups overlapping drum hits between note changes. It can queue up to six blocks before starting local playback if both initial blocks are slow. Extra audio in the queue can delay the start and when you hear an edit. Recording accompaniment and desktop routing keep their original startup targets. [Benchmark and device results](docs/ENGINE.md#evidence) · [Package checks](docs/verification/0.11.1/package.txt).
 
@@ -121,7 +129,7 @@ Since 0.11.1 the live mixer computes sustained keyboard and bass notes in shorte
 
 ## البداية
 
-1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/preview-0.12.0/dist/R.Hit.apk) على أندرويد 8 أو أحدث. للحصول على أدوات WebView الإضافية استعمل إصداراً محدّثاً منه. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
+1. نزّل [R.Hit.apk](https://github.com/salbatro-p/R.Hit/raw/preview-0.12.1/dist/R.Hit.apk) على أندرويد 8 أو أحدث. للحصول على أدوات WebView الإضافية استعمل إصداراً محدّثاً منه. النسخة موقّعة بمفتاح اختبار محلي. لا تستخدمها كنسخة إنتاج. تغيير مفتاح التوقيع يتطلب عادة إزالة النسخة السابقة، وهو ما يمحو المشاريع المحلية.
 2. اضغط تشغيل لسماع مقطوعة تجريبية من أربعة مسارات. افتح اسم الجلسة ثم اختر **مشروع جديد** للبدء من الصفر. لتغيير اللغة افتح القائمة أعلى الشاشة.
 3. اضغط الزر الأحمر، واسمح بالميكروفون، ثم اضغطه مرة أخرى للحفظ. ينتهي التسجيل عند مغادرة التطبيق. إذا فعّلت المرافقة فاستعمل سماعات. المراقبة الفورية تحتاج سماعات سلكية أو USB. ابدأ بصوت منخفض.
 4. اضغط على التسجيل للقصّ وتغيير موضعه وتدرّج حوافه. **تصحيح متعدد الأصوات** ينتج نسخة جديدة ويكتم الأصل. **تحويل إلى نوتات** ينشئ مسار مفاتيح يمكن تحريره. جرّب مقطعاً قصيراً أولاً.
@@ -170,13 +178,13 @@ Use `./build.sh` to intentionally refresh **dist/R.Hit.apk** and **dist/SHA256SU
 
 Use `python3 tests/evidence.py` to check the distribution digest against the archived Android logs and review the input and output counters. Run `python3 tests/evidence_negative.py` to check that the validator rejects altered reports, including a wrong APK digest, missing samples and an unexpected microphone switch. Both commands use existing reports. To generate fresh results, use the suites below.
 
-After the host suite, run `tests/live-benchmark.sh` in a clone with the 0.11.0 Git history. Use the following commands on a disposable offline emulator selected by `ANDROID_SERIAL`. Start with Preview 0.11.2 installed or no Preview installation. The in-place upgrade test creates a project in 0.11.2, replaces that package with 0.12.0, and checks both saved revisions and the recording. The other two commands run the published APK code in separate Android processes. They compare render time against 0.11.0 and check archive transfer from the original 0.10.0 package.
+After the host suite, run `tests/live-benchmark.sh` in a clone with the 0.11.0 Git history. Use the following commands on a disposable offline emulator selected by `ANDROID_SERIAL`. Start with Preview 0.12.0 installed or no Preview installation. The in-place upgrade test creates a project in 0.11.2, replaces that package with 0.12.0, and checks both saved revisions and the recording. The other two commands run the published APK code in separate Android processes. They compare render time against 0.11.0 and check archive transfer from the original 0.10.0 package.
 
 ```bash
 git show ff62da6d08ec2b1dcd822a077a2ac0f33973ee28:dist/R.Hit.apk > build/preview-0.11.0.apk
 git show 617c1c8b67807af1ea656d7d4f6525945f533cc5:dist/R.Hit.apk > build/original-0.10.0.apk
-git show 51824d76f586d17623d9e5e98c0f23bed9497545:dist/R.Hit.apk > build/preview-0.11.2.apk
-RHIT_UPGRADE_APK=build/preview-0.11.2.apk tests/offline.sh
+git show 5308ac999b22c777e847c9cac9d3ebb6347df985:dist/R.Hit.apk > build/preview-0.12.0.apk
+RHIT_UPGRADE_APK=build/preview-0.12.0.apk tests/offline.sh
 RHIT_BASELINE_APK=build/preview-0.11.0.apk tests/mixer-compare.sh
 RHIT_BASELINE_APK=build/original-0.10.0.apk tests/mixer-compare.sh --transfer
 ```

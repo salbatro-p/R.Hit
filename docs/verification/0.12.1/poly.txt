@@ -1,0 +1,14 @@
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Input 446.00 Hz -> 440.02 Hz, target 440.00 Hz, amplitude 0.325
+Input 659.00 Hz -> 659.25 Hz, target 659.26 Hz, amplitude 0.334
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Input 214.00 Hz -> 219.98 Hz, target 220.00 Hz, amplitude 0.317
+Input 337.00 Hz -> 329.62 Hz, target 329.63 Hz, amplitude 0.317
+Input 444.00 Hz -> 440.02 Hz, target 440.00 Hz, amplitude 0.190
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Input 259.00 Hz -> 261.61 Hz, target 261.63 Hz, amplitude 0.352
+Input 390.00 Hz -> 391.98 Hz, target 392.00 Hz, amplitude 0.327
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Input 220.00 Hz -> 219.98 Hz, target 220.00 Hz, amplitude 0.349
+Input 440.00 Hz -> 440.02 Hz, target 440.00 Hz, amplitude 0.328
+Input 660.00 Hz -> 659.99 Hz, target 659.26 Hz, amplitude 0.304
