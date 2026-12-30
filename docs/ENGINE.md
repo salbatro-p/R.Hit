@@ -87,6 +87,12 @@ On Android 8, the [update from 0.11.2](verification/0.12.0/android-8-upgrade.txt
 
 The Android 8 image had [no installed WebView provider](verification/0.12.0/android-8-renderer.txt). The [handoff](verification/0.12.0/android-8-reopen.txt) reopened the native editor with 44,544 byte-identical audio frames and checked undo and redo. The WebView editor remained unavailable on this system image.
 
+The [public checkout](verification/0.12.0/public-checkout.txt) passed package verification, navigation and layout checks with the same signed binary. The [Android 8 recovery run](verification/0.12.0/android-8-recovery.txt) passed after relaunch. The [interruption test](verification/0.12.0/android-8-interruption.txt) recovered 185,856 frames after force-stop and kept the take after a failed SQLite commit. The [desktop input test](verification/0.12.0/android-8-packets.txt) preserved 81,920 complete samples and discarded a partial packet on disconnect.
+
+Android 8 reported [three live output underruns](verification/0.12.0/android-8-live.txt) both before and during the live edit test. Playback from the cursor used a prepared mix and reported zero underruns. The [longer overdub](verification/0.12.0/android-8-overdub.txt) raised a timing warning even with no reported underruns. This limits what the playback figures tell us about alignment during recording.
+
+On Android 15 the [offline upgrade](verification/0.12.0/android-15-upgrade.txt) passed. An [initial native run](verification/0.12.0/android-15-native-incomplete.txt) reached Quick recorder after the spectrum and export checks. The cloud session ended before the final result and offline check, so this trace is incomplete. A separate [16 KiB runtime test](verification/0.12.0/android-15-runtime16.txt) ran the APK code and libraries under ART, compared 96 audio blocks against the reference with zero PCM error and ran local pitch inference. It did not install or launch the interface.
+
 These runs used emulated CPUs and synthetic microphone input. Physical microphone fidelity, acoustic round-trip latency, USB hardware, TalkBack, battery life and sustained ARM performance remain unverified.
 
 ## Archived measurements for 0.11.2
